@@ -1,0 +1,102 @@
+<script lang="ts">
+import type {
+  BlockRenderers,
+  BlocksContext,
+  BlocksEmits,
+  BlocksPassthrough,
+  BlocksProps,
+  BlocksSlots,
+} from "../types/components/blocks";
+
+import BlockCards from "./block-cards.vue";
+import BlockEmbed from "./block-embed.vue";
+import BlockHero from "./block-hero.vue";
+import BlockList from "./block-list.vue";
+import BlockProse from "./block-prose.vue";
+
+import { useTemplateRef } from "vue";
+import { useBlocks } from "../composables/blocks";
+import { useContext } from "../composables/context";
+import { useServiceEmits } from "../composables/events";
+import { usePassthrough } from "../composables/passthrough";
+import { BLOCKS_EVENTS } from "../constants/blocks";
+import { blockProps } from "../utils/blocks";
+
+/** The package's own renderers, under the keys its adapters name. */
+const CATALOGUE: BlockRenderers = {
+  prose: BlockProse,
+  hero: BlockHero,
+  cards: BlockCards,
+  list: BlockList,
+  embed: BlockEmbed,
+};
+</script>
+
+<script setup lang="ts">
+const { service, renderers, pt } = defineProps<BlocksProps>();
+
+const emit = defineEmits<BlocksEmits>();
+
+useServiceEmits(service, BLOCKS_EVENTS, emit);
+
+const el = useTemplateRef<HTMLDivElement>("el");
+
+const { items } = useBlocks(service, () => ({ ...CATALOGUE, ...renderers }));
+
+const settings = usePassthrough<BlocksPassthrough>(() => ({
+  pt,
+  recipes: {
+    root: {},
+    block: () => ({}),
+    renderer: () => ({}),
+  },
+}));
+
+const ctx = useContext<BlocksContext>("blocks", () => ({
+  blocks: service,
+  items: items.value,
+  el: el.value,
+  settings: settings.value,
+}));
+
+defineExpose({ ctx });
+defineSlots<BlocksSlots>();
+</script>
+
+<template>
+  <div
+    ref="el"
+    class="f-group f-blocks"
+    :data-loading="service.loading || undefined"
+    v-bind="settings.root"
+  >
+    <div
+      v-for="block in items"
+      :key="block.id"
+      class="f-group f-blocks-block"
+      :data-block="block.id"
+      :data-type="block.type"
+      :data-renderer="block.renderer ?? undefined"
+      :data-status="block.status"
+      v-bind="settings.block(block)"
+    >
+      <slot name="blockPrepend" v-bind="{ ...ctx, block }" />
+      <slot name="block" v-bind="{ ...ctx, block }">
+        <component
+          :is="block.component"
+          v-if="block.drawn && block.component"
+          v-bind="{ ...blockProps(block.props), ...settings.renderer(block) }"
+          :draw="block.draw"
+        />
+        <slot
+          v-else-if="block.status === 'failed' || !block.component"
+          name="failed"
+          v-bind="{ ...ctx, block }"
+        />
+        <slot v-else name="pending" v-bind="{ ...ctx, block }" />
+      </slot>
+      <slot name="blockAppend" v-bind="{ ...ctx, block }" />
+    </div>
+    <slot v-if="!items.length" name="empty" v-bind="ctx" />
+  </div>
+</template>

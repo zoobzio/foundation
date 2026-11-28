@@ -83,6 +83,9 @@
   },
   "dependencies": {
     "@internationalized/date": "catalog:",
+    "@prosary/vue": "catalog:",
+    "@types/hast": "catalog:",
+    "@zoobzio/blocks": "workspace:*",
     "@zoobzio/browser": "workspace:*",
     "@zoobzio/calendar": "workspace:*",
     "@zoobzio/code": "workspace:*",

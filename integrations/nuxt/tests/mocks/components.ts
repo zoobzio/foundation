@@ -3,7 +3,8 @@
 // `Icon` that @icon-sheets/nuxt registers, reduced to a sprite reference.
 // The error boundary keeps Nuxt's `error` emit so a test can raise one
 // through it.
-import { defineComponent, h } from "vue";
+import { ProsaryDocument } from "@prosary/vue";
+import { defineComponent, h, markRaw } from "vue";
 
 const passthrough = (name: string) =>
   defineComponent({
@@ -47,3 +48,19 @@ export const Icon = defineComponent({
       ]);
   },
 });
+
+// The `Prose` @prosary/nuxt registers: prosary's document over the app's
+// overrides, of which the shim has none. Marked `data-prose` by the
+// element it stands in, so a test can tell it from the vue package's own.
+export const Prose = markRaw(
+  defineComponent({
+    name: "Prose",
+    props: { tree: { type: Object, required: true } },
+    setup(props) {
+      return () =>
+        h("div", { "data-prose": "" }, [
+          h(ProsaryDocument, { tree: props.tree as never }),
+        ]);
+    },
+  }),
+);

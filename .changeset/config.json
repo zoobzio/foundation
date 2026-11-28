@@ -23,6 +23,7 @@
       "@zoobzio/calendar",
       "@zoobzio/timeline",
       "@zoobzio/views",
+      "@zoobzio/blocks",
       "@zoobzio/prose",
       "@zoobzio/icons",
       "@zoobzio/theme",

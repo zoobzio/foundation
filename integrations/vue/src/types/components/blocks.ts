@@ -1,0 +1,140 @@
+import type { BlockCardsContent, BlockCardsDraw } from "./block-cards";
+import type { BlockEmbedContent, BlockEmbedDraw } from "./block-embed";
+import type { BlockHeroContent, BlockHeroDraw } from "./block-hero";
+import type { BlockListContent, BlockListDraw } from "./block-list";
+import type {
+  BlockProseContent,
+  BlockProseDocumentProps,
+  BlockProseDraw,
+} from "./block-prose";
+import type { Definition } from "../definition";
+import type { Passthrough, PassthroughIter, PT } from "../passthrough";
+import type { Events, RendererKey, Resolved, Service } from "@zoobzio/blocks";
+import type { Root } from "hast";
+import type { Component, HTMLAttributes, VNode } from "vue";
+
+/**
+ * The renderers the package ships, by key: what each draws and every
+ * setting it has. An adapter names one of them, and its fetch is checked
+ * against the `props`; a block's `draw` is checked against the `draw`.
+ * An app adds its own renderers to the same interface.
+ */
+declare module "@zoobzio/blocks" {
+  interface Renderers {
+    prose: { props: BlockProseContent; draw: BlockProseDraw };
+    hero: { props: BlockHeroContent; draw: BlockHeroDraw };
+    cards: { props: BlockCardsContent; draw: BlockCardsDraw };
+    list: { props: BlockListContent; draw: BlockListDraw };
+    embed: { props: BlockEmbedContent; draw: BlockEmbedDraw };
+  }
+}
+
+/** A picture: where it loads from, and what it shows, in words. */
+export type BlockMedia = {
+  src: string;
+  alt: string;
+};
+
+/**
+ * The body of a card or an entry: plain text, or rich text as an HTML
+ * tree.
+ */
+export type BlockBody = string | Root;
+
+/** Props of what renders a body that is a tree. */
+export type BlockProseDocument = BlockProseDocumentProps;
+
+/**
+ * The components that draw blocks, by renderer key. A component is
+ * handed what the block's adapter fetched as its props, and the block's
+ * `draw`. The package's own are under their keys already; an entry here
+ * adds a renderer, or takes the place of one.
+ */
+export type BlockRenderers = Partial<Record<RendererKey, Component>>;
+
+/**
+ * One block as the blocks render it: the block as the service resolves
+ * it, the component that draws it, where there is one, and whether it is
+ * drawn: it has a component, and props are held for it.
+ */
+export type BlockView = Resolved & {
+  component: Component | null;
+  drawn: boolean;
+};
+
+/**
+ * The parts of the blocks that accept passthrough. `root` is the element
+ * the rows stand in, and `block` the row of each block. `renderer` is
+ * handed to the component that draws a block, over what was fetched for
+ * it: a `pt` of the component's own, or a prop no payload can carry.
+ */
+export type BlocksPassthrough = {
+  root: Passthrough<HTMLAttributes>;
+  block: PassthroughIter<BlockView, HTMLAttributes>;
+  renderer: (block: BlockView) => Record<string, unknown>;
+};
+
+/**
+ * Props of the blocks: the headless service, the renderers over the
+ * package's own, and passthrough. The blocks own no state. The service's
+ * state container must be reactive for the blocks to update.
+ */
+export type BlocksProps = {
+  service: Service;
+  renderers?: BlockRenderers;
+  pt?: PT<BlocksPassthrough>;
+};
+
+/**
+ * Emits of the blocks: the service's domain events, relayed with the
+ * service's payloads. Literal keys, not a `Pick`: `@vue/compiler-sfc` must
+ * fold the emit keys statically for `defineEmits`. `BLOCKS_EVENTS` names
+ * the relayed subset and is checked against these keys.
+ */
+export type BlocksEmits = {
+  initialized: Events["initialized"];
+  loaded: Events["loaded"];
+  inserted: Events["inserted"];
+  moved: Events["moved"];
+  removed: Events["removed"];
+  updated: Events["updated"];
+  fetched: Events["fetched"];
+  failed: Events["failed"];
+};
+
+/**
+ * The blocks view model, served to `defineExpose` and the slots.
+ */
+export type BlocksContext = {
+  blocks: Service;
+  /** The blocks in order, each with the component that draws it. */
+  items: BlockView[];
+  el: HTMLDivElement | null;
+  settings: BlocksPassthrough;
+};
+
+/** The context of a slot of one block. */
+export type BlockContext = BlocksContext & { block: BlockView };
+
+/**
+ * Slots of the blocks. `block` replaces what a row draws its block with,
+ * whatever the block's standing. `blockPrepend` and `blockAppend` add to
+ * a row before and after its block: the slots a builder draws its own
+ * chrome in. `pending` is what a row shows while nothing is held for its
+ * block yet, and `failed` what it shows for a block that failed or that
+ * nothing draws; both are empty by default. `empty` is what shows with no
+ * block.
+ */
+export type BlocksSlots = {
+  block?: (props: BlockContext) => VNode[];
+  blockPrepend?: (props: BlockContext) => VNode[];
+  blockAppend?: (props: BlockContext) => VNode[];
+  pending?: (props: BlockContext) => VNode[];
+  failed?: (props: BlockContext) => VNode[];
+  empty?: (props: BlocksContext) => VNode[];
+};
+
+/**
+ * A blocks instance as data: props plus emit listeners.
+ */
+export type BlocksDefinition = Definition<BlocksProps, BlocksEmits>;

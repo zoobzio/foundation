@@ -1,3 +1,4 @@
+import type { BlocksHooks } from "./types/blocks";
 import type { BrowserHooks } from "./types/browser";
 import type { CalendarHooks } from "./types/calendar";
 import type { CodeHooks } from "./types/code";
@@ -116,6 +117,7 @@ declare module "#app" {
   }
   interface RuntimeNuxtHooks
     extends
+      BlocksHooks,
       BrowserHooks,
       CalendarHooks,
       CodeHooks,

@@ -50,6 +50,7 @@
     "@tanstack/table-core": "catalog:",
     "@untheme/nuxt": "catalog:",
     "@vueuse/core": "catalog:",
+    "@zoobzio/blocks": "workspace:*",
     "@zoobzio/browser": "workspace:*",
     "@zoobzio/calendar": "workspace:*",
     "@zoobzio/code": "workspace:*",
@@ -73,6 +74,7 @@
   },
   "devDependencies": {
     "@codemirror/state": "catalog:",
+    "@prosary/vue": "catalog:",
     "@vitejs/plugin-vue": "catalog:",
     "@vue/test-utils": "catalog:",
     "happy-dom": "catalog:",

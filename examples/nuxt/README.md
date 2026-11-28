@@ -1,7 +1,7 @@
 # examples/nuxt
 
-A fake app that extends the foundation Nuxt layer and renders five pages,
-the rich text editor, the calendar, the timeline, the browser, and the table, with a mock stylesheet
+A fake app that extends the foundation Nuxt layer and renders six pages,
+the rich text editor, the calendar, the timeline, the blocks, the browser, and the table, with a mock stylesheet
 over the layer's tokens. It is where a change to any of them is seen
 working in a real app, with real styling, before it ships.
 
@@ -21,7 +21,14 @@ a `Timeline` over another fake backend, a commit history dated back from
 now: a card per commit under the day it was made, the latest first,
 twelve at a time, with the button under them loading the next batch. The
 search filters by message and by author, and a button pushes a commit to
-the backend and reads the history again from the top. `/browser` holds a
+the backend and reads the history again from the top. `/blocks` holds a
+page drawn from stored data: a list of block configs over a fake backend,
+each answered by its adapter and drawn by the renderer the adapter is tied
+to, a hero, prose, cards, a list, and an embed. The blocks are fetched as
+the page is built and come to the visitor with it. The sermons block is
+watched: the buttons over the page change its payload, and it is fetched
+again; the buttons over each row move and remove it, and the list as it
+would be stored is shown beneath. `/browser` holds a
 `Browser` over a fake backend, a folder tree in memory: the search and the
 sort menu in its toolbar, the trail and the listing's counts as the head of
 its table, folders that show their total size and latest change in the

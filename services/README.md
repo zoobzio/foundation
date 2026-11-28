@@ -17,6 +17,7 @@ event emitter, the state container proxy, and their types) live in
 | [`@zoobzio/calendar`](./calendar/) | Calendar service: JSCalendar entries over a range, recurrence, occurrences, scoped changes            |
 | [`@zoobzio/timeline`](./timeline/) | Timeline service: records in the order of their time, a batch at a time by cursor, grouped by day     |
 | [`@zoobzio/views`](./views/)       | Views service: saved payloads over a Zod schema, the active view, drift from it, save and delete      |
+| [`@zoobzio/blocks`](./blocks/)     | Blocks service: a list of block configs, each a query its adapter answers with what a renderer draws  |
 
 Each service has its own README with usage, the state container contract,
 middleware, and events. The editor and the code service are the two backed
@@ -29,7 +30,7 @@ holds JSCalendar entries and expands and edits them through
 declares; the timeline holds the consumer's own records, and searches the same way. The table, the browser, the calendar, and the timeline keep what they hold alive
 through a sync, where their wiring names a `refresh` to poll. The views hold no payload of their own: they sit over a table,
 a browser, a calendar, or a timeline, whose `snapshot` and `restore` they read and
-apply through. The table, the
-form, the browser, the calendar, the timeline, and the views render through [`@zoobzio/vue`](../integrations/vue/),
+apply through. The blocks hold a list of block configs and what each one's adapter fetched for it: they draw nothing, and name a renderer by its key alone. The table, the
+form, the browser, the calendar, the timeline, the views, and the blocks render through [`@zoobzio/vue`](../integrations/vue/),
 and their Nuxt wiring lives in [`@zoobzio/nuxt`](../integrations/nuxt/) as
 `stores/<name>.ts` and `factories/<name>.ts`.

@@ -12,6 +12,7 @@ const demos = [
   { to: "/", label: "Editor" },
   { to: "/calendar", label: "Calendar" },
   { to: "/timeline", label: "Timeline" },
+  { to: "/blocks", label: "Blocks" },
   { to: "/browser", label: "Browser" },
   { to: "/table", label: "Table" },
 ];

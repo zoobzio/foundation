@@ -1,0 +1,186 @@
+/*
+ * The blocks, bound to the layer's bare hooks: the rows, each renderer's
+ * root and regions, and the settings a draw carries as `data-` attributes.
+ */
+
+.f-blocks {
+  display: grid;
+  gap: var(--space-6);
+}
+
+.f-blocks-block {
+  display: grid;
+  gap: var(--space-3);
+}
+
+/* A row whose block is being fetched again keeps what it drew, dimmed. */
+.f-blocks-block[data-status="pending"] > .f-block {
+  opacity: 0.6;
+}
+
+.f-block {
+  margin: 0;
+}
+
+.f-block :is(h1, h2, h3) {
+  margin: 0;
+}
+
+/* --- the page's own chrome over each row ------------------------------ */
+
+.blocks-controls,
+.blocks-chrome {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  font: var(--type-label);
+  color: var(--on-surface-muted);
+}
+
+.blocks-controls {
+  margin-bottom: var(--space-5);
+}
+
+.blocks-chrome code {
+  flex: 1;
+}
+
+.blocks-control {
+  padding: var(--space-1) var(--space-3);
+  font: var(--type-label);
+  color: var(--on-surface);
+  background: var(--surface);
+  border: 1px var(--stroke-solid) var(--outline-muted);
+  border-radius: var(--shape-md);
+  cursor: pointer;
+}
+
+.blocks-control[aria-pressed="true"] {
+  background: var(--surface-container);
+  border-color: var(--primary);
+}
+
+/* --- prose ------------------------------------------------------------ */
+
+.f-block-prose[data-width="narrow"] {
+  max-width: 40rem;
+}
+
+.f-block-prose[data-width="normal"] {
+  max-width: 52rem;
+}
+
+.f-block-prose p {
+  margin: 0 0 var(--space-3);
+  line-height: 1.7;
+}
+
+/* --- hero ------------------------------------------------------------- */
+
+.f-block-hero {
+  display: grid;
+  gap: var(--space-5);
+  padding: var(--space-7) var(--space-6);
+  background: var(--surface-container);
+  border-radius: var(--shape-lg);
+}
+
+.f-block-hero[data-align="center"] {
+  text-align: center;
+}
+
+.f-block-hero h1 {
+  font-size: 2.25rem;
+  line-height: 1.15;
+}
+
+.f-block-hero .f-em {
+  font-style: normal;
+  color: var(--primary);
+}
+
+.f-block-hero .f-anchor {
+  display: inline-block;
+  margin-top: var(--space-3);
+  color: var(--primary);
+}
+
+/* --- cards ------------------------------------------------------------ */
+
+.f-block-cards,
+.f-block-list {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.f-block-cards-items {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.f-block-cards[data-columns="2"] .f-block-cards-items {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.f-block-cards[data-columns="3"] .f-block-cards-items {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.f-block-card {
+  display: grid;
+  gap: var(--space-1);
+  height: 100%;
+  padding: var(--space-4);
+  border: 1px var(--stroke-solid) var(--outline-muted);
+  border-radius: var(--shape-md);
+  box-sizing: border-box;
+}
+
+.f-block-card p,
+.f-block-list-item p {
+  margin: 0;
+}
+
+.f-block-card-eyebrow,
+.f-block-card-subtitle,
+.f-block-list-subtitle,
+.f-block-list-time {
+  font: var(--type-label);
+  color: var(--on-surface-muted);
+}
+
+.f-block-cards-action,
+.f-block-list-action {
+  justify-self: start;
+  color: var(--primary);
+}
+
+/* --- list ------------------------------------------------------------- */
+
+.f-block-list-items {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.f-block-list-item {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3) 0;
+  border-top: 1px var(--stroke-solid) var(--outline-muted);
+}
+
+/* --- embed ------------------------------------------------------------ */
+
+.f-block-embed-frame {
+  display: block;
+  width: 100%;
+  border: 0;
+  border-radius: var(--shape-md);
+}

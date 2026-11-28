@@ -1,0 +1,141 @@
+// The blocks wrapper: each of the renderers the layer wraps draws through
+// its wrapper, so a block's links are NuxtLinks and its rich text is the
+// app's prose, in a list of blocks as on its own.
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { mount } from "@vue/test-utils";
+import { defineComponent, h, markRaw, nextTick, reactive } from "vue";
+import { BlocksService, createBlocksState } from "@zoobzio/blocks";
+import Blocks from "../../../app/components/blocks";
+import BlockCards from "../../../app/components/block-cards";
+import BlockHero from "../../../app/components/block-hero";
+import BlockList from "../../../app/components/block-list";
+import BlockProse from "../../../app/components/block-prose";
+import { adapters, api, fakeBlocks } from "#test/data/blocks";
+
+const sermons = vi.spyOn(api, "sermons");
+
+afterEach(() => {
+  sermons.mockReset();
+  sermons.mockResolvedValue([]);
+});
+
+const tree = {
+  type: "root" as const,
+  children: [
+    {
+      type: "element" as const,
+      tagName: "p",
+      properties: {},
+      children: [{ type: "text" as const, value: "Grace and peace." }],
+    },
+  ],
+};
+
+const mountBlocks = async (props: object = {}) => {
+  sermons.mockResolvedValue([{ slug: "faith", title: "Faith & Works" }]);
+  const service = new BlocksService(
+    "home",
+    {},
+    reactive(createBlocksState(fakeBlocks())),
+    { adapters },
+  );
+  const wrapper = mount(Blocks, { props: { service, ...props } });
+  await service.init();
+  await nextTick();
+  return { wrapper, service };
+};
+
+describe("blocks wrapper", () => {
+  it("draws each block through the layer's renderer", async () => {
+    const { wrapper } = await mountBlocks();
+    const hero = wrapper.get('[data-block="hero"]');
+    expect(hero.get("a[data-nuxt]").attributes("href")).toBe("/visit");
+
+    const body = wrapper.get('[data-block="body"]');
+    expect(body.get("[data-prose] p").text()).toBe("Grace and peace.");
+
+    const recent = wrapper.get('[data-block="recent"]');
+    expect(recent.get("h3 a[data-nuxt]").attributes("href")).toBe(
+      "/sermons/faith",
+    );
+    expect(recent.get(".f-block-card-body [data-prose]").text()).toBe(
+      "Faith & Works",
+    );
+    expect(
+      recent.get("a.f-block-cards-action[data-nuxt]").attributes("href"),
+    ).toBe("/sermons");
+
+    const week = wrapper.get('[data-block="week"]');
+    expect(week.get("h3 a[data-nuxt]").attributes("href")).toBe(
+      "/events/prayer",
+    );
+    expect(week.get(".f-block-list-body [data-prose]").text()).toBe(
+      "An hour of prayer.",
+    );
+  });
+
+  it("lets a consumer's renderer stand over the layer's", async () => {
+    const Plain = markRaw(
+      defineComponent({
+        name: "Plain",
+        setup() {
+          return () => h("pre", "plain");
+        },
+      }),
+    );
+    const { wrapper } = await mountBlocks({ renderers: { prose: Plain } });
+    expect(wrapper.get('[data-block="body"]').text()).toBe("plain");
+    expect(wrapper.find('[data-block="hero"] a[data-nuxt]').exists()).toBe(
+      true,
+    );
+  });
+
+  it("relays the service's events as its own", async () => {
+    const { wrapper, service } = await mountBlocks();
+    service.remove("body");
+    expect(wrapper.emitted("fetched")).toHaveLength(4);
+    expect(wrapper.emitted("removed")).toHaveLength(1);
+  });
+});
+
+describe("block wrappers", () => {
+  it("the prose block renders its tree through the app's prose", () => {
+    const wrapper = mount(BlockProse, { props: { tree } });
+    expect(wrapper.get("[data-prose] p").text()).toBe("Grace and peace.");
+    expect(wrapper.attributes("data-width")).toBe("normal");
+  });
+
+  it("the hero block renders its action through NuxtLink", () => {
+    const wrapper = mount(BlockHero, {
+      props: {
+        tagline: "Welcome",
+        action: { label: "Visit", to: "/visit" },
+        draw: { align: "center" },
+      },
+    });
+    expect(wrapper.get("a[data-nuxt]").text()).toBe("Visit");
+    expect(wrapper.attributes("data-align")).toBe("center");
+  });
+
+  it("the cards block keeps a consumer's pt over the layer's", () => {
+    const wrapper = mount(BlockCards, {
+      props: {
+        items: [{ title: "Faith", link: { to: "/sermons/faith" } }],
+        action: { label: "All", to: "/sermons" },
+        pt: { link: () => ({ class: "mine" }) },
+      },
+    });
+    const link = wrapper.get("h3 a[data-nuxt]");
+    expect(link.classes()).toContain("mine");
+    expect(link.attributes("href")).toBe("/sermons/faith");
+    expect(wrapper.get(".f-block-cards-action").text()).toBe("All");
+  });
+
+  it("the list block draws no action label without an action", () => {
+    const wrapper = mount(BlockList, {
+      props: { items: [{ title: "Prayer" }] },
+    });
+    expect(wrapper.find(".f-block-list-action").exists()).toBe(false);
+    expect(wrapper.get("h3").text()).toBe("Prayer");
+  });
+});

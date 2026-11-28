@@ -1,0 +1,226 @@
+// The page of blocks of the example: a list of block configs, as a
+// database would hold them, over a fake backend, an array of sermons in
+// memory. Each adapter is one `type` of block: it reads the block's
+// payload as a query, asks the backend, and answers with what the
+// renderer it is tied to draws.
+import type { Block } from "@zoobzio/blocks";
+import type { Root } from "hast";
+
+import { defineAdapter } from "@zoobzio/blocks";
+import { createBlocks } from "@zoobzio/nuxt/factories/blocks";
+import { z } from "zod";
+
+// The adapters of the app, by the `type` a block names one with: every
+// block, payload, and draw of the page is typed by them.
+declare module "@zoobzio/blocks" {
+  interface Adapters {
+    welcome: typeof welcome;
+    article: typeof article;
+    sermons: typeof sermons;
+    week: typeof week;
+    recording: typeof recording;
+  }
+}
+
+/** A sermon, as the backend serves one. */
+type Sermon = {
+  slug: string;
+  title: string;
+  speaker: string;
+  summary: string;
+  video: string;
+  date: string;
+};
+
+const DAY = 86_400_000;
+
+/** A day a number of days from today, as `YYYY-MM-DD`. */
+const day = (offset: number): string =>
+  new Date(Date.now() + offset * DAY).toISOString().slice(0, 10);
+
+const SERMONS: Sermon[] = [
+  ["faith-and-works", "Faith & Works", "James 2, and what faith does."],
+  [
+    "the-good-shepherd",
+    "The Good Shepherd",
+    "John 10, and whose voice we know.",
+  ],
+  ["salt-and-light", "Salt & Light", "Matthew 5, and a city on a hill."],
+  ["the-prodigal", "The Prodigal", "Luke 15, and the father who runs."],
+  ["a-living-hope", "A Living Hope", "1 Peter 1, and what is kept for us."],
+  ["be-still", "Be Still", "Psalm 46, and a very present help."],
+].map(([slug = "", title = "", summary = ""], index) => ({
+  slug,
+  title,
+  speaker: index % 2 ? "Grace Hopper" : "Ada Lovelace",
+  summary,
+  video: "aqz-KE-bpKQ",
+  date: day(-7 * index - 2),
+}));
+
+const EVENTS = [
+  {
+    slug: "prayer",
+    title: "Prayer",
+    where: "Sanctuary",
+    at: `${day(1)}T18:00:00Z`,
+  },
+  {
+    slug: "youth",
+    title: "Youth night",
+    where: "Hall",
+    at: `${day(3)}T19:00:00Z`,
+  },
+  {
+    slug: "worship",
+    title: "Sunday worship",
+    where: "Sanctuary",
+    at: `${day(5)}T10:00:00Z`,
+  },
+];
+
+const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** The backend's read: the latest sermons, as many as asked for. */
+const latest = async (limit: number): Promise<Sermon[]> => {
+  await pause(300);
+  return structuredClone(SERMONS.slice(0, limit));
+};
+
+/** Paragraphs of text as rich text: the tree a prose block draws. */
+const paragraphs = (texts: string[]): Root => ({
+  type: "root",
+  children: texts.map((value) => ({
+    type: "element",
+    tagName: "p",
+    properties: {},
+    children: [{ type: "text", value }],
+  })),
+});
+
+/**
+ * A hero written in the builder: the payload is the content itself, and
+ * the fetch hands it back.
+ */
+const welcome = defineAdapter({
+  renderer: "hero",
+  schema: z.object({
+    tagline: z.string(),
+    highlight: z.string().optional(),
+    description: z.string().optional(),
+    action: z.object({ label: z.string(), to: z.string() }).optional(),
+  }),
+  fetch: ({ tagline, highlight, description, action }) => ({
+    tagline,
+    taglineHighlight: highlight,
+    description,
+    action,
+  }),
+});
+
+/** Words written in the builder, a paragraph to a line. */
+const article = defineAdapter({
+  renderer: "prose",
+  schema: z.object({ text: z.string() }),
+  draw: { width: "narrow" },
+  fetch: ({ text }) => ({
+    tree: paragraphs(text.split("\n").filter((line) => line.trim())),
+  }),
+});
+
+/**
+ * The latest sermons as cards: the payload says how many, the fetch asks
+ * the backend, and each sermon is laid onto a card's regions.
+ */
+const sermons = defineAdapter({
+  renderer: "cards",
+  schema: z.object({ limit: z.number().int().min(1).max(6) }),
+  draw: { columns: 3 },
+  fetch: async ({ limit }) => ({
+    heading: "Recent sermons",
+    items: (await latest(limit)).map((sermon) => ({
+      key: sermon.slug,
+      eyebrow: sermon.date,
+      title: sermon.title,
+      subtitle: sermon.speaker,
+      body: sermon.summary,
+    })),
+    action: { label: "All sermons", to: "/blocks" },
+  }),
+});
+
+/** What is on this week, as a list: a second renderer over the same idea. */
+const week = defineAdapter({
+  renderer: "list",
+  schema: z.object({}),
+  draw: { time: { date: "medium", time: "short" } },
+  fetch: async () => {
+    await pause(150);
+    return {
+      heading: "This week",
+      items: EVENTS.map((event) => ({
+        key: event.slug,
+        time: event.at,
+        title: event.title,
+        subtitle: event.where,
+      })),
+    };
+  },
+});
+
+/** A sermon's recording, by the sermon's slug. */
+const recording = defineAdapter({
+  renderer: "embed",
+  schema: z.object({ slug: z.string() }),
+  fetch: async ({ slug }) => {
+    const sermon = (await latest(SERMONS.length)).find(
+      (held) => held.slug === slug,
+    );
+    if (!sermon) throw new Error(`No sermon "${slug}"`);
+    return {
+      src: `https://www.youtube-nocookie.com/embed/${sermon.video}`,
+      title: sermon.title,
+    };
+  },
+});
+
+/** The page as stored: what a row of a database would hold. */
+const stored: Block[] = [
+  {
+    id: "hero",
+    type: "welcome",
+    payload: {
+      tagline: "A page built from",
+      highlight: "blocks",
+      description:
+        "Each row of this page is a stored config: a type, a payload its adapter answers, and the settings it is drawn with.",
+      action: { label: "See the timeline", to: "/timeline" },
+    },
+  },
+  {
+    id: "intro",
+    type: "article",
+    payload: {
+      text: "A block's payload is a query, not content.\nThe sermons below are fetched by a block that says only how many.",
+    },
+  },
+  {
+    id: "recent",
+    type: "sermons",
+    payload: { limit: 3 },
+    // Fetched again as its payload changes: the builder's side of it.
+    settings: { watch: true },
+  },
+  { id: "week", type: "week", payload: {} },
+  {
+    id: "recording",
+    type: "recording",
+    payload: { slug: "faith-and-works" },
+    draw: { ratio: "21 / 9" },
+  },
+];
+
+export const useHome = createBlocks("home", {
+  adapters: { welcome, article, sermons, week, recording },
+  initial: { blocks: stored },
+});

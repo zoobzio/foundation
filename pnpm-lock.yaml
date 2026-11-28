@@ -42,6 +42,9 @@ catalogs:
     '@prosary/nuxt':
       specifier: 0.0.11
       version: 0.0.11
+    '@prosary/vue':
+      specifier: 0.0.11
+      version: 0.0.11
     '@tanstack/table-core':
       specifier: ^9.3.1
       version: 9.3.1
@@ -191,6 +194,9 @@ importers:
 
   examples/nuxt:
     dependencies:
+      '@zoobzio/blocks':
+        specifier: workspace:*
+        version: link:../../services/blocks
       '@zoobzio/browser':
         specifier: workspace:*
         version: link:../../services/browser
@@ -221,7 +227,13 @@ importers:
       vue:
         specifier: 'catalog:'
         version: 3.5.44(typescript@5.9.3)
+      zod:
+        specifier: 'catalog:'
+        version: 4.6.7
     devDependencies:
+      '@types/hast':
+        specifier: 'catalog:'
+        version: 3.0.5
       vue-tsc:
         specifier: 'catalog:'
         version: 2.2.12(typescript@5.9.3)
@@ -246,6 +258,9 @@ importers:
       '@vueuse/core':
         specifier: 'catalog:'
         version: 14.3.0(vue@3.5.44(typescript@5.9.3))
+      '@zoobzio/blocks':
+        specifier: workspace:*
+        version: link:../../services/blocks
       '@zoobzio/browser':
         specifier: workspace:*
         version: link:../../services/browser
@@ -310,6 +325,9 @@ importers:
       '@codemirror/state':
         specifier: 'catalog:'
         version: 6.7.6
+      '@prosary/vue':
+        specifier: 'catalog:'
+        version: 0.0.11(vue@3.5.44(typescript@5.9.3))
       '@vitejs/plugin-vue':
         specifier: 'catalog:'
         version: 6.0.10(vite@8.3.5(@types/node@26.6.6)(esbuild@0.28.1)(jiti@2.7.0)(terser@5.49.0)(yaml@2.9.1))(vue@3.5.44(typescript@5.9.3))
@@ -337,6 +355,15 @@ importers:
       '@internationalized/date':
         specifier: 'catalog:'
         version: 3.12.2
+      '@prosary/vue':
+        specifier: 'catalog:'
+        version: 0.0.11(vue@3.5.44(typescript@5.9.3))
+      '@types/hast':
+        specifier: 'catalog:'
+        version: 3.0.5
+      '@zoobzio/blocks':
+        specifier: workspace:*
+        version: link:../../services/blocks
       '@zoobzio/browser':
         specifier: workspace:*
         version: link:../../services/browser
@@ -469,6 +496,15 @@ importers:
       temporal-polyfill:
         specifier: 'catalog:'
         version: 1.0.8
+
+  services/blocks:
+    dependencies:
+      '@zoobzio/kit':
+        specifier: workspace:*
+        version: link:../../packages/kit
+      zod:
+        specifier: 'catalog:'
+        version: 4.6.7
 
   services/browser:
     dependencies:

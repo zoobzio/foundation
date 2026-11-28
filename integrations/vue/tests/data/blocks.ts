@@ -1,0 +1,122 @@
+// A registry for the tests, declared as an app declares its own: one
+// adapter over each renderer the package ships, and `quote` over a
+// renderer of the test's own. `sermons` answers through a store the test
+// fills; the rest hand back what their payload holds.
+import type { Block, Registry } from "@zoobzio/blocks";
+import type { Root } from "hast";
+
+import { defineAdapter } from "@zoobzio/blocks";
+import { z } from "zod";
+
+declare module "@zoobzio/blocks" {
+  interface Renderers {
+    quote: { props: { text: string }; draw: { align: "start" | "center" } };
+  }
+  interface Adapters {
+    article: typeof article;
+    welcome: typeof welcome;
+    sermons: typeof sermons;
+    week: typeof week;
+    video: typeof video;
+    quote: typeof quote;
+  }
+}
+
+export const tree: Root = {
+  type: "root",
+  children: [
+    {
+      type: "element",
+      tagName: "p",
+      properties: {},
+      children: [{ type: "text", value: "Grace and peace." }],
+    },
+  ],
+};
+
+export const article = defineAdapter({
+  renderer: "prose",
+  schema: z.object({ text: z.string() }),
+  draw: { width: "narrow" },
+  fetch: ({ text }): { tree: Root } => ({
+    tree: {
+      type: "root",
+      children: [
+        {
+          type: "element",
+          tagName: "p",
+          properties: {},
+          children: [{ type: "text", value: text }],
+        },
+      ],
+    },
+  }),
+});
+
+export const welcome = defineAdapter({
+  renderer: "hero",
+  schema: z.object({ tagline: z.string() }),
+  fetch: ({ tagline }) => ({
+    tagline,
+    action: { label: "Visit", to: "/visit" },
+    media: { src: "/hero.jpg", alt: "The church" },
+  }),
+});
+
+/** What the `sermons` adapter reads from: the test's own API. */
+export const api = {
+  sermons: (_limit: number): Promise<{ slug: string; title: string }[]> =>
+    Promise.resolve([]),
+};
+
+export const sermons = defineAdapter({
+  renderer: "cards",
+  schema: z.object({ limit: z.number() }),
+  draw: { columns: 3 },
+  fetch: async ({ limit }) => ({
+    heading: "Recent sermons",
+    items: (await api.sermons(limit)).map((sermon) => ({
+      key: sermon.slug,
+      title: sermon.title,
+      link: { to: `/sermons/${sermon.slug}` },
+    })),
+  }),
+});
+
+export const week = defineAdapter({
+  renderer: "list",
+  schema: z.object({}),
+  fetch: () => ({
+    items: [{ title: "Prayer", time: "2026-10-04T18:00:00Z" }],
+  }),
+});
+
+export const video = defineAdapter({
+  renderer: "embed",
+  schema: z.object({ id: z.string() }),
+  fetch: ({ id }) => ({
+    src: `https://www.youtube.com/embed/${id}`,
+    title: "Recording",
+  }),
+});
+
+export const quote = defineAdapter({
+  renderer: "quote",
+  schema: z.object({ text: z.string() }),
+  fetch: ({ text }) => ({ text }),
+});
+
+export const adapters: Registry = {
+  article,
+  welcome,
+  sermons,
+  week,
+  video,
+  quote,
+};
+
+export const fakeBlocks = (): Block[] => [
+  { id: "hero", type: "welcome", payload: { tagline: "Welcome home" } },
+  { id: "body", type: "article", payload: { text: "Grace and peace." } },
+  { id: "recent", type: "sermons", payload: { limit: 2 } },
+];

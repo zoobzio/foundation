@@ -416,16 +416,17 @@ const users = useUsers(() => ({
 }));
 ```
 
-| Factory          | Store            | Hooks relayed                                                                                                              |
-| ---------------- | ---------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `createTable`    | `accessTable`    | `table:updated`, `table:filtered`, `table:restored`                                                                        |
-| `createForm`     | `accessForm`     | `form:initialized`, `form:submitted`, `form:rejected`, `form:restored`, `form:reset`, `form:failed`                        |
-| `createBrowser`  | `accessBrowser`  | `browser:updated`, `browser:navigated`, `browser:filtered`, `browser:restored`                                             |
-| `createEditor`   | `accessEditor`   | `editor:loaded`, `editor:updated`, `editor:mounted`, `editor:unmounted`                                                    |
-| `createCode`     | `accessCode`     | `code:loaded`, `code:updated`, `code:mounted`, `code:unmounted`                                                            |
-| `createCalendar` | `accessCalendar` | `calendar:navigated`, `calendar:loaded`, `calendar:changed`, `calendar:selected`, `calendar:filtered`, `calendar:restored` |
-| `createTimeline` | `accessTimeline` | `timeline:loaded`, `timeline:appended`, `timeline:selected`, `timeline:filtered`, `timeline:restored`                      |
-| `createViews`    | `accessViews`    | `views:initialized`, `views:selected`, `views:saved`, `views:renamed`, `views:removed`, `views:reverted`, `views:failed`   |
+| Factory          | Store            | Hooks relayed                                                                                                                                   |
+| ---------------- | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `createTable`    | `accessTable`    | `table:updated`, `table:filtered`, `table:restored`                                                                                             |
+| `createForm`     | `accessForm`     | `form:initialized`, `form:submitted`, `form:rejected`, `form:restored`, `form:reset`, `form:failed`                                             |
+| `createBrowser`  | `accessBrowser`  | `browser:updated`, `browser:navigated`, `browser:filtered`, `browser:restored`                                                                  |
+| `createEditor`   | `accessEditor`   | `editor:loaded`, `editor:updated`, `editor:mounted`, `editor:unmounted`                                                                         |
+| `createCode`     | `accessCode`     | `code:loaded`, `code:updated`, `code:mounted`, `code:unmounted`                                                                                 |
+| `createCalendar` | `accessCalendar` | `calendar:navigated`, `calendar:loaded`, `calendar:changed`, `calendar:selected`, `calendar:filtered`, `calendar:restored`                      |
+| `createTimeline` | `accessTimeline` | `timeline:loaded`, `timeline:appended`, `timeline:selected`, `timeline:filtered`, `timeline:restored`                                           |
+| `createViews`    | `accessViews`    | `views:initialized`, `views:selected`, `views:saved`, `views:renamed`, `views:removed`, `views:reverted`, `views:failed`                        |
+| `createBlocks`   | `accessBlocks`   | `blocks:initialized`, `blocks:loaded`, `blocks:inserted`, `blocks:moved`, `blocks:removed`, `blocks:updated`, `blocks:fetched`, `blocks:failed` |
 
 `createTable`, `createBrowser`, `createCalendar`, and `createTimeline` take a `refresh` beside the `fetch`: with
 it the service has a sync, the refresh button opens the sync menu, its
@@ -506,6 +507,42 @@ beside them, marks the active tab once the table moves off it, and asks
 before a switch, a discard, or a delete loses anything. A view's name
 reads from the app's contract where it is a key of it, so the app's own
 views read in the visitor's locale.
+
+`createBlocks` builds a page's blocks: a list of block configs, each
+answered by an adapter of the app. The store holds what was fetched, so
+`init` inside `useAsyncData` fetches as the page is built and nothing
+again once the visitor has it.
+
+```ts
+import { createBlocks } from "@zoobzio/nuxt/factories/blocks";
+
+export const useHomeBlocks = createBlocks("home", {
+  adapters: { article, sermons },
+  // A page built ahead fails its build on a block that fails.
+  settings: { failure: "throw" },
+});
+```
+
+```vue
+<script setup lang="ts">
+const blocks = useHomeBlocks();
+blocks.load(page.blocks);
+await useAsyncData("home-blocks", () => blocks.init());
+</script>
+
+<template>
+  <Blocks :service="blocks" />
+</template>
+```
+
+`Blocks` draws each block through the layer's own renderers: a link of a
+hero, a card, or a list entry is a NuxtLink, the label of a call to action
+reads in the visitor's locale, and rich text renders through the `Prose`
+`@prosary/nuxt` registers, so the components under the app's
+`components/prose/` stand in for the elements they are named for. The
+renderers are `BlockProse`, `BlockHero`, `BlockCards`, `BlockList`, and
+`BlockEmbed`, each usable on its own. A block that fails is logged as a
+warning under the service's id.
 
 The hook names and payloads are declared on `RuntimeNuxtHooks` in
 `app/app.d.ts`; the option, initial-state, and hook types live in

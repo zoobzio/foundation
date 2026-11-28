@@ -42,12 +42,12 @@ const picker = defineSelect({
 
 ```
 src/
-  components/        — interactive components (34) plus the stateless data components: the table (table.vue and its table-* parts), the form (form.vue and form-field.vue), the browser (browser.vue and its browser-* parts), the editor (editor.vue), the code editor (code.vue), the calendar (calendar.vue), the timeline (timeline.vue), and the saved views (views.vue)
-  composables/       — usePassthrough, useForward, useModel, useContext, useSelection, useSearch, useScroller, useDrag, useKeywords, usePaginate, useServiceRefs, useServiceEmits, useSync, useEditor, useCode, useCalendar, useTimeline
+  components/        — interactive components (34) plus the stateless data components: the table (table.vue and its table-* parts), the form (form.vue and form-field.vue), the browser (browser.vue and its browser-* parts), the editor (editor.vue), the code editor (code.vue), the calendar (calendar.vue), the timeline (timeline.vue), the saved views (views.vue), and the blocks (blocks.vue and its block-* renderers)
+  composables/       — usePassthrough, useForward, useModel, useContext, useSelection, useSearch, useScroller, useDrag, useKeywords, usePaginate, useServiceRefs, useServiceEmits, useSync, useEditor, useCode, useCalendar, useTimeline, useBlocks
   definitions/       — define<Name>(definition | source) constructors
   types/             — common, events, passthrough (Passthrough, Rendered, PT), forward, slots, context, definition, wrap; per-component types in core/
-  utils/             — passthrough merge, forward render, part (renders a Rendered part's `as`), wrap (a component with a pt layer and slot defaults), define runtime, date, file, keywords, paginate, table, browser, sync, editor, code, calendar, timeline
-  constants/         — constants by domain: date, filter, pagination, popper, scroll, selection, form, table, browser, sync, editor, code, calendar, timeline, views
+  utils/             — passthrough merge, forward render, part (renders a Rendered part's `as`), wrap (a component with a pt layer and slot defaults), define runtime, date, file, keywords, paginate, table, browser, sync, editor, code, calendar, timeline, blocks
+  constants/         — constants by domain: date, filter, pagination, popper, scroll, selection, form, table, browser, sync, editor, code, calendar, timeline, views, blocks
 tests/               — vitest + happy-dom, mirroring src/ path-for-path
 ```
 
@@ -628,6 +628,71 @@ The parts are `search`, `refresh`, `syncMenu`, `groups`, `group`,
 `recordAppend`, `empty`, and `more`. `useTimeline(service)` is the view
 model on its own, the groups with their records as cards read them, for a
 consumer's own rendering.
+
+`blocks.vue` renders a headless `@zoobzio/blocks` service: a list of
+block configs as rows, each drawn by the renderer its adapter is tied to.
+A row is a `f-blocks-block` carrying `data-block` (the block's id),
+`data-type`, `data-renderer`, and `data-status` (`idle`, `pending`,
+`ready`, or `failed`); the root carries `data-loading` while a fetch is
+out. A row draws its block once props are held for it, and keeps drawing
+them while the block is fetched again. The component owns no state: it
+reads the service and relays its `initialized`, `loaded`, `inserted`,
+`moved`, `removed`, `updated`, `fetched`, and `failed` events as emits.
+
+```ts
+import { reactive } from "vue";
+import { BlocksService, createBlocksState } from "@zoobzio/blocks";
+import Blocks from "@zoobzio/vue/components/blocks.vue";
+
+const state = reactive(createBlocksState(stored));
+const service = new BlocksService("home", {}, state, { adapters });
+await service.init();
+```
+
+```vue
+<Blocks :service="service" :renderers="{ quote: Quote }" />
+```
+
+The package ships five renderers, each a component of its own under the
+key an adapter names, and adds them to the `Renderers` of
+`@zoobzio/blocks` from `types/components/blocks`, so an adapter's `fetch`
+and a block's `draw` are checked against them:
+
+| Key     | Component         | Draws                                                                         | Settings (`draw`)                            |
+| ------- | ----------------- | ----------------------------------------------------------------------------- | -------------------------------------------- |
+| `prose` | `block-prose.vue` | `{ tree }`: rich text as a hast tree, through `@prosary/vue`                  | `width`                                      |
+| `hero`  | `block-hero.vue`  | `{ tagline, taglineHighlight, description, action, media }`, over `hero.vue`  | `align`, `media`                             |
+| `cards` | `block-cards.vue` | `{ heading, items, action }`: a card per item                                 | `columns`, `media`                           |
+| `list`  | `block-list.vue`  | `{ heading, items, action }`: an entry per row, each with a time              | `ordered`, `time` (locale, zone, date, time) |
+| `embed` | `block-embed.vue` | `{ src, title }`: a frame, for an `http`, `https`, or same-site address alone | `ratio`, `loading`, `fullscreen`             |
+
+A card and a list entry are named regions an adapter maps what it has
+onto: `media` (a card) or `time` (an entry), `eyebrow`, `title`,
+`subtitle`, `body`, `footer`, and `link`, which makes the title an anchor.
+Only the title is required. A `body` is plain text or a hast tree. Each
+region is a slot of the same name, given the `item`, and `card` (or
+`item`) replaces the whole.
+
+A renderer is a component handed what the adapter fetched as its props,
+and the block's `draw`: the block's own settings over the adapter's. Each
+of the package's lays that over its defaults (`BLOCK_PROSE_DRAW` and the
+rest, in `constants/blocks`) with `merge` of `@zoobzio/blocks`, and
+carries the settings as `data-` attributes for a stylesheet to read. The
+`renderers` prop adds an app's own under their keys, or takes the place of
+one of the package's.
+
+A block whose `watch` setting is on is fetched again when its payload
+changes, by the service's `update` or by a ref the payload was built
+over, since the container is reactive.
+
+The parts of the blocks are `root`, `block` (a row, per block), and
+`renderer`, whose result is handed to the component that draws a block
+over what was fetched: a `pt` of the renderer's own, or a prop no payload
+can carry. The slots are `block`, which replaces what a row draws its
+block with; `blockPrepend` and `blockAppend`, around it, where a builder
+draws its chrome; `pending` and `failed`, both empty by default; and
+`empty`. `useBlocks(service, renderers)` is the view model on its own,
+with the watch.
 
 `views.vue` renders a headless `@zoobzio/views` service: the saved views
 of a table or a browser as a row of tabs, and the actions of the active

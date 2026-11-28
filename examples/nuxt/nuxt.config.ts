@@ -10,6 +10,7 @@ export default defineNuxtConfig({
     "~/assets/css/editor.css",
     "~/assets/css/calendar.css",
     "~/assets/css/timeline.css",
+    "~/assets/css/blocks.css",
     "~/assets/css/browser.css",
     "~/assets/css/table.css",
     "~/assets/css/views.css",
