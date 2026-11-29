@@ -9,7 +9,7 @@ import type { SelectEmits, SelectProps } from "./select";
 import type { TagsInputEmits, TagsInputProps } from "./tags-input";
 import type { Option } from "../common";
 import type { PT, Passthrough, Rendered } from "../passthrough";
-import type { Field, Service } from "@zoobzio/form";
+import type { ControlField, Scope, Value } from "@zoobzio/form";
 import type { InputHTMLAttributes, TextareaHTMLAttributes, VNode } from "vue";
 
 /**
@@ -58,8 +58,10 @@ export type FormFieldRecipes = {
 export type FormFieldControl = keyof FormFieldPassthrough;
 
 /**
- * The element ids of a field's parts, derived from the form id and the
- * field key, so they are stable across renders and the server. The label
+ * The element ids of a field's parts, derived from the id of the field's
+ * scope (the form id, then each group key above the field) and the field
+ * key, so they are stable across renders and the server and unique
+ * across groups. The label
  * targets `control` through `for`; a grouped control (radio, date picker,
  * rich text) points back at `label` through `aria-labelledby`; the control
  * lists `hint` and `error` in `aria-describedby` while each renders.
@@ -84,26 +86,29 @@ export type FormFieldResolved = {
 };
 
 /**
- * Props of a form field: the headless service, the field config it
- * renders, plus passthrough.
+ * Props of a form field: the scope that holds the field (the headless
+ * service, or the scope of the group the field sits in), the field
+ * config it renders, plus passthrough.
  */
 export type FormFieldProps<T> = {
-  service: Service<T>;
-  field: Field<T>;
+  service: Scope<T>;
+  field: ControlField<T>;
   pt?: PT<FormFieldPassthrough>;
 };
 
 /**
  * The form field view model, served to `defineExpose` and the slots.
- * `value`, `error`, and `touched` are the service's slice for the field:
+ * `form` is the scope that holds the field: the service, or under a group
+ * the group's scope, whose keys are the group's own.
+ * `value`, `error`, and `touched` are the scope's slice for the field:
  * `error` reports only once the field is touched. `ids` are the element
  * ids the control's wiring refers to, so a slot override keeps the
  * label, hint, and error associated with the control.
  */
 export type FormFieldContext<T> = {
-  form: Service<T>;
-  field: Field<T>;
-  value: T[keyof T] | undefined;
+  form: Scope<T>;
+  field: ControlField<T>;
+  value: Value<T, keyof T> | undefined;
   error: string | undefined;
   touched: boolean;
   control: FormFieldControl;

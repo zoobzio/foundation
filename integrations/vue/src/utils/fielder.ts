@@ -4,8 +4,10 @@ import type {
   FormFieldResolved,
 } from "../types/components/form-field";
 import type {
-  Field,
   CheckboxField,
+  ControlField,
+  Field,
+  GroupField,
   DateField,
   FileField,
   ImageField,
@@ -15,8 +17,8 @@ import type {
   Option,
   RadioField,
   RichTextField,
+  Scope,
   SelectField,
-  Service,
   TagsInputField,
   TemporalField,
   TextField,
@@ -25,6 +27,21 @@ import type {
 
 import { FORM_TEMPORAL_TYPES } from "../constants/form";
 import { deserialize, serialize } from "./date";
+
+/**
+ * Whether a field is a group: a section over one object of the payload,
+ * which a form group renders. The form and the form group route each
+ * field of their scope by this and by `isControlField`.
+ */
+export const isGroupField = <T>(
+  field: Field<T> | GroupField<T>,
+): field is GroupField<T> => field.type === "group";
+
+/**
+ * Whether a field renders a control: every field but a group.
+ */
+export const isControlField = <T>(field: Field<T>): field is ControlField<T> =>
+  field.type !== "group";
 
 /**
  * The attributes that tie a control to the text around it: the element id
@@ -37,9 +54,10 @@ type Wiring = {
 };
 
 /**
- * The element ids of a field's parts, from the form id and the field key.
+ * The element ids of a field's parts, from the id of the field's scope
+ * (the form id, then each group key above the field) and the field key.
  */
-const ids = <T>(form: Service<T>, field: Field<T>): FormFieldIds => {
+const ids = <T>(form: Scope<T>, field: ControlField<T>): FormFieldIds => {
   const control = `${form.id}-${String(field.key)}`;
   return {
     control,
@@ -51,7 +69,7 @@ const ids = <T>(form: Service<T>, field: Field<T>): FormFieldIds => {
 
 const wiring = <T>(
   ids: FormFieldIds,
-  field: Field<T>,
+  field: ControlField<T>,
   error: string | undefined,
 ): Wiring => {
   const refs = [
@@ -65,9 +83,9 @@ const wiring = <T>(
 };
 
 const input = <T>(
-  form: Service<T>,
+  form: Scope<T>,
   field: TextField<T>,
-  value: T[keyof T] | undefined,
+  value: unknown,
   error: string | undefined,
   wire: Wiring,
 ): FormFieldRecipes["input"] => ({
@@ -91,9 +109,9 @@ const input = <T>(
 });
 
 const number = <T>(
-  form: Service<T>,
+  form: Scope<T>,
   field: NumberField<T>,
-  value: T[keyof T] | undefined,
+  value: unknown,
   error: string | undefined,
   wire: Wiring,
 ): FormFieldRecipes["input"] => ({
@@ -120,9 +138,9 @@ const number = <T>(
 });
 
 const temporal = <T>(
-  form: Service<T>,
+  form: Scope<T>,
   field: TemporalField<T>,
-  value: T[keyof T] | undefined,
+  value: unknown,
   error: string | undefined,
   wire: Wiring,
 ): FormFieldRecipes["input"] => ({
@@ -148,9 +166,9 @@ const temporal = <T>(
 });
 
 const textarea = <T>(
-  form: Service<T>,
+  form: Scope<T>,
   field: TextareaField<T>,
-  value: T[keyof T] | undefined,
+  value: unknown,
   error: string | undefined,
   wire: Wiring,
 ): FormFieldRecipes["textarea"] => ({
@@ -189,9 +207,9 @@ const choice = <V extends string>(
  * is.
  */
 const select = <T, V extends string>(
-  form: Service<T>,
+  form: Scope<T>,
   field: SelectField<T, V>,
-  value: T[keyof T] | undefined,
+  value: unknown,
   wire: Wiring,
 ): FormFieldRecipes["select"] => ({
   modelValue: field.options.find((o) => o.value === value),
@@ -208,9 +226,9 @@ const select = <T, V extends string>(
 });
 
 const multiselect = <T, V extends string>(
-  form: Service<T>,
+  form: Scope<T>,
   field: MultiSelectField<T, V>,
-  value: T[keyof T] | undefined,
+  value: unknown,
   wire: Wiring,
 ): FormFieldRecipes["multiSelect"] => ({
   modelValue: Array.isArray(value)
@@ -234,9 +252,9 @@ const multiselect = <T, V extends string>(
 });
 
 const checkbox = <T>(
-  form: Service<T>,
+  form: Scope<T>,
   field: CheckboxField<T>,
-  value: T[keyof T] | undefined,
+  value: unknown,
   wire: Wiring,
 ): FormFieldRecipes["checkbox"] => ({
   modelValue: !!value,
@@ -251,9 +269,9 @@ const checkbox = <T>(
 });
 
 const radio = <T, V extends string>(
-  form: Service<T>,
+  form: Scope<T>,
   field: RadioField<T, V>,
-  value: T[keyof T] | undefined,
+  value: unknown,
   wire: Wiring,
   ids: FormFieldIds,
 ): FormFieldRecipes["radio"] => ({
@@ -276,9 +294,9 @@ const radio = <T, V extends string>(
  * takes the aria wiring.
  */
 const date = <T>(
-  form: Service<T>,
+  form: Scope<T>,
   field: DateField<T>,
-  value: T[keyof T] | undefined,
+  value: unknown,
   wire: Wiring,
   ids: FormFieldIds,
 ): FormFieldRecipes["datePicker"] => ({
@@ -305,9 +323,9 @@ const date = <T>(
  * reka hands the root `id` to the text input, which takes the description.
  */
 const tags = <T>(
-  form: Service<T>,
+  form: Scope<T>,
   field: TagsInputField<T>,
-  value: T[keyof T] | undefined,
+  value: unknown,
   wire: Wiring,
 ): FormFieldRecipes["tagsInput"] => ({
   modelValue: Array.isArray(value) ? value : [],
@@ -328,9 +346,9 @@ const tags = <T>(
 });
 
 const file = <T>(
-  form: Service<T>,
+  form: Scope<T>,
   field: FileField<T>,
-  value: T[keyof T] | undefined,
+  value: unknown,
   wire: Wiring,
 ): FormFieldRecipes["fileInput"] => ({
   modelValue: value instanceof File ? [value] : [],
@@ -348,9 +366,9 @@ const file = <T>(
 });
 
 const files = <T>(
-  form: Service<T>,
+  form: Scope<T>,
   field: MultiFileField<T>,
-  value: T[keyof T] | undefined,
+  value: unknown,
   wire: Wiring,
 ): FormFieldRecipes["fileInput"] => ({
   modelValue: Array.isArray(value) ? value : [],
@@ -373,9 +391,9 @@ const files = <T>(
  * no image. A removal writes undefined.
  */
 const image = <T>(
-  form: Service<T>,
+  form: Scope<T>,
   field: ImageField<T>,
-  value: T[keyof T] | undefined,
+  value: unknown,
   wire: Wiring,
 ): FormFieldRecipes["imageInput"] => ({
   modelValue:
@@ -400,9 +418,9 @@ const image = <T>(
  * names its label through `aria-labelledby`.
  */
 const richtext = <T>(
-  form: Service<T>,
+  form: Scope<T>,
   field: RichTextField<T>,
-  value: T[keyof T] | undefined,
+  value: unknown,
   error: string | undefined,
   wire: Wiring,
   ids: FormFieldIds,
@@ -442,9 +460,15 @@ const blank = (): FormFieldRecipes => ({
   richText: {},
 });
 
+/**
+ * Resolves a control field to its control over the scope that holds it:
+ * the form service, or the scope of the group the field sits in. A
+ * recipe reads the value as the payload holds it and narrows it at
+ * runtime, so a value of another type reads as none.
+ */
 export const fielder = <T>(
-  form: Service<T>,
-  field: Field<T>,
+  form: Scope<T>,
+  field: ControlField<T>,
 ): FormFieldResolved => {
   const { value, error } = form.field(field.key);
   const $ids = ids(form, field);

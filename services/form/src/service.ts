@@ -1,21 +1,36 @@
 import type {
   Actions,
   Config,
+  Draft,
   Event,
   Events,
   FieldState,
+  GroupKeys,
+  GroupOf,
   Keys,
   Listener,
   Options,
+  Scope,
   Service,
   State,
+  Value,
 } from "./types";
 import type { Emitter } from "@zoobzio/kit";
 
-import { keys } from "objectively";
 import { makeEmitter, makeProxy } from "@zoobzio/kit";
 import { FORM_STATE_FIELDS } from "./constants";
-import { check, flatten } from "./util";
+import { makeScope } from "./scope";
+import { draft, flatten, paths } from "./util";
+
+/**
+ * A record as the draft it is: complete, so every property a draft may
+ * hold is present. The checker cannot derive `Draft<T>` from `T` for an
+ * unresolved `T`; the overload states it.
+ */
+function drafted<T>(data: T): Draft<T>;
+function drafted(data: unknown): unknown {
+  return data;
+}
 
 /**
  * The headless form machine. Owns the payload, per-key validation against
@@ -27,6 +42,10 @@ import { check, flatten } from "./util";
  * service replaces each member as a whole. Each write emits `change`, and
  * the lifecycle methods emit `initialized`, `submitted`, `rejected`,
  * `restored`, `reset`, and `failed`. `on` subscribes.
+ *
+ * A group field maps one object of the payload, and `scope` yields the
+ * per-key methods over it. The service is the scope over the whole
+ * payload: its own per-key methods are those of its root scope.
  */
 export class FormService<T> implements Service<T> {
   /**
@@ -39,6 +58,7 @@ export class FormService<T> implements Service<T> {
   public readonly config: Config<T>;
   private readonly state: State<T>;
   private readonly emitter: Emitter<Events<T>> = makeEmitter();
+  private readonly root: Scope<T>;
 
   constructor(
     public readonly id: string,
@@ -49,6 +69,7 @@ export class FormService<T> implements Service<T> {
   ) {
     this.config = Object.freeze({ ...config });
     this.state = makeProxy(state, FORM_STATE_FIELDS, options, this.emitter);
+    this.root = makeScope(id, this.config, this.state, actions);
   }
 
   on<E extends Event<T>>(event: E, listener: Listener<T, E>): () => void {
@@ -60,10 +81,10 @@ export class FormService<T> implements Service<T> {
   get initialized(): boolean {
     return this.state.initialized;
   }
-  get payload(): Partial<T> {
+  get payload(): Draft<T> {
     return this.state.payload;
   }
-  set payload(data: Partial<T>) {
+  set payload(data: Draft<T>) {
     this.update(data);
   }
   get errors(): Record<string, string> {
@@ -85,14 +106,12 @@ export class FormService<T> implements Service<T> {
     return this.config.schema.safeParse(this.payload).success;
   }
 
-  field<K extends keyof T>(key: K): FieldState<T[K]> {
-    const k = String(key);
-    const touched = this.touched.has(k);
-    return {
-      value: this.payload[key],
-      error: touched ? this.errors[k] : undefined,
-      touched,
-    };
+  field<K extends keyof T>(key: K): FieldState<Value<T, K>> {
+    return this.root.field(key);
+  }
+
+  scope<K extends GroupKeys<T>>(key: K): Scope<GroupOf<T, K>> {
+    return this.root.scope(key);
   }
 
   // --- lifecycle -------------------------------------------------------
@@ -117,42 +136,28 @@ export class FormService<T> implements Service<T> {
   // --- validation ------------------------------------------------------
 
   check(key: keyof T): boolean {
-    const k = String(key);
-    const message = check(this.config.schema, k, this.payload[key]);
-
-    const { [k]: _, ...rest } = this.errors;
-    this.state.errors = message ? { ...rest, [k]: message } : rest;
-
-    return message === undefined;
+    return this.root.check(key);
   }
 
-  validate(payload: Partial<T> = this.payload): boolean {
+  validate(payload: Draft<T> = this.payload): boolean {
     const result = this.config.schema.safeParse(payload);
     if (result.success) return true;
 
     this.state.errors = flatten(result.error);
-    this.state.touched = new Set(this.config.fields.map((f) => String(f.key)));
+    this.state.touched = new Set(paths(this.config.fields));
     return false;
   }
 
   // --- payload ---------------------------------------------------------
 
-  set<K extends keyof T>(key: K, value: T[K] | undefined): void;
+  set<K extends keyof T>(key: K, value: Value<T, K> | undefined): void;
   set<V>(key: Keys<T, V>, value: V | undefined): void;
-  set<K extends keyof T>(key: K, value: T[K] | undefined): void {
-    const action = this.actions.middleware?.[key];
-    this.state.payload = {
-      ...this.payload,
-      [key]: action && value !== undefined ? action(value) : value,
-    };
+  set<K extends keyof T>(key: K, value: Value<T, K> | undefined): void {
+    this.root.set(key, value);
   }
 
-  update(data: Partial<T>): void {
-    for (const key of keys(data)) {
-      const value = data[key];
-      if (value === undefined) continue;
-      this.set(key, value);
-    }
+  update(data: Draft<T>): void {
+    this.root.update(data);
   }
 
   restore(data: T): void {
@@ -163,14 +168,12 @@ export class FormService<T> implements Service<T> {
       throw cause;
     }
     this.reset();
-    this.update(data);
+    this.update(drafted(data));
     this.emitter.emit("restored", { id: this.id, data });
   }
 
   touch(key: keyof T): void {
-    const next = new Set(this.touched);
-    next.add(String(key));
-    this.state.touched = next;
+    this.root.touch(key);
   }
 
   // --- submit ----------------------------------------------------------
@@ -202,7 +205,7 @@ export class FormService<T> implements Service<T> {
   }
 
   reset(): void {
-    this.state.payload = { ...this.config.defaults };
+    this.state.payload = draft(this.config);
     this.state.errors = {};
     this.state.touched = new Set();
     this.state.submitted = false;

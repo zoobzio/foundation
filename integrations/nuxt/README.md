@@ -104,7 +104,8 @@ layer's `Menu`, the browser's trail through its `Breadcrumb` (under
 `pt.head`), the explorer's tree through its `Tree` and its actions,
 sort options and checkboxes as the browser's are, its search through the layer's `TableSearch`, the table's pagination, column
 manager command, and checkboxes through its `Pagination`, `Command`, and
-`Checkbox`, a form's fields through its `FormField` and that field's
+`Checkbox`, a form's fields through its `FormField` (and its groups
+through `FormGroup`, at every depth) and that field's
 controls through its `Select`, `MultiSelect`, `Checkbox`, `DatePicker`,
 `TagsInput`, `FileInput`, `ImageInput`, and `RichText`, and the facets', keywords', and
 date filters' popover contents through its `Command`, `TagsInput`,

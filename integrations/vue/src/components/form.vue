@@ -6,9 +6,10 @@ import type {
   FormProps,
   FormSlots,
 } from "../types/components/form";
-import type { Field } from "@zoobzio/form";
+import type { ControlField, GroupField } from "@zoobzio/form";
 
 import FormField from "./form-field.vue";
+import FormGroup from "./form-group.vue";
 
 import { useTemplateRef } from "vue";
 import { useServiceEmits } from "../composables/events";
@@ -22,6 +23,7 @@ import {
   FORM_SUBMIT_LABEL,
   FORM_SUBMITTING_LABEL,
 } from "../constants/form";
+import { isControlField, isGroupField } from "../utils/fielder";
 </script>
 
 <script setup lang="ts" generic="T">
@@ -56,6 +58,12 @@ const settings = usePassthrough<FormPassthrough<T>>(() => ({
       field,
       pt: pt?.fields?.[field.key],
     }),
+    group: (field) => ({
+      as: FormGroup,
+      service,
+      field,
+      pt: pt?.groups?.[field.key],
+    }),
   },
 }));
 
@@ -70,7 +78,12 @@ defineExpose({ ctx });
 const slots = defineSlots<FormSlots<T>>();
 
 const FField = useForward({
-  props: ({ field }: { field: Field<T> }) => settings.value.field(field),
+  props: ({ field }: { field: ControlField<T> }) => settings.value.field(field),
+  slots,
+});
+
+const FGroup = useForward({
+  props: ({ field }: { field: GroupField<T> }) => settings.value.group(field),
   slots,
 });
 </script>
@@ -78,11 +91,10 @@ const FField = useForward({
 <template>
   <form ref="el" class="f-form f-data-form" v-bind="settings.form">
     <div class="f-group f-data-form-grid">
-      <FField
-        v-for="field in service.config.fields"
-        :key="String(field.key)"
-        :field="field"
-      />
+      <template v-for="field in service.config.fields" :key="String(field.key)">
+        <FGroup v-if="isGroupField(field)" :field="field" />
+        <FField v-else-if="isControlField(field)" :field="field" />
+      </template>
     </div>
     <slot name="footer" v-bind="ctx">
       <div class="f-group f-data-form-footer">

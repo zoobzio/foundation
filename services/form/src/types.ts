@@ -55,6 +55,55 @@ export type ChoiceItem<T, K extends keyof T> =
   NonNullable<T[K]> extends readonly (infer S extends string)[] ? S : string;
 
 /**
+ * The object a group field can map: `V` itself when it is a plain object,
+ * else `never`. Arrays, dates, files, maps, sets, and functions are values
+ * a control writes whole, so they are not groups.
+ */
+export type Group<V> = [V] extends [
+  | readonly unknown[]
+  | Date
+  | Blob
+  | Map<unknown, unknown>
+  | Set<unknown>
+  | ((...args: never[]) => unknown),
+]
+  ? never
+  : [V] extends [object]
+    ? V
+    : never;
+
+/**
+ * The object behind property `K` of `T`, null and undefined set aside:
+ * what the fields of a group over `K` are typed against.
+ */
+export type GroupOf<T, K extends keyof T> = Group<NonNullable<T[K]>>;
+
+/**
+ * Keys of `T` a group field can map: the properties that hold a plain
+ * object, optional and nullable ones included.
+ */
+export type GroupKeys<T> = {
+  [K in keyof T]-?: [GroupOf<T, K>] extends [never] ? never : K;
+}[keyof T];
+
+/**
+ * The payload while it is edited: every property optional, at every depth
+ * of plain objects. A group may be half filled, so its object is a draft
+ * too; any other value is held whole.
+ */
+export type Draft<T> = {
+  [K in keyof T]?: [GroupOf<T, K>] extends [never]
+    ? T[K]
+    : Draft<GroupOf<T, K>> | Extract<T[K], null | undefined>;
+};
+
+/**
+ * The value the payload holds at `K` once set: the property's own type,
+ * or the draft of its object where `K` is a group.
+ */
+export type Value<T, K extends keyof T> = Required<Draft<T>>[K];
+
+/**
  * Shared base for all field variants. `V` is the value type the variant's
  * control writes; `key` may only point at a payload property that accepts it.
  * `hint` is help text shown with the control and announced as its
@@ -249,13 +298,14 @@ export type RichTextField<T> = FieldBase<T, string> & {
 };
 
 /**
- * Discriminated union of all field types. The choice variants (select,
- * multi-select, radio) are instantiated once per payload property, with
- * the property's own string type as the option value, so a field over
- * `role: "admin" | "member"` keys the property and types its options by
- * the union, while a field over a `string` property keeps `Option<string>`.
+ * Every field a control renders: the variants that write one payload
+ * value. The choice variants (select, multi-select, radio) are
+ * instantiated once per payload property, with the property's own string
+ * type as the option value, so a field over `role: "admin" | "member"`
+ * keys the property and types its options by the union, while a field
+ * over a `string` property keeps `Option<string>`.
  */
-export type Field<T> =
+export type ControlField<T> =
   | TextField<T>
   | NumberField<T>
   | TextareaField<T>
@@ -272,13 +322,47 @@ export type Field<T> =
   | RichTextField<T>;
 
 /**
+ * A group: a section of the form over one object of the payload. `key`
+ * names a property that holds a plain object, and `fields` are typed
+ * against that object, so a group over `bar` yields `{ bar: { ... } }`
+ * and groups nest to any depth. `disabled` applies to every field in the
+ * group. A group has no `required`: its schema says whether the object
+ * may be absent.
+ *
+ * `key` is `K` narrowed to the group keys, so a group over a property
+ * that holds no plain object has no key to take, and code generic over
+ * `T` can hand the key of any group field to `scope`.
+ */
+export type GroupField<T, K extends keyof T = keyof T> = {
+  type: "group";
+  key: K & GroupKeys<T>;
+  label: Text;
+  hint?: Text;
+  disabled?: boolean;
+  colspan?: Colspan;
+  fields: Field<GroupOf<T, K>>[];
+};
+
+/**
+ * Discriminated union of all field types: the controls, and a group per
+ * payload property that holds a plain object.
+ */
+export type Field<T> =
+  | ControlField<T>
+  | {
+      [K in keyof T]-?: [GroupOf<T, K>] extends [never]
+        ? never
+        : GroupField<T, K>;
+    }[keyof T];
+
+/**
  * Config the consumer provides — the fields, the Zod schema (the form's
  * intrinsic contract), and the default payload.
  */
 export type Config<T> = {
   fields: Field<T>[];
   schema: ZodType<T> & { shape: Record<string, ZodType> };
-  defaults?: Partial<T>;
+  defaults?: Draft<T>;
 };
 
 /**
@@ -289,7 +373,7 @@ export type Config<T> = {
  */
 export type State<T> = {
   initialized: boolean;
-  payload: Partial<T>;
+  payload: Draft<T>;
   errors: Record<string, string>;
   touched: Set<string>;
   submitting: boolean;
@@ -310,7 +394,9 @@ export type Changers<T> = KitChangers<State<T>>;
 
 /**
  * One field's slice of the state: its payload value, its error once the
- * field is touched, and whether it has been touched.
+ * field is touched, and whether it has been touched. For a group the
+ * value is the group's object as it stands, and the error is the one the
+ * schema reports on the object itself.
  */
 export type FieldState<V> = {
   value: V | undefined;
@@ -351,13 +437,13 @@ export type FailureStage = "init" | "restore" | "submit";
  */
 export type Events<T> = {
   change: [change: Change<T>];
-  initialized: [event: { id: string; data: Partial<T> }];
-  submitted: [event: { id: string; data: Partial<T> }];
+  initialized: [event: { id: string; data: Draft<T> }];
+  submitted: [event: { id: string; data: Draft<T> }];
   rejected: [
-    event: { id: string; data: Partial<T>; errors: Record<string, string> },
+    event: { id: string; data: Draft<T>; errors: Record<string, string> },
   ];
   restored: [event: { id: string; data: T }];
-  reset: [event: { id: string; data: Partial<T> }];
+  reset: [event: { id: string; data: Draft<T> }];
   failed: [event: { id: string; stage: FailureStage; cause: unknown }];
 };
 
@@ -366,45 +452,77 @@ export type Event<T> = keyof Events<T>;
 export type Listener<T, E extends Event<T>> = KitListener<Events<T>, E>;
 
 /**
- * The imperative contract: unwrapped state + derived + the full method
- * surface. `FormService<T>` declares `implements` against this, and the
- * actions receive it.
+ * What a field needs of the form: the payload it writes, the errors and
+ * touched keys it reads, and the per-key methods. The service is one, over
+ * the whole payload; `scope` yields one over the object of a group, with
+ * keys, errors, and touched keys relative to that object. A scope holds no
+ * state: it reads and writes the service's container.
  */
-export type Service<T> = {
+export type Scope<T> = {
+  /** The form id; under a group, the parent's id and the group key. */
   readonly id: string;
+  /** The fields, the schema, and the defaults at this depth. */
   readonly config: Config<T>;
 
-  readonly initialized: boolean;
-  // Writable accessor pair — sets route through `update`.
-  payload: Partial<T>;
+  readonly payload: Draft<T>;
   readonly errors: Record<string, string>;
   readonly touched: Set<string>;
-  readonly submitting: boolean;
-  readonly submitted: boolean;
-  readonly valid: boolean;
 
   /**
    * One field's slice of the state. `error` is gated on `touched`: an
    * untouched field reports no error even when `errors` holds one.
    */
-  field<K extends keyof T>(key: K): FieldState<T[K]>;
+  field<K extends keyof T>(key: K): FieldState<Value<T, K>>;
 
-  initialize(): Promise<boolean>;
-  check(key: keyof T): boolean;
-  validate(payload?: Partial<T>): boolean;
   /**
+   * Validates one key and records its error. On a group key it validates
+   * every field in the group.
+   */
+  check(key: keyof T): boolean;
+  /**
+   * Writes one key. On a group key it replaces the group's object, or
+   * clears it with `undefined`, and drops the errors of its fields.
+   *
    * The value-first overload serves code generic over `T` (the control
    * recipes): the checker cannot prove `V` assignable to `T[Keys<T, V>]`
    * for an unresolved `T`, but `Keys` guarantees it at every instantiation.
    * At concrete `T` a mismatched pair fails both overloads.
    */
   set: {
-    <K extends keyof T>(key: K, value: T[K] | undefined): void;
+    <K extends keyof T>(key: K, value: Value<T, K> | undefined): void;
     <V>(key: Keys<T, V>, value: V | undefined): void;
   };
-  update(data: Partial<T>): void;
-  restore(data: T): void;
+  /**
+   * Writes every defined key. A group key merges: the fields the data
+   * leaves out keep their values.
+   */
+  update(data: Draft<T>): void;
+  /** Marks one key touched. On a group key it marks every field in it. */
   touch(key: keyof T): void;
+
+  /**
+   * The scope over the object of a group field. The same key yields the
+   * same scope. Throws where no group field has the key.
+   */
+  scope<K extends GroupKeys<T>>(key: K): Scope<GroupOf<T, K>>;
+};
+
+/**
+ * The imperative contract: the scope over the whole payload, plus the
+ * lifecycle. `FormService<T>` declares `implements` against this, and the
+ * actions receive it.
+ */
+export type Service<T> = Scope<T> & {
+  readonly initialized: boolean;
+  // Writable accessor pair — sets route through `update`.
+  payload: Draft<T>;
+  readonly submitting: boolean;
+  readonly submitted: boolean;
+  readonly valid: boolean;
+
+  initialize(): Promise<boolean>;
+  validate(payload?: Draft<T>): boolean;
+  restore(data: T): void;
   submit(): Promise<void>;
   reset(): void;
 

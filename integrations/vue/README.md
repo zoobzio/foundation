@@ -42,7 +42,7 @@ const picker = defineSelect({
 
 ```
 src/
-  components/        — interactive components (34) plus the stateless data components: the table (table.vue and its table-* parts), the form (form.vue and form-field.vue), the browser (browser.vue and its browser-* parts), the explorer (explorer.vue, over tree.vue), the editor (editor.vue), the code editor (code.vue), the calendar (calendar.vue), the timeline (timeline.vue), the saved views (views.vue), and the blocks (blocks.vue and its block-* renderers)
+  components/        — interactive components (34) plus the stateless data components: the table (table.vue and its table-* parts), the form (form.vue, form-field.vue, and form-group.vue), the browser (browser.vue and its browser-* parts), the explorer (explorer.vue, over tree.vue), the editor (editor.vue), the code editor (code.vue), the calendar (calendar.vue), the timeline (timeline.vue), the saved views (views.vue), and the blocks (blocks.vue and its block-* renderers)
   composables/       — usePassthrough, useForward, useModel, useContext, useSelection, useSearch, useScroller, useDrag, useKeywords, usePaginate, useServiceRefs, useServiceEmits, useSync, useEditor, useCode, useCalendar, useTimeline, useBlocks
   definitions/       — define<Name>(definition | source) constructors
   types/             — common, events, passthrough (Passthrough, Rendered, PT), forward, slots, context, definition, wrap; per-component types in core/
@@ -258,9 +258,23 @@ service's rejection, so a failed submit action reaches the consumer as the
 keyed by payload key under `pt.fields`; a field slot given to the form
 overrides that region in every field.
 
+A `group` field renders `form-group.vue`: a `<fieldset>` spanning the
+group's `colspan`, with the group's label as its `<legend>`, its `hint`,
+and a grid of its own for the fields under it, each written through
+`service.scope(key)` so the payload is nested as it is edited. Groups nest
+to any depth, and a `disabled` group disables the fieldset and every field
+in it. Group passthrough is keyed by group key under `pt.groups`; each
+entry is that group's `pt`, with `root`, `legend`, and `grid` for its own
+elements and `fields` and `groups` for what it holds. The `legend`,
+`legendText`, `groupHint`, `groupHintText`, and `groupError` slots replace
+a group's regions; like the field slots, one given to the form reaches
+every depth. A slot is typed by the form's payload; under a group its
+context is the group's, with `form` the group's scope.
+
 Each field renders its label, its control, its `hint` when the config sets
 one, and its error once the field is touched and invalid, wired together by
-ids derived from the form id and the field key (`ctx.ids`): the label's
+ids derived from the form id, each group key above the field, and the
+field key (`ctx.ids`), so two groups may hold the same key: the label's
 `for` targets the control, a grouped control (radio, date picker, rich text)
 names the label through `aria-labelledby`, and the control lists the hint
 and the error in `aria-describedby` while each renders. A `label`, `hint`,

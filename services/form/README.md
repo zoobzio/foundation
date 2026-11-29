@@ -2,8 +2,8 @@
 
 Headless data form service. Pure TypeScript, no framework dependency.
 
-Owns: the payload, per-key and whole-schema validation against a Zod
-schema, the touched set, and the submit lifecycle. Delegates: the init and
+Owns: the payload, flat or nested, per-key and whole-schema validation
+against a Zod schema, the touched set, and the submit lifecycle. Delegates: the init and
 submit side effects (`actions`), per-key value middleware, and state storage
 (the container).
 
@@ -128,6 +128,86 @@ const actions: Actions<Post> = {
   },
 };
 ```
+
+## Groups
+
+A `group` field maps one object of the payload. Its `key` names a property
+that holds a plain object, and its `fields` are typed against that object,
+so the form yields the nested shape directly and groups nest to any depth.
+A view renders a group as a section of its own.
+
+```ts
+const schema = z.object({
+  foo: z.string(),
+  bar: z.object({ baz: z.string().min(1), bux: z.number() }),
+});
+type Payload = z.output<typeof schema>;
+
+const fields: Field<Payload>[] = [
+  { type: "text", key: "foo", label: "Foo" },
+  {
+    type: "group",
+    key: "bar",
+    label: "Bar",
+    fields: [
+      { type: "text", key: "baz", label: "Baz" },
+      { type: "number", key: "bux", label: "Bux" },
+    ],
+  },
+];
+// payload: { foo, bar: { baz, bux } }
+```
+
+A group takes `label`, `hint`, `colspan`, and `disabled`, which applies to
+every field in it. A group key must hold a plain object: a `Date`, a
+`File`, or an array is a value a control writes whole, and a group over
+one is a type error. The schema behind a group key must be an object
+schema, bare or wrapped in `optional`, `nullable`, `default`, `readonly`,
+or `catch`; the constructor throws for a union, a record, or a lazy
+schema, whose fields it cannot validate one by one.
+
+`scope(key)` yields the per-key methods over a group's object: `field`,
+`set`, `check`, `touch`, `update`, and `scope` for a group inside it, with
+`payload`, `errors`, and `touched` relative to the object. The service is
+the scope over the whole payload. A scope holds no state: a write under a
+group replaces each object above it, so the container's payload is still
+replaced as a whole. The same key yields the same scope, and its `id` is
+the parent's id and the key (`contact-bar`).
+
+```ts
+const bar = form.scope("bar");
+bar.set("baz", "hello"); // payload.bar.baz
+bar.check("baz"); // errors["bar.baz"]
+bar.field("baz"); // { value, error, touched }
+```
+
+Errors and touched keys are held by dotted path (`bar.baz`), as `validate`
+reports them. On a group key the service's own methods act on the whole
+group:
+
+- `set("bar", value)` replaces the group's object, `set("bar", undefined)`
+  clears it, and both drop the errors of its fields.
+- `update({ bar: { bux: 2 } })` merges: the fields the data leaves out keep
+  their values.
+- `check("bar")` validates every field in the group, and `touch("bar")`
+  marks every one touched.
+- `field("bar")` reads the object as it stands, with the error the schema
+  reports on the object itself.
+
+Whether a group may be absent is read from its schema:
+
+- A required group starts as an empty object, so a missing value is
+  reported on the field that lacks it.
+- An optional group starts absent, and its fields pass while it is. The
+  first write under it creates the object. Once every value in it is
+  empty again (undefined, null, `""`, or `[]`; `false` and `0` are
+  values) the group returns to absent.
+- Absent is `undefined` where the schema takes it, else `null`.
+
+`payload`, `defaults`, and the `data` of the events are `Draft<T>`: `T`
+with every property optional at every depth of groups, since a group may
+be half filled. `actions.middleware.<key>` on a group key receives the
+whole object on each write under it.
 
 ## The state container
 
