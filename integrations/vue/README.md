@@ -42,12 +42,12 @@ const picker = defineSelect({
 
 ```
 src/
-  components/        — interactive components (34) plus the stateless data components: the table (table.vue and its table-* parts), the form (form.vue and form-field.vue), the browser (browser.vue and its browser-* parts), the editor (editor.vue), the code editor (code.vue), the calendar (calendar.vue), the timeline (timeline.vue), the saved views (views.vue), and the blocks (blocks.vue and its block-* renderers)
+  components/        — interactive components (34) plus the stateless data components: the table (table.vue and its table-* parts), the form (form.vue and form-field.vue), the browser (browser.vue and its browser-* parts), the explorer (explorer.vue, over tree.vue), the editor (editor.vue), the code editor (code.vue), the calendar (calendar.vue), the timeline (timeline.vue), the saved views (views.vue), and the blocks (blocks.vue and its block-* renderers)
   composables/       — usePassthrough, useForward, useModel, useContext, useSelection, useSearch, useScroller, useDrag, useKeywords, usePaginate, useServiceRefs, useServiceEmits, useSync, useEditor, useCode, useCalendar, useTimeline, useBlocks
   definitions/       — define<Name>(definition | source) constructors
   types/             — common, events, passthrough (Passthrough, Rendered, PT), forward, slots, context, definition, wrap; per-component types in core/
-  utils/             — passthrough merge, forward render, part (renders a Rendered part's `as`), wrap (a component with a pt layer and slot defaults), define runtime, date, file, keywords, paginate, table, browser, sync, editor, code, calendar, timeline, blocks
-  constants/         — constants by domain: date, filter, pagination, popper, scroll, selection, form, table, browser, sync, editor, code, calendar, timeline, views, blocks
+  utils/             — passthrough merge, forward render, part (renders a Rendered part's `as`), wrap (a component with a pt layer and slot defaults), define runtime, date, file, keywords, paginate, table, browser, explorer, sync, editor, code, calendar, timeline, blocks
+  constants/         — constants by domain: date, filter, pagination, popper, scroll, selection, form, table, browser, explorer, sync, editor, code, calendar, timeline, views, blocks
 tests/               — vitest + happy-dom, mirroring src/ path-for-path
 ```
 
@@ -371,6 +371,55 @@ service.init();
 >
   <template #folderLabel="{ folder }"><b>{{ folder.label }}</b></template>
 </Browser>
+```
+
+`explorer.vue` renders a headless `@zoobzio/explorer` service: the same
+data a browser walks a folder at a time, shown as one tree that expands
+and collapses in place. Its toolbar is the browser's (the search over the
+service's `query`, the sort menu, the refresh or the sync menu behind it),
+with `f-explorer-live` and `f-explorer-syncing` on the root. Under it is
+`tree.vue`, as the `tree` part: the service's `nodes` as its items and the
+service's `expanded` as its open keys. The explorer holds no open state of
+its own. A click on a folder, or the arrow keys on it, calls `expand` or
+`collapse` on the service, which fetches the branch a folder opens; a row
+whose branch is out carries `data-pending`, and every row `data-kind`
+(`folder` or `file`). Activating a node emits `select` with it, which is
+where a consumer opens a file.
+
+A row reads, in order: `nodeToggle`, the checkbox where the service is
+selectable (`rowCheckbox`; a row that is selected carries `data-checked`),
+`nodePrepend`, the label (`nodeText`), a folder's `count`, a cell per
+column but the one a file is labelled by, the actions menu of the node's
+kind (`actionsMenu` for a file, `folderActionsMenu` for a folder, behind
+`actionsTrigger`), and `nodeAppend`. A file's cell is its row's value and
+a folder's is among its `values`, empty where it carries none; each cell
+is an `f-explorer-cell` with `data-column`, so a stylesheet lines the
+columns up. Cell slots cascade as the browser's do (`cell:<key>`,
+`cell:<type>`, `cell`) for files and folders alike, their scope carrying
+the `node`. Every node slot receives the node, its `level`, and
+`isExpanded`, `isPending`, and `isSelected`. The checkbox and the actions
+menu stop their clicks short of the row, so neither opens nor activates
+it. The bulk actions bar runs `runBulkAction` over the selection, files
+and folders both, and `empty` fills the explorer once the root settles
+with nothing in it: `Nothing here`, or `No matches` under a search. The
+`updated`, `toggled`, and `filtered` events relay as emits.
+
+```ts
+import { reactive } from "vue";
+import { ExplorerService, createExplorerState } from "@zoobzio/explorer";
+import Explorer from "@zoobzio/vue/components/explorer.vue";
+
+const state = reactive(createExplorerState());
+const service = new ExplorerService("assets", config, state, { fetch });
+service.init();
+```
+
+```vue
+<Explorer :service="service" @select="open">
+  <template #nodeToggle="{ node, isExpanded, isPending }">
+    <Chevron v-if="node.kind === 'folder'" :open="isExpanded" :busy="isPending" />
+  </template>
+</Explorer>
 ```
 
 `editor.vue` renders a headless `@zoobzio/editor` service: a toolbar

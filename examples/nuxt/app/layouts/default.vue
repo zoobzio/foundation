@@ -14,6 +14,7 @@ const demos = [
   { to: "/timeline", label: "Timeline" },
   { to: "/blocks", label: "Blocks" },
   { to: "/browser", label: "Browser" },
+  { to: "/explorer", label: "Explorer" },
   { to: "/table", label: "Table" },
 ];
 </script>

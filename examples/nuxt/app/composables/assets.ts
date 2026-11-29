@@ -1,15 +1,20 @@
-// The asset browser of the example: a browser over a fake backend, a tree
-// in memory that `fetch` reads. The search is the current folder's: `fetch`
-// matches the text and the filters against the files and folders at `path`
-// and no deeper, which is the browser's own grain, as a search is dropped
-// on leaving the folder it was typed in.
+// The assets of the example: a fake backend, a tree in memory, read two
+// ways over one contract. The browser stands in one folder, and its search
+// is that folder's: its `fetch` matches the text and the filters against
+// the files and folders at `path` and no deeper, as a search is dropped on
+// leaving the folder it was typed in. The explorer shows the tree at once,
+// and its search holds across it: its `fetch` lists a folder's matches,
+// and keeps each folder under it that leads to one.
 import type {
+  BrowserColumn,
   BrowserFetchParams,
   BrowserFetchResult,
   BrowserFolder,
 } from "@zoobzio/browser";
 
+import { explorerPath } from "@zoobzio/explorer";
 import { createBrowser } from "@zoobzio/nuxt/factories/browser";
+import { createExplorer } from "@zoobzio/nuxt/factories/explorer";
 
 export type Asset = {
   id: string;
@@ -181,44 +186,53 @@ const compare = (x: unknown, y: unknown): number =>
 
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
+type Search = Pick<BrowserFetchParams, "query" | "filters">;
+
+/** Whether a file is among what a search asks for. */
+const matches = (asset: Asset, { query, filters }: Search): boolean => {
+  const term = query.trim().toLowerCase();
+  if (term && !asset.name.toLowerCase().includes(term)) return false;
+  return filters.every(({ key, op, value }) => {
+    switch (key) {
+      case "name":
+        return asset.name.toLowerCase().includes(value.toLowerCase());
+      case "kind":
+        return asset.kind === value;
+      case "owner":
+        return asset.owner === value;
+      case "size":
+        return op === "under"
+          ? asset.size < megabytes(value)
+          : asset.size > megabytes(value);
+      case "modified":
+        if (op === "before") return asset.modified < value;
+        if (op === "after") return asset.modified > value;
+        return asset.modified === value;
+      default:
+        return true;
+    }
+  });
+};
+
 /**
  * The backend's read: the folders and files at `path`, narrowed by the
- * search and sorted. Nothing below `path` is searched.
+ * search and sorted. The shape both the browser and the explorer ask in.
+ * `deep` is how far a search reaches: not at all, the browser's grain,
+ * where nothing below `path` is searched and a folder is matched by its
+ * name; or all the way down, the explorer's, where a folder is kept for
+ * any match it leads to, so a visitor can open their way to it.
  */
-const fetch = async ({
-  path,
-  sortField,
-  sortDirection,
-  query,
-  filters,
-}: BrowserFetchParams): Promise<BrowserFetchResult<Asset>> => {
+const list = async (
+  { path, sortField, sortDirection, query, filters }: BrowserFetchParams,
+  deep: boolean,
+): Promise<BrowserFetchResult<Asset>> => {
   await pause(150);
   const here = at(path);
+  const search = { query, filters };
   const term = query.trim().toLowerCase();
+  const searching = term !== "" || filters.length > 0;
 
-  const files = here.files.filter((asset) => {
-    if (term && !asset.name.toLowerCase().includes(term)) return false;
-    return filters.every(({ key, op, value }) => {
-      switch (key) {
-        case "name":
-          return asset.name.toLowerCase().includes(value.toLowerCase());
-        case "kind":
-          return asset.kind === value;
-        case "owner":
-          return asset.owner === value;
-        case "size":
-          return op === "under"
-            ? asset.size < megabytes(value)
-            : asset.size > megabytes(value);
-        case "modified":
-          if (op === "before") return asset.modified < value;
-          if (op === "after") return asset.modified > value;
-          return asset.modified === value;
-        default:
-          return true;
-      }
-    });
-  });
+  const files = here.files.filter((asset) => matches(asset, search));
 
   const field = SORTS[sortField ?? ""];
   const sign = sortDirection === "asc" ? 1 : -1;
@@ -226,17 +240,24 @@ const fetch = async ({
     files.sort((a, b) => compare(a[field], b[field]) * sign);
   }
 
-  // A column filter is about files, so it leaves the folders out; free
-  // text matches a folder by its name.
-  const folders: BrowserFolder<Asset>[] = filters.length
-    ? []
-    : here.folders
-        .filter((f) => !term || f.label.toLowerCase().includes(term))
-        .map((f) => ({
-          key: f.key,
-          label: f.label,
-          values: summary(f),
-        }));
+  // In one folder, a column filter is about files, so it leaves the
+  // folders out, and free text matches a folder by its name. Across the
+  // tree, a folder stays for its own name or for a match below it.
+  const kept = (f: Folder): boolean => {
+    if (!searching) return true;
+    const named =
+      !filters.length && term !== "" && f.label.toLowerCase().includes(term);
+    if (!deep) return named;
+    return named || within(f).some((asset) => matches(asset, search));
+  };
+
+  const folders: BrowserFolder<Asset>[] = here.folders
+    .filter(kept)
+    .map((f) => ({
+      key: f.key,
+      label: f.label,
+      values: summary(f),
+    }));
 
   // The folders sort as the files do: by name under the name column, by
   // what they show under another, and by name where they show nothing or
@@ -262,42 +283,48 @@ const dropFolders = (keys: Set<string>, from: Folder): void => {
   from.folders = from.folders.filter((f) => !keys.has(f.key));
 };
 
+/**
+ * The columns of an asset, the browser's and the explorer's alike: the
+ * two declare a column in one shape.
+ */
+const COLUMNS = [
+  { key: "name", label: "Name", type: "text", sortable: true },
+  {
+    key: "kind",
+    label: "Kind",
+    type: "enum",
+    sortable: true,
+    values: ["Image", "Document", "Video", "Archive"],
+  },
+  {
+    key: "size",
+    label: "Size",
+    type: "filesize",
+    sortable: true,
+    operators: ["over", "under"],
+    defaultOperator: "over",
+  },
+  {
+    key: "modified",
+    label: "Modified",
+    type: "date",
+    sortable: true,
+    operators: ["on", "before", "after"],
+    defaultOperator: "on",
+  },
+  {
+    key: "owner",
+    label: "Owner",
+    type: "text",
+    values: ["Ada", "Grace", "Linus"],
+  },
+] satisfies BrowserColumn<Asset>[];
+
 export const useAssets = createBrowser<Asset>("assets", {
   fileKey: "id",
   rootLabel: "Assets",
-  columns: [
-    { key: "name", label: "Name", type: "text", sortable: true },
-    {
-      key: "kind",
-      label: "Kind",
-      type: "enum",
-      sortable: true,
-      values: ["Image", "Document", "Video", "Archive"],
-    },
-    {
-      key: "size",
-      label: "Size",
-      type: "filesize",
-      sortable: true,
-      operators: ["over", "under"],
-      defaultOperator: "over",
-    },
-    {
-      key: "modified",
-      label: "Modified",
-      type: "date",
-      sortable: true,
-      operators: ["on", "before", "after"],
-      defaultOperator: "on",
-    },
-    {
-      key: "owner",
-      label: "Owner",
-      type: "text",
-      values: ["Ada", "Grace", "Linus"],
-    },
-  ],
-  fetch,
+  columns: COLUMNS,
+  fetch: (params) => list(params, false),
   actions: {
     remove: {
       label: "Delete",
@@ -319,6 +346,53 @@ export const useAssets = createBrowser<Asset>("assets", {
         drop(new Set(selected));
         assets.clearSelection();
         assets.fetch();
+      },
+    },
+  },
+});
+
+/**
+ * The same assets as one tree. A folder is named by its id, its trail,
+ * so the bulk action reads each one back into the folder it is in.
+ */
+export const useAssetTree = createExplorer<Asset>("asset-tree", {
+  fileKey: "id",
+  columns: COLUMNS,
+  fetch: (params) => list(params, true),
+  initial: { expanded: ["brand"] },
+  actions: {
+    remove: {
+      label: "Delete",
+      icon: "remove",
+      action: (asset) => {
+        drop(new Set([asset.id]));
+        useAssetTree().fetch();
+      },
+    },
+  },
+  folderActions: {
+    remove: {
+      label: "Delete",
+      icon: "remove",
+      action: (folder, path) => {
+        dropFolders(new Set([folder.key]), at(path.slice(0, -1)));
+        useAssetTree().fetch();
+      },
+    },
+  },
+  bulkActions: {
+    remove: {
+      label: "Delete",
+      icon: "remove",
+      action: (selected, folders) => {
+        const tree = useAssetTree();
+        for (const id of folders) {
+          const path = explorerPath(id);
+          dropFolders(new Set(path.slice(-1)), at(path.slice(0, -1)));
+        }
+        drop(new Set(selected));
+        tree.clearSelection();
+        tree.fetch();
       },
     },
   },

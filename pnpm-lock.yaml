@@ -203,6 +203,9 @@ importers:
       '@zoobzio/calendar':
         specifier: workspace:*
         version: link:../../services/calendar
+      '@zoobzio/explorer':
+        specifier: workspace:*
+        version: link:../../services/explorer
       '@zoobzio/icons':
         specifier: workspace:*
         version: link:../../packages/icons
@@ -273,6 +276,9 @@ importers:
       '@zoobzio/editor':
         specifier: workspace:*
         version: link:../../services/editor
+      '@zoobzio/explorer':
+        specifier: workspace:*
+        version: link:../../services/explorer
       '@zoobzio/form':
         specifier: workspace:*
         version: link:../../services/form
@@ -376,6 +382,9 @@ importers:
       '@zoobzio/editor':
         specifier: workspace:*
         version: link:../../services/editor
+      '@zoobzio/explorer':
+        specifier: workspace:*
+        version: link:../../services/explorer
       '@zoobzio/form':
         specifier: workspace:*
         version: link:../../services/form
@@ -583,6 +592,21 @@ importers:
       hast-util-to-html:
         specifier: 'catalog:'
         version: 9.0.5
+
+  services/explorer:
+    dependencies:
+      '@zoobzio/kit':
+        specifier: workspace:*
+        version: link:../../packages/kit
+      '@zoobzio/query':
+        specifier: workspace:*
+        version: link:../query
+      '@zoobzio/sync':
+        specifier: workspace:*
+        version: link:../sync
+      objectively:
+        specifier: 'catalog:'
+        version: 0.3.0
 
   services/form:
     dependencies:

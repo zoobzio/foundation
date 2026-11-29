@@ -14,6 +14,9 @@ dependency.
 - `makeLoader(state, actions)`: the loader of a service that holds what a
   fetch answered: `init`, `fetch`, the quiet `refresh` a sync polls, and
   `load`. It owns the order between them; see below.
+- `makeKeyedLoader(state, actions)`: the loader of a service that holds one
+  result per key, several out at once: `fetch`, `refresh`, and `drop`, each
+  by key; see below.
 - `change(field, before, after)`: builds one change object.
 - `compose(a, b, …)`: chains steps into one. Each step takes the value and
   the service's context; a step that needs no context takes one argument.
@@ -21,7 +24,8 @@ dependency.
   `Fields<S>`, `Changes<S>`, `Change<S, K>`, `Changers<S>`, `ChangeEvents<S>`,
   `EventMap`, `Emitter<M>`, `Listener<M, E>`, `Listeners<M>`, `Step<A, B, C>`,
   `Codec<I, D, O, C>`, `LoaderState`, `LoaderActions<P, R>`, `Loader<R>`,
-  `Refreshed<R>`.
+  `Refreshed<R>`, `KeyedLoaderState`, `KeyedLoaderActions<P, R>`,
+  `KeyedLoader`.
 
 Everything is generic over the container shape `S`. A service binds them to
 its own `State<T>` and re-exports the bound aliases, so a consumer of
@@ -97,3 +101,34 @@ const loader = makeLoader<Params, Result>(state, {
 The container carries `loading`, `initialized`, and `since` among its
 fields (`LoaderState`); the loader writes the first two and reads the
 third, and the result and the mark are the owner's to write, in `land`.
+
+### One result per key
+
+A service that holds several results at once (an explorer's branches, each
+fetched as it opens) uses `makeKeyedLoader`. It keeps for each key what
+`makeLoader` keeps for one result, and keeps the keys apart: a fetch of
+one key never drops a fetch of another.
+
+```ts
+const loader = makeKeyedLoader<Params, Result>(state, {
+  params: (key) => ({ path: pathOf(key) }),
+  fetch: (params, key) => api.list(params),
+  refresh: (params, since, key) => api.listSince(params, since), // optional
+  since: (key) => state.branches[key]?.since ?? null, // the key's own mark
+  land: (key, result, at) => {
+    state.branches = { ...state.branches, [key]: { ...result, since: at } };
+  },
+  settled: (key, params) => emitter.emit("updated", { id, key }),
+});
+```
+
+- `fetch(key)` lists the key in `pending`, lands the result, and is
+  `settled`. One that settles after a later fetch of the same key began,
+  or after the key was dropped, lands nothing.
+- `refresh(key)` is quiet. It asks nothing for a key that holds nothing
+  (`since` answers `null`), one a fetch is out for, or while the owner is
+  `busy`, and is dropped where the key has moved on since.
+- `drop(key?)` forgets what is out for a key, or for every key.
+
+The container carries `pending` (`KeyedLoaderState`), the keys a fetch is
+out for, written as a new array each time.

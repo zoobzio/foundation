@@ -3,6 +3,7 @@ import type { BrowserHooks } from "./types/browser";
 import type { CalendarHooks } from "./types/calendar";
 import type { CodeHooks } from "./types/code";
 import type { EditorHooks } from "./types/editor";
+import type { ExplorerHooks } from "./types/explorer";
 import type { FormHooks } from "./types/form";
 import type { Logger } from "./types/log";
 import type { IconAlias } from "./types/icon";
@@ -31,7 +32,7 @@ declare module "@zoobzio/kit" {
 // package, the layer, and the app all share, and the wrapper's slot default
 // reads it with the scope the component passes. A row, file, folder, or
 // bulk action extends its descriptor, so an `icon` set in `createTable` or
-// `createBrowser` reaches the service's live action and the menu item
+// `createBrowser` or `createExplorer` reaches the service's live action and the menu item
 // built from it.
 declare module "@zoobzio/vue/types/common" {
   interface Option {
@@ -110,6 +111,18 @@ declare module "@zoobzio/browser" {
   }
 }
 
+// An explorer column's `icon` is carried as a browser column's is: onto
+// its query field by the explorer and onto its sort item by the vue
+// explorer.
+declare module "@zoobzio/explorer" {
+  interface ActionDescriptor {
+    icon?: IconAlias;
+  }
+  interface ExplorerColumn<T> {
+    icon?: IconAlias;
+  }
+}
+
 declare module "#app" {
   interface NuxtApp {
     $log: Logger;
@@ -122,6 +135,7 @@ declare module "#app" {
       CalendarHooks,
       CodeHooks,
       EditorHooks,
+      ExplorerHooks,
       FormHooks,
       TableHooks,
       TimelineHooks,

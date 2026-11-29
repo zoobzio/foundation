@@ -2,6 +2,7 @@ import type { Hooks } from "./hooks";
 import type {
   BROWSER_VIEW_SCHEMA,
   CALENDAR_VIEW_SCHEMA,
+  EXPLORER_VIEW_SCHEMA,
   TABLE_VIEW_SCHEMA,
   TIMELINE_VIEW_SCHEMA,
 } from "../constants/views";
@@ -21,6 +22,12 @@ export type TableView = z.output<typeof TABLE_VIEW_SCHEMA>;
 export type BrowserView = z.output<typeof BROWSER_VIEW_SCHEMA>;
 
 /**
+ * The payload of an explorer's saved view, as `EXPLORER_VIEW_SCHEMA`
+ * yields it: the explorer's `Snapshot`.
+ */
+export type ExplorerView = z.output<typeof EXPLORER_VIEW_SCHEMA>;
+
+/**
  * The payload of a calendar's saved view, as `CALENDAR_VIEW_SCHEMA` yields
  * it: the calendar's `Snapshot`.
  */
@@ -34,8 +41,8 @@ export type TimelineView = z.output<typeof TIMELINE_VIEW_SCHEMA>;
 
 /**
  * What views are over: anything that yields its arrangement and takes one
- * back. A table service, a browser service, and a calendar service are
- * each one. `snapshot`
+ * back. A table service, a browser service, an explorer service, and a
+ * calendar service are each one. `snapshot`
  * must read reactive state for the drift to show.
  */
 export type ViewsTarget<P> = {

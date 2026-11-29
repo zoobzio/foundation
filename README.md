@@ -36,7 +36,7 @@ import { defineSelect } from "@zoobzio/vue/definitions/select";
 | Tier       | Where                | What it is                                                                                                                                                                                                                        |
 | ---------- | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Packages   | `packages/*`         | The kit the services share (emitter, state proxy, codecs) in [`@zoobzio/kit`](./packages/kit/), the time they read (JSCalendar, recurrence) in [`@zoobzio/time`](./packages/time/), and the built contracts: prose, icons, theme. |
-| Services   | `services/*`         | Headless data machines (query, sync, browser, form, table, editor, code, calendar, timeline, views, blocks) in pure TypeScript, each built on [`@zoobzio/kit`](./packages/kit/).                                                  |
+| Services   | `services/*`         | Headless data machines (query, sync, browser, explorer, form, table, editor, code, calendar, timeline, views, blocks) in pure TypeScript, each built on [`@zoobzio/kit`](./packages/kit/).                                        |
 | Components | `integrations/vue/`  | Unstyled composites of [reka-ui](https://reka-ui.com) primitives and semantic HTML (`f-*` classes), with full passthrough & slotthrough.                                                                                          |
 | Nuxt       | `integrations/nuxt/` | The Nuxt layer: `useState`-backed stores, hook-bus factories, and the app shell over `@zoobzio/vue` and the services.                                                                                                             |
 
@@ -70,6 +70,7 @@ services/
   query/          — @zoobzio/query: headless query service (pure TS, no framework)
   sync/           — @zoobzio/sync: headless sync service (pure TS, no framework)
   browser/        — @zoobzio/browser: headless browser service (pure TS, no framework)
+  explorer/       — @zoobzio/explorer: headless explorer service: a folder tree a branch at a time, expand and collapse in one view (pure TS, no framework)
   form/           — @zoobzio/form: headless form service (pure TS, no framework)
   table/          — @zoobzio/table: headless table service (pure TS, no framework)
   editor/         — @zoobzio/editor: headless rich text editor service over tiptap, with json/html/hast codecs (pure TS, no framework)

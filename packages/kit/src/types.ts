@@ -204,3 +204,72 @@ export type Loader<R> = {
   /** Lands a result with no fetch. A fetch that is out is dropped. */
   load(result: R): void;
 };
+
+/**
+ * The field of a container a keyed loader writes: the keys a fetch is out
+ * for. A service's own container carries it among its fields.
+ */
+export type KeyedLoaderState = {
+  pending: string[];
+};
+
+/**
+ * What the owner of a keyed loader supplies. `P` is what its fetch is
+ * handed, `R` what the fetch answers. Each seam is told the key it is
+ * asked for.
+ */
+export type KeyedLoaderActions<P, R> = {
+  /** What the fetch of a key is handed, as the container stands. */
+  params: (key: string) => P;
+  /** Loads the result of a key. */
+  fetch: (params: P, key: string) => Promise<R>;
+  /**
+   * Asks what changed under a key since its mark. Without it the loader's
+   * `refresh` does nothing.
+   */
+  refresh?: (
+    params: P,
+    since: string,
+    key: string,
+  ) => Refreshed<R> | Promise<Refreshed<R>>;
+  /**
+   * The mark of what is held under a key, and `null` where nothing is:
+   * there is nothing yet to have changed since.
+   */
+  since: (key: string) => string | null;
+  /**
+   * Lands the result of a key in the container, and marks it: `at` is the
+   * time its request was made, the mark of a result that names none of
+   * its own.
+   */
+  land: (key: string, result: R, at: string) => void;
+  /**
+   * Called once a fetch of a key settles, success or failure, or a
+   * refresh of it lands, with the params it was asked with.
+   */
+  settled?: (key: string, params: P) => void;
+  /** The clock a request's time is read from. Defaults to the system's. */
+  now?: () => Date;
+  /** Whether the owner has work out that a refresh must not land over. */
+  busy?: () => boolean;
+};
+
+/**
+ * The loader of a service that holds one result per key, several of them
+ * out at once: the order between the fetches and the refreshes of each
+ * key, kept apart from every other key's.
+ */
+export type KeyedLoader = {
+  /**
+   * Fetches a key. A fetch that settles after a later one of the same key
+   * began, or after the key was dropped, lands nothing.
+   */
+  fetch(key: string): Promise<void>;
+  /** The poll of a sync, for one key: asks what changed since its mark. */
+  refresh(key: string): Promise<void>;
+  /**
+   * Forgets what is out for a key, or for every key: nothing asked before
+   * the drop lands after it.
+   */
+  drop(key?: string): void;
+};

@@ -10,6 +10,7 @@ event emitter, the state container proxy, and their types) live in
 | [`@zoobzio/query`](./query/)       | Query service: committed text and field filters over a field schema, plus a draft that composes them  |
 | [`@zoobzio/sync`](./sync/)         | Sync service: a polling interval a visitor sets, the mark of the last sync, the loop that polls since |
 | [`@zoobzio/browser`](./browser/)   | Browser service: folder trail navigation, file sort, selection, search, action joins                  |
+| [`@zoobzio/explorer`](./explorer/) | Explorer service: a folder tree a branch at a time, expand and collapse, sort, selection, search      |
 | [`@zoobzio/form`](./form/)         | Form service: payload, per-key validation, touched tracking, submit lifecycle                         |
 | [`@zoobzio/table`](./table/)       | Table service: a TanStack Table over a state container, server paging and sort, search filters        |
 | [`@zoobzio/editor`](./editor/)     | Editor service: one rich text document over tiptap, a feature set, commands, json/html/hast codecs    |
@@ -27,10 +28,10 @@ service owns a CodeMirror state with no view, and the consumer's own
 CodeMirror extensions decide language, theme, and keymaps. The calendar
 holds JSCalendar entries and expands and edits them through
 [`@zoobzio/time`](../packages/time/), and searches through a query over the fields its config
-declares; the timeline holds the consumer's own records, and searches the same way. The table, the browser, the calendar, and the timeline keep what they hold alive
+declares; the timeline holds the consumer's own records, and searches the same way. The table, the browser, the explorer, the calendar, and the timeline keep what they hold alive
 through a sync, where their wiring names a `refresh` to poll. The views hold no payload of their own: they sit over a table,
-a browser, a calendar, or a timeline, whose `snapshot` and `restore` they read and
+a browser, an explorer, a calendar, or a timeline, whose `snapshot` and `restore` they read and
 apply through. The blocks hold a list of block configs and what each one's adapter fetched for it: they draw nothing, and name a renderer by its key alone. The table, the
-form, the browser, the calendar, the timeline, the views, and the blocks render through [`@zoobzio/vue`](../integrations/vue/),
+form, the browser, the explorer, the calendar, the timeline, the views, and the blocks render through [`@zoobzio/vue`](../integrations/vue/),
 and their Nuxt wiring lives in [`@zoobzio/nuxt`](../integrations/nuxt/) as
 `stores/<name>.ts` and `factories/<name>.ts`.

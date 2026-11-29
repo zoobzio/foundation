@@ -1,5 +1,5 @@
 import type { Text } from "@zoobzio/kit";
-import type { LinkProps, LinkTarget } from "../common";
+import type { DataAttributes, LinkProps, LinkTarget } from "../common";
 import type { Passthrough, PassthroughIter, PT } from "../passthrough";
 import type { Definition } from "../definition";
 import type { ComponentPublicInstance, Ref, VNode } from "vue";
@@ -32,12 +32,18 @@ export type TreeNode = {
 /**
  * The parts of the tree that accept passthrough. The root listener must
  * accept `T | T[]`: reka does not narrow the multiple generic through a
- * whole-object `v-bind`, so only `T` arrives at runtime. `link` is the
- * label anchor of a node with `link`, built per node.
+ * whole-object `v-bind`, so only `T` arrives at runtime. `item` is built
+ * per node and may carry `data-*` attributes, so a composite marks a node
+ * with what it knows of it. `link` is the label anchor of a node with
+ * `link`, built per node.
  */
 export type TreePassthrough<T extends TreeNode> = {
   root: Passthrough<TreeRootProps<T, T, false>, TreeRootEmits<T, boolean>>;
-  item: PassthroughIter<FlattenedItem<T>, TreeItemProps<T>, TreeItemEmits<T>>;
+  item: PassthroughIter<
+    FlattenedItem<T>,
+    TreeItemProps<T> & DataAttributes,
+    TreeItemEmits<T>
+  >;
   link: PassthroughIter<T, LinkProps>;
 };
 

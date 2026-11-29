@@ -101,7 +101,8 @@ nested components navigate through `NuxtLink` and draw their icons
 without the consumer reaching in: the table's row actions and the
 browser's file and folder actions and its sort options render through the
 layer's `Menu`, the browser's trail through its `Breadcrumb` (under
-`pt.head`), its search through the layer's `TableSearch`, the table's pagination, column
+`pt.head`), the explorer's tree through its `Tree` and its actions,
+sort options and checkboxes as the browser's are, its search through the layer's `TableSearch`, the table's pagination, column
 manager command, and checkboxes through its `Pagination`, `Command`, and
 `Checkbox`, a form's fields through its `FormField` and that field's
 controls through its `Select`, `MultiSelect`, `Checkbox`, `DatePicker`,
@@ -159,7 +160,9 @@ the table and browser, `refresh`, `columns`, `actions`, `drag`,
 `sort-asc` or `sort-desc` after a sorted header, `pin` as the button of a
 column's pin menu (`unpin` once the column is pinned) with `pin-start`,
 `pin-end`, and `unpin` before its items, `folder` before a
-folder, `folder-open` before the root crumb of the browser's trail, `sort`
+folder, `folder-open` before the root crumb of the browser's trail and
+before a folder of the explorer that stands open, `expand` as the toggle
+of an explorer's folder, `sort`
 as the browser's sort trigger until its files sort by a column and
 `sort-asc` or `sort-desc` from then on, as after that column's item in the
 menu, `magic` before the table's and the browser's search, `next` after an autocomplete
@@ -181,13 +184,14 @@ and `calendar` that way.
 An item draws its own `icon`. The vue item types (`Option`, which the
 tabs, segmented control, accordion, select, and command options extend,
 plus `MenuItem`, `BreadcrumbItem`, `DirectoryItem`, and `FacetItem`), the
-action descriptors of `@zoobzio/table` and `@zoobzio/browser`, and the
+action descriptors of `@zoobzio/table`, `@zoobzio/browser`, and
+`@zoobzio/explorer`, and the
 `Field`, `Literal`, and `Option` of `@zoobzio/query` are
 interfaces, and `app/app.d.ts` widens each with an optional
 `icon: IconAlias` by declaration merging, so the one type the package,
 the layer, and the app share carries the field, and the wrapper draws it
 in the item's `prepend` slot. A row, file, folder, or bulk action given to
-`createTable` or `createBrowser` with an `icon` draws it the same way,
+`createTable`, `createBrowser`, or `createExplorer` with an `icon` draws it the same way,
 since the layer's `Menu` renders those actions. A query field with an
 `icon` draws it before its option in the autocomplete's panel and trail,
 and a literal with one before its option in the panel, since the query
@@ -272,7 +276,7 @@ what reaches `@zoobzio/vue` is always a string:
   the columns, actions, fields and literals — once, when the service is
   built in setup, and lays the contract's messages under the defaults the
   headless packages ship in English: the query's text literal
-  (`table.text`, `browser.text`) and the browser's root crumb
+  (`table.text`, `browser.text`, `explorer.text`) and the browser's root crumb
   (`browser.root`). The
   search then matches a typed prefix against a column's label as the
   visitor reads it. The layer's `locale` plugin reloads the app when the
@@ -334,7 +338,7 @@ extension.
 ## Stores and factories
 
 The data components of `@zoobzio/vue` (`Table`, `Form`, `Browser`,
-`Editor`, `Code`) render a headless service through their `service` prop and own no
+`Explorer`, `Editor`, `Code`) render a headless service through their `service` prop and own no
 state of their own. The layer carries that state for Nuxt, split in two tiers:
 
 - **Stores** (`stores/`, `access<Name>`) back one service's state container
@@ -421,6 +425,7 @@ const users = useUsers(() => ({
 | `createTable`    | `accessTable`    | `table:updated`, `table:filtered`, `table:restored`                                                                                             |
 | `createForm`     | `accessForm`     | `form:initialized`, `form:submitted`, `form:rejected`, `form:restored`, `form:reset`, `form:failed`                                             |
 | `createBrowser`  | `accessBrowser`  | `browser:updated`, `browser:navigated`, `browser:filtered`, `browser:restored`                                                                  |
+| `createExplorer` | `accessExplorer` | `explorer:updated`, `explorer:toggled`, `explorer:filtered`, `explorer:restored`                                                                |
 | `createEditor`   | `accessEditor`   | `editor:loaded`, `editor:updated`, `editor:mounted`, `editor:unmounted`                                                                         |
 | `createCode`     | `accessCode`     | `code:loaded`, `code:updated`, `code:mounted`, `code:unmounted`                                                                                 |
 | `createCalendar` | `accessCalendar` | `calendar:navigated`, `calendar:loaded`, `calendar:changed`, `calendar:selected`, `calendar:filtered`, `calendar:restored`                      |
@@ -428,7 +433,7 @@ const users = useUsers(() => ({
 | `createViews`    | `accessViews`    | `views:initialized`, `views:selected`, `views:saved`, `views:renamed`, `views:removed`, `views:reverted`, `views:failed`                        |
 | `createBlocks`   | `accessBlocks`   | `blocks:initialized`, `blocks:loaded`, `blocks:inserted`, `blocks:moved`, `blocks:removed`, `blocks:updated`, `blocks:fetched`, `blocks:failed` |
 
-`createTable`, `createBrowser`, `createCalendar`, and `createTimeline` take a `refresh` beside the `fetch`: with
+`createTable`, `createBrowser`, `createExplorer`, `createCalendar`, and `createTimeline` take a `refresh` beside the `fetch`: with
 it the service has a sync, the refresh button opens the sync menu, its
 items read in the visitor's locale (`sync.now`, `sync.off`, `sync.seconds`,
 `sync.minutes`) with `check` after the interval the sync is on, and a poll
@@ -453,10 +458,12 @@ Each relay is also logged at `debug` under the service's id (see
 
 `createViews` builds saved views over another service. Its composable
 takes what the views are over, anything with a `snapshot` and a `restore`,
-which a table, a browser, a calendar, and a timeline service each have;
-`TABLE_VIEW_SCHEMA`, `BROWSER_VIEW_SCHEMA`, `CALENDAR_VIEW_SCHEMA`, and
-`TIMELINE_VIEW_SCHEMA` are the Zod schemas of what each yields, and
-`TableView`, `BrowserView`, `CalendarView`, and `TimelineView` their types. Each carries the sync's `interval`, off where
+which a table, a browser, an explorer, a calendar, and a timeline service each have;
+`TABLE_VIEW_SCHEMA`, `BROWSER_VIEW_SCHEMA`, `EXPLORER_VIEW_SCHEMA`,
+`CALENDAR_VIEW_SCHEMA`, and `TIMELINE_VIEW_SCHEMA` are the Zod schemas of
+what each yields, and `TableView`, `BrowserView`, `ExplorerView`,
+`CalendarView`, and `TimelineView` their types. An explorer's view holds
+the folders that stand open beside its sort and search. Each carries the sync's `interval`, off where
 a view stored before it names none, so a saved view keeps itself up to
 date as it was saved to. Without a `load`, a `save`, and
 a `remove` the views live in the store alone.
@@ -642,7 +649,7 @@ app/
   components/     — the wrapped vue components: wrap(<Core>, { pt, slots }), NuxtLink under link parts, icons in the slots, the layer's components under nested parts; icon.ts is the icon glue they share
   error.vue       — the error page
   app.d.ts        — RuntimeNuxtHooks augmentation for the relayed events; the vue item types and the headless action descriptors widened with `icon`
-  constants/      — error page status codes, log levels, the editor's and the calendar's tools' icons and text, the table's search key, the schemas of a table's, a browser's, a calendar's and a timeline's saved view
+  constants/      — error page status codes, log levels, the editor's and the calendar's tools' icons and text, the table's search key, the schemas of a table's, a browser's, an explorer's, a calendar's and a timeline's saved view
   assets/css/     — reset.css, loaded by the layer config
   composables/    — useAppError, useFocusKey, useHooks, useLogger, useNotifications, useRequest, useLazyRequest
   factories/      — create<Name>(id, options) → use<Name>(): Service

@@ -95,3 +95,16 @@ export const BROWSER_VIEW_SCHEMA = z.preprocess(
     interval,
   }),
 );
+
+/**
+ * The schema of an explorer's saved view: what the explorer's `snapshot`
+ * yields and its `restore` takes. The folders that stand open are among
+ * it, so a saved view opens the tree as it was arranged.
+ */
+export const EXPLORER_VIEW_SCHEMA = z.object({
+  sortField: z.string().nullable().default(null),
+  sortDirection: z.enum(["asc", "desc"]).default("asc"),
+  clauses: z.array(clause).default([]),
+  interval,
+  expanded: z.array(z.string()).default([]),
+});

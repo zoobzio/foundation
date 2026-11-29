@@ -1,7 +1,7 @@
 # examples/nuxt
 
 A fake app that extends the foundation Nuxt layer and renders six pages,
-the rich text editor, the calendar, the timeline, the blocks, the browser, and the table, with a mock stylesheet
+the rich text editor, the calendar, the timeline, the blocks, the browser, the explorer, and the table, with a mock stylesheet
 over the layer's tokens. It is where a change to any of them is seen
 working in a real app, with real styling, before it ships.
 
@@ -36,7 +36,14 @@ files' columns, file actions that delete and a bulk action that deletes
 the selected files and folders. Its `fetch` matches the
 search within the current folder alone, and the params the next fetch is
 handed are shown beneath: try `"logo"`, `Kind: Image`, or `Size: over 10`
-(megabytes), then open a folder and watch the search clear. `/table` holds
+(megabytes), then open a folder and watch the search clear. `/explorer`
+holds an `Explorer` over the same fake backend, read through the same
+fetch contract: the assets as one tree, where a folder opens in place and
+fetches its own branch, several at once. Its search holds across the tree,
+and its `fetch` keeps each folder that leads to a match, so a visitor
+opens their way to it; file, folder, and bulk actions delete, and what the
+explorer holds (the open folders, the branches, the fetches that are out)
+is shown beneath. `/table` holds
 a `Table` over a fake backend, an array of orders in memory that its
 `fetch` narrows, sorts, and pages: the search (the `/` key focuses it), the
 column manager and refresh in its toolbar (a menu, as the table has a
@@ -55,20 +62,22 @@ app/pages/index.vue         — the editor and its output
 app/pages/calendar.vue      — the calendar and the selected occurrence
 app/pages/timeline.vue      — the timeline and the selected commit
 app/pages/browser.vue       — the browser and its fetch params
+app/pages/explorer.vue      — the explorer and what it holds
 app/pages/table.vue         — the table and its fetch params
 app/composables/team.ts     — the calendar's factory and its fake backend
 app/composables/history.ts  — the timeline's factory and its fake backend
-app/composables/assets.ts   — the browser's factory and its fake backend
+app/composables/assets.ts   — the browser's and the explorer's factories and their one fake backend
 app/composables/orders.ts   — the table's factory and its fake backend
 app/assets/css/app.css      — the page shell, on aurora's tokens
 app/assets/css/editor.css   — the editor: toolbar, tools, separators, content
 app/assets/css/calendar.css — the calendar: toolbar, grid, agenda, occurrences
 app/assets/css/timeline.css — the timeline: search, groups, cards, load more
 app/assets/css/browser.css  — the browser: search, sort, head, rows, checkboxes
+app/assets/css/explorer.css — the explorer: toolbar, tree rows, cells, checkboxes
 app/assets/css/table.css    — the table: search, columns, headers, rows, pagination
 nuxt.config.ts              — extends @zoobzio/nuxt, loads the stylesheets
 ```
 
 The layer ships no CSS of its own beyond a reset: every `f-*` class is a
-bare hook. `editor.css`, `calendar.css`, `timeline.css`, `browser.css`, and `table.css` are
+bare hook. `editor.css`, `calendar.css`, `timeline.css`, `browser.css`, `explorer.css`, and `table.css` are
 one way to bind them, and the shape another app would copy and change.

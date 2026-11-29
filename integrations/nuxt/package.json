@@ -55,6 +55,7 @@
     "@zoobzio/calendar": "workspace:*",
     "@zoobzio/code": "workspace:*",
     "@zoobzio/editor": "workspace:*",
+    "@zoobzio/explorer": "workspace:*",
     "@zoobzio/form": "workspace:*",
     "@zoobzio/icons": "workspace:*",
     "@zoobzio/kit": "workspace:*",
