@@ -147,11 +147,17 @@ class FormScope {
   set(key: PropertyKey, value: unknown): void {
     const k = String(key);
     this.write(k, value);
-    if (!this.group(k)) return;
-
     // The group's object was replaced: what its fields answered for is gone.
+    if (this.group(k)) this.forgive(k);
+  }
+
+  /**
+   * Drops the errors of a group and of the fields under it. The errors
+   * are left as they are where the group had none.
+   */
+  private forgive(k: string): void {
     const { ledger } = this.host;
-    const rest = without(ledger.errors, this.path(key), true);
+    const rest = without(ledger.errors, this.path(k), true);
     if (Object.keys(rest).length !== Object.keys(ledger.errors).length) {
       ledger.errors = rest;
     }
@@ -219,9 +225,13 @@ class FormScope {
         },
         vacant: () =>
           this.host.vacant() || (!required && !plain(this.host.read()[k])),
-        // An optional group with nothing left in it goes back to absent.
-        write: (next) =>
-          this.write(k, !required && blank(next, below) ? empty : next),
+        // An optional group with nothing left in it goes back to absent,
+        // and what its fields answered for goes with it.
+        write: (next) => {
+          const gone = !required && blank(next, below);
+          this.write(k, gone ? empty : next);
+          if (gone) this.forgive(k);
+        },
         shape: (_, value) => value,
       },
     );

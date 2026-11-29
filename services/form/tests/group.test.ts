@@ -311,6 +311,62 @@ describe("absent groups", () => {
     expect(opt.check("count")).toBe(true);
     expect(state.errors).toEqual({});
   });
+
+  it("drops the errors of a group's fields as it returns to absent", () => {
+    const { service, state } = make();
+    const opt = service.scope("opt");
+    opt.set("count", 1);
+    expect(opt.check("note")).toBe(false);
+    service.set("foo", "");
+    expect(service.check("foo")).toBe(false);
+    opt.set("count", undefined);
+    expect(state.payload.opt).toBeUndefined();
+    expect(state.errors).toEqual({ foo: "Foo is required" });
+    expect(service.valid).toBe(false);
+  });
+
+  it("drops the errors under a nested group as each returns to absent", () => {
+    const nested = z.object({
+      outer: z
+        .object({
+          name: z.string().optional(),
+          inner: z.object({ a: z.string().min(1), b: z.string() }).optional(),
+        })
+        .optional(),
+    });
+    type Nested = z.output<typeof nested>;
+    const tree: Config<Nested> = {
+      schema: nested,
+      fields: [
+        {
+          type: "group",
+          key: "outer",
+          label: "Outer",
+          fields: [
+            { type: "text", key: "name", label: "Name" },
+            {
+              type: "group",
+              key: "inner",
+              label: "Inner",
+              fields: [
+                { type: "text", key: "a", label: "A" },
+                { type: "text", key: "b", label: "B" },
+              ],
+            },
+          ],
+        },
+      ],
+    };
+    const state = createFormState<Nested>(tree);
+    const service = new FormService<Nested>("form", tree, state);
+    const inner = service.scope("outer").scope("inner");
+    inner.set("b", "x");
+    expect(inner.check("a")).toBe(false);
+    expect(Object.keys(state.errors)).toEqual(["outer.inner.a"]);
+    inner.set("b", "");
+    expect(state.payload.outer).toBeUndefined();
+    expect(state.errors).toEqual({});
+  });
 });
 
 describe("set on a group key", () => {
