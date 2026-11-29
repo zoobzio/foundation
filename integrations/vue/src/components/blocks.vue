@@ -19,16 +19,23 @@ import { useBlocks } from "../composables/blocks";
 import { useContext } from "../composables/context";
 import { useServiceEmits } from "../composables/events";
 import { usePassthrough } from "../composables/passthrough";
-import { BLOCKS_EVENTS } from "../constants/blocks";
-import { blockProps } from "../utils/blocks";
+import {
+  BLOCK_CARDS_DRAW_SCHEMA,
+  BLOCK_EMBED_DRAW_SCHEMA,
+  BLOCK_HERO_DRAW_SCHEMA,
+  BLOCK_LIST_DRAW_SCHEMA,
+  BLOCK_PROSE_DRAW_SCHEMA,
+  BLOCKS_EVENTS,
+} from "../constants/blocks";
+import { blockProps, blockRenderers } from "../utils/blocks";
 
 /** The package's own renderers, under the keys its adapters name. */
 const CATALOGUE: BlockRenderers = {
-  prose: BlockProse,
-  hero: BlockHero,
-  cards: BlockCards,
-  list: BlockList,
-  embed: BlockEmbed,
+  prose: { component: BlockProse, draw: BLOCK_PROSE_DRAW_SCHEMA },
+  hero: { component: BlockHero, draw: BLOCK_HERO_DRAW_SCHEMA },
+  cards: { component: BlockCards, draw: BLOCK_CARDS_DRAW_SCHEMA },
+  list: { component: BlockList, draw: BLOCK_LIST_DRAW_SCHEMA },
+  embed: { component: BlockEmbed, draw: BLOCK_EMBED_DRAW_SCHEMA },
 };
 </script>
 
@@ -41,7 +48,9 @@ useServiceEmits(service, BLOCKS_EVENTS, emit);
 
 const el = useTemplateRef<HTMLDivElement>("el");
 
-const { items } = useBlocks(service, () => ({ ...CATALOGUE, ...renderers }));
+const { items } = useBlocks(service, () =>
+  blockRenderers(CATALOGUE, renderers),
+);
 
 const settings = usePassthrough<BlocksPassthrough>(() => ({
   pt,

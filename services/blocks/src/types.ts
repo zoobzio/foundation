@@ -6,6 +6,7 @@ import type {
   Listener as KitListener,
   Middleware as KitMiddleware,
   Options as KitOptions,
+  Text,
 } from "@zoobzio/kit";
 import type { ZodType, input, output } from "zod";
 
@@ -100,17 +101,28 @@ export type Settings = {
 };
 
 /**
+ * What an adapter is called where its type is on offer: a `label` and a
+ * `description` a builder lists it by. Display only, and each optional:
+ * an adapter with no label is listed by its type. An interface, so a
+ * layer that draws icons adds one by declaration merging.
+ */
+export interface AdapterMeta {
+  label?: Text;
+  description?: Text;
+}
+
+/**
  * An adapter: one `type` of block. It is tied to one renderer, reads a
  * block's payload through its schema, and answers it with what the
  * renderer draws. The payload is a query: a slug, a limit, or the content
  * itself, which a fetch then hands straight back. `draw` is the adapter's
  * own settings over the renderer's defaults, which a block overrides in
- * turn.
+ * turn. `label` and `description` are what a builder lists it by.
  */
-export type Adapter<
+export interface Adapter<
   R extends RendererKey = RendererKey,
   S extends ZodType = ZodType,
-> = {
+> extends AdapterMeta {
   renderer: R;
   schema: S;
   draw?: DeepPartial<DrawOf<R>>;
@@ -119,7 +131,7 @@ export type Adapter<
    * value is awaited as a promise is.
    */
   fetch: (payload: output<S>) => PropsOf<R> | Promise<PropsOf<R>>;
-};
+}
 
 /**
  * A block with nothing known of its type: what the service reads, and
@@ -172,6 +184,13 @@ export type Patch = Block extends infer B
 export type Registry = [AdapterKey] extends [never]
   ? Record<string, Adapter>
   : { [K in AdapterKey]: Adapters[K] };
+
+/**
+ * An adapter on offer: the adapter, under the `type` a block names it
+ * with. What a builder lists to add a block from, and reads a block's
+ * schema and renderer from.
+ */
+export type Offer = Adapter & { type: string };
 
 /**
  * Where a block stands. `idle`: never fetched. `pending`: a fetch is out.
@@ -292,6 +311,12 @@ export type Service = {
   readonly config: Config;
   /** The settings every block starts from: the config's over the defaults. */
   readonly settings: Settings;
+  /**
+   * The adapters on offer, in the order the service was handed them. The
+   * list and each offer in it are frozen, so a reactive proxy never wraps
+   * an adapter's schema.
+   */
+  readonly roster: readonly Offer[];
 
   readonly blocks: Block[];
   readonly entries: Record<string, Entry>;

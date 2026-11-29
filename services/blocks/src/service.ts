@@ -10,6 +10,7 @@ import type {
   Events,
   FailureStage,
   Listener,
+  Offer,
   Options,
   Patch,
   Resolved,
@@ -47,6 +48,7 @@ type Failure = { cause: unknown };
 export class BlocksService implements Service {
   public readonly config: Config;
   public readonly settings: Settings;
+  public readonly roster: readonly Offer[];
   /**
    * The actions, shallow-frozen, so a reactive proxy never wraps an
    * adapter's schema however the consumer holds the service.
@@ -76,6 +78,12 @@ export class BlocksService implements Service {
     this.config = Object.freeze({ ...config });
     this.wiring = Object.freeze({ ...wiring });
     this.settings = merge(BLOCKS_DEFAULT_SETTINGS, config.settings);
+    const adapters: Record<string, Adapter> = this.wiring.adapters;
+    this.roster = Object.freeze(
+      Object.entries(adapters).map(([type, adapter]) =>
+        Object.freeze({ ...adapter, type }),
+      ),
+    );
     this.state = makeProxy(state, BLOCKS_STATE_FIELDS, options, this.emitter);
   }
 

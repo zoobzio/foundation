@@ -32,6 +32,29 @@ describe("createBlocks", () => {
     expect(home.initialized).toBe(false);
   });
 
+  it("resolves the adapters' labels through the app's service", () => {
+    const home = createBlocks(
+      "home",
+      makeOptions({
+        adapters: {
+          ...adapters,
+          article: {
+            ...adapters.article,
+            label: "form.submit",
+            description: "Plain words",
+          },
+        },
+      }),
+    )();
+    const offer = home.roster.find(({ type }) => type === "article");
+    expect(offer?.label).toBe("Submit");
+    expect(offer?.description).toBe("Plain words");
+    expect(offer?.schema).toBe(adapters.article.schema);
+    expect(home.roster.find(({ type }) => type === "welcome")?.label).toBe(
+      undefined,
+    );
+  });
+
   it("splits the config from the actions and the initial slice", () => {
     const home = createBlocks(
       "home",

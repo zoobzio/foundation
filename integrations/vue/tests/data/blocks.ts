@@ -72,7 +72,7 @@ export const api = {
 export const sermons = defineAdapter({
   renderer: "cards",
   schema: z.object({ limit: z.number() }),
-  draw: { columns: 3 },
+  draw: { columns: "3" },
   fetch: async ({ limit }) => ({
     heading: "Recent sermons",
     items: (await api.sermons(limit)).map((sermon) => ({

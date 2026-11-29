@@ -168,7 +168,7 @@ describe("blocks", () => {
           draw: { align: "center" },
         },
       ],
-      { props: { renderers: { quote: Quote } } },
+      { props: { renderers: { quote: { component: Quote } } } },
     );
     await service.init();
     await nextTick();
@@ -180,7 +180,7 @@ describe("blocks", () => {
   it("lets a renderer take the place of one of the package's", async () => {
     const { wrapper, service } = mountBlocks(
       [{ id: "a", type: "article", payload: { text: "One" } }],
-      { props: { renderers: { prose: Quote } } },
+      { props: { renderers: { prose: { component: Quote } } } },
     );
     await service.init();
     await nextTick();
@@ -193,7 +193,7 @@ describe("blocks", () => {
       [{ id: "q", type: "quote", payload: { text: "Selah" } }],
       {
         props: {
-          renderers: { quote: Quote },
+          renderers: { quote: { component: Quote } },
           pt: { renderer: () => ({ cite: "!" }), block: () => ({ id: "x" }) },
         },
       },

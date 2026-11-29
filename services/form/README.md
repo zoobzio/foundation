@@ -254,7 +254,9 @@ that must be there starts `false` and is never `required`, which on a
 checkbox means it must be checked. The defaults under an optional group
 are left out, since they would create the group. A label is the key in
 words (`taglineHighlight` reads "Tagline highlight"), and an option's the
-value in words.
+value in words. Options stand in the order Zod holds them: an enum holds
+its values as the keys of an object, so values that read as whole numbers
+come first. `z.literal(["auto", "1", "2"])` keeps the order written.
 
 What the schema has no word for it says in `FORM_FIELD_REGISTRY`, a Zod
 registry of `FieldMeta`:

@@ -1,9 +1,26 @@
 import type { BlocksOptions, UseBlocks } from "../types/blocks";
-import type { Actions, Config, Service } from "@zoobzio/blocks";
+import type {
+  Actions,
+  Adapter,
+  Config,
+  Registry,
+  Service,
+} from "@zoobzio/blocks";
 
 import { useNuxtApp } from "#app";
 import { BlocksService } from "@zoobzio/blocks";
 import { accessBlocks } from "../stores/blocks";
+import { resolveText } from "../utils/text";
+
+/**
+ * Adapters copied one by one, as the registry they were copied from: a
+ * copy is of the type its adapter was, which the checker cannot follow
+ * through the copying.
+ */
+function registry(adapters: Record<string, Adapter>): Registry;
+function registry(adapters: unknown): unknown {
+  return adapters;
+}
 
 /**
  * Builds the id-scoped composable of a list of blocks. Call it at module
@@ -12,7 +29,9 @@ import { accessBlocks } from "../stores/blocks";
  * that follows. Each call of the composable, in setup, builds a service
  * over the id's shared store and relays its domain events onto the app
  * logger and the Nuxt hook bus under the `blocks:` prefix. A block that
- * fails is logged as a warning. The machine itself is `@zoobzio/blocks`;
+ * fails is logged as a warning. Each adapter's `label` and `description`
+ * resolve through the app's prosary service as the service is built, so
+ * the roster reads in the visitor's locale. The machine itself is `@zoobzio/blocks`;
  * the Vue blocks render it through their `service` prop.
  *
  * The store holds what was fetched, so `init` in a page's
@@ -21,12 +40,31 @@ import { accessBlocks } from "../stores/blocks";
  */
 export const createBlocks = (id: string, options: BlocksOptions): UseBlocks => {
   const { adapters, key, initial, ...config } = options;
-  const wiring: Actions = { adapters, ...(key && { key }) };
   const settings: Config = config;
   return (): Service => {
     const nuxt = useNuxtApp();
     const log = nuxt.$logger(id);
     const state = accessBlocks(id, initial);
+    // An adapter is copied with its own text resolved: its schema and its
+    // fetch are kept as they are.
+    const named = Object.fromEntries(
+      Object.entries<Adapter>(adapters).map(([type, adapter]) => [
+        type,
+        {
+          ...adapter,
+          ...(adapter.label !== undefined && {
+            label: resolveText(nuxt.$prosary, adapter.label),
+          }),
+          ...(adapter.description !== undefined && {
+            description: resolveText(nuxt.$prosary, adapter.description),
+          }),
+        },
+      ]),
+    );
+    const wiring: Actions = {
+      adapters: registry(named),
+      ...(key && { key }),
+    };
     const service = new BlocksService(id, settings, state, wiring);
     service.on("initialized", (event) => {
       log.debug("Blocks initialized", event);

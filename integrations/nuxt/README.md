@@ -552,6 +552,11 @@ renderers are `BlockProse`, `BlockHero`, `BlockCards`, `BlockList`, and
 `BlockEmbed`, each usable on its own. A block that fails is logged as a
 warning under the service's id.
 
+An adapter's `label` and `description` take a message of the app's
+contract and resolve as the service is built, so `roster` reads in the
+visitor's locale. An adapter also takes an `icon`, an alias of the app's
+icons, for a builder to draw beside its label.
+
 The hook names and payloads are declared on `RuntimeNuxtHooks` in
 `app/app.d.ts`; the option, initial-state, and hook types live in
 `types/<name>`.

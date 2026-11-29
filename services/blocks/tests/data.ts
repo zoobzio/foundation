@@ -48,6 +48,8 @@ export const api = {
 };
 
 export const post = defineAdapter({
+  label: "Latest posts",
+  description: "The newest posts, as cards",
   renderer: "cards",
   schema: z.object({ limit: z.number().int().positive() }),
   draw: { columns: 3 },

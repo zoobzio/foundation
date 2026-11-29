@@ -83,7 +83,9 @@ describe("blocks wrapper", () => {
         },
       }),
     );
-    const { wrapper } = await mountBlocks({ renderers: { prose: Plain } });
+    const { wrapper } = await mountBlocks({
+      renderers: { prose: { component: Plain } },
+    });
     expect(wrapper.get('[data-block="body"]').text()).toBe("plain");
     expect(wrapper.find('[data-block="hero"] a[data-nuxt]').exists()).toBe(
       true,

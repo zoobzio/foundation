@@ -95,6 +95,17 @@ the schema's output. An adapter is:
 - `fetch(payload)`: answers the payload with the renderer's props. It may
   answer at once; a value is awaited as a promise is.
 - `draw`: the adapter's own settings over the renderer's defaults.
+- `label`, `description`: what a builder lists the adapter by, each
+  optional. Display only.
+
+`roster` is the adapters on offer, each under its `type`, in the order the
+service was handed them: what a builder lists to add a block from, and
+reads a block's schema and renderer from. The list and each offer are
+frozen, so a reactive proxy never wraps an adapter's schema.
+
+```ts
+blocks.roster; // [{ type: "sermons", renderer: "cards", label, schema, ... }]
+```
 
 A payload is a query. For a block whose content is written in a builder,
 the payload is the content, and the fetch hands it back.

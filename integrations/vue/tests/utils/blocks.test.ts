@@ -3,16 +3,44 @@ import {
   blockEmbedSrc,
   blockKey,
   blockProps,
+  blockRenderers,
   blockTime,
   isBlockTree,
 } from "../../src/utils/blocks";
-import { BLOCK_LIST_DRAW } from "../../src/constants/blocks";
+import {
+  BLOCK_LIST_DRAW,
+  BLOCK_PROSE_DRAW_SCHEMA,
+} from "../../src/constants/blocks";
 
 describe("blockProps", () => {
   it("is the object fetched, and none for anything else", () => {
     expect(blockProps({ a: 1 })).toEqual({ a: 1 });
     expect(blockProps(null)).toEqual({});
     expect(blockProps("text")).toEqual({});
+  });
+});
+
+describe("blockRenderers", () => {
+  const A = { name: "A" };
+  const B = { name: "B" };
+
+  it("lays an entry over the one under its key, member by member", () => {
+    const draw = BLOCK_PROSE_DRAW_SCHEMA;
+    const merged = blockRenderers(
+      { prose: { component: A, draw } },
+      { prose: { component: B }, hero: { component: A } },
+      undefined,
+    );
+    expect(merged).toEqual({
+      prose: { component: B, draw },
+      hero: { component: A },
+    });
+  });
+
+  it("changes none of the layers", () => {
+    const under = { prose: { component: A } };
+    blockRenderers(under, { prose: { component: B } });
+    expect(under.prose.component).toBe(A);
   });
 });
 

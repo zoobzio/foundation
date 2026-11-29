@@ -40,10 +40,11 @@ export type BlockCardsContent = {
 /**
  * Every setting of the cards block, each carried as a `data-` attribute
  * for a stylesheet to read. `columns` is how many cards stand in a row,
- * or `auto` for as many as fit; `media` is where a card's picture stands.
+ * or `auto` for as many as fit, each a string, as a select writes one and
+ * the attribute carries one; `media` is where a card's picture stands.
  */
 export type BlockCardsDraw = {
-  columns: "auto" | 1 | 2 | 3 | 4;
+  columns: "auto" | "1" | "2" | "3" | "4";
   media: "top" | "start";
 };
 

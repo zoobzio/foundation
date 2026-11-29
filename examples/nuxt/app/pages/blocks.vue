@@ -22,7 +22,7 @@ const show = (count: number) => {
 };
 
 /** Changes how the sermons block is drawn: nothing is fetched. */
-const columns = (count: 2 | 3) => {
+const columns = (count: "2" | "3") => {
   home.update("recent", { draw: { columns: count } });
 };
 
@@ -58,10 +58,10 @@ const raise = (id: string) => {
         {{ count }}
       </button>
       <span>Columns</span>
-      <button type="button" class="blocks-control" @click="columns(2)">
+      <button type="button" class="blocks-control" @click="columns('2')">
         2
       </button>
-      <button type="button" class="blocks-control" @click="columns(3)">
+      <button type="button" class="blocks-control" @click="columns('3')">
         3
       </button>
     </section>

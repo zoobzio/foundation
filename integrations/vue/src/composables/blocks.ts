@@ -17,7 +17,8 @@ import { computed, toValue, watch } from "vue";
  *
  * @param service - The blocks service. Its state container must be
  * reactive for the view model to follow it.
- * @param renderers - The components that draw blocks, by renderer key.
+ * @param renderers - The renderers, by key: each the component that
+ * draws a block, and the schema of its settings.
  */
 export const useBlocks = (
   service: Service,
@@ -26,10 +27,11 @@ export const useBlocks = (
   items: ComputedRef<BlockView[]>;
 } => {
   const items = computed(() => {
-    const components: Partial<Record<string, BlockView["component"]>> =
+    const held: Partial<Record<string, BlockRenderers[keyof BlockRenderers]>> =
       toValue(renderers);
     return service.resolved.map((block) => {
-      const component = (block.renderer && components[block.renderer]) || null;
+      const component =
+        (block.renderer && held[block.renderer]?.component) || null;
       return {
         ...block,
         component,

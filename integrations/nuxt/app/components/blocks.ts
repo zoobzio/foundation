@@ -4,6 +4,7 @@
 // the consumer names stands over the layer's, as over the package's.
 import Core from "@zoobzio/vue/components/blocks.vue";
 
+import { blockRenderers } from "@zoobzio/vue/utils/blocks";
 import { wrap } from "@zoobzio/vue/utils/wrap";
 import BlockCards from "./block-cards";
 import BlockHero from "./block-hero";
@@ -13,12 +14,14 @@ import BlockProse from "./block-prose";
 export default wrap(Core, {
   props: (props) => ({
     ...props,
-    renderers: {
-      prose: BlockProse,
-      hero: BlockHero,
-      cards: BlockCards,
-      list: BlockList,
-      ...props.renderers,
-    },
+    renderers: blockRenderers(
+      {
+        prose: { component: BlockProse },
+        hero: { component: BlockHero },
+        cards: { component: BlockCards },
+        list: { component: BlockList },
+      },
+      props.renderers,
+    ),
   }),
 });

@@ -64,6 +64,14 @@ declare module "@zoobzio/vue/types/components/facets" {
   }
 }
 
+// An adapter's `icon` is drawn beside its label where a builder lists the
+// blocks on offer.
+declare module "@zoobzio/blocks" {
+  interface AdapterMeta {
+    icon?: IconAlias;
+  }
+}
+
 declare module "@zoobzio/table" {
   interface ActionDescriptor {
     icon?: IconAlias;

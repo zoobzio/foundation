@@ -59,6 +59,33 @@ const stored = (block: AnyBlock): Block => block as Block;
 /** Lets the fetches that are out land. */
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
+describe("roster", () => {
+  it("offers each adapter under its type, in the order given", () => {
+    const { service } = makeService();
+    expect(service.roster.map((offer) => offer.type)).toEqual([
+      "text",
+      "banner",
+      "post",
+    ]);
+    expect(service.roster[2]).toMatchObject({
+      type: "post",
+      renderer: "cards",
+      label: "Latest posts",
+      description: "The newest posts, as cards",
+      draw: { columns: 3 },
+    });
+    expect(service.roster[2]?.schema).toBe(adapters.post.schema);
+    expect(service.roster[0]?.label).toBeUndefined();
+  });
+
+  it("is frozen, list and offers, and the same on each read", () => {
+    const { service } = makeService();
+    expect(Object.isFrozen(service.roster)).toBe(true);
+    expect(service.roster.every((offer) => Object.isFrozen(offer))).toBe(true);
+    expect(service.roster).toBe(service.roster);
+  });
+});
+
 describe("resolved", () => {
   it("is each block, idle, under the renderer its adapter names", () => {
     const { service } = makeService();

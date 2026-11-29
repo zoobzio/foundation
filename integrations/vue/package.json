@@ -100,15 +100,15 @@
     "@zoobzio/views": "workspace:*",
     "defu": "catalog:",
     "objectively": "catalog:",
-    "reka-ui": "catalog:"
+    "reka-ui": "catalog:",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "@vitejs/plugin-vue": "catalog:",
     "@vue/test-utils": "catalog:",
     "happy-dom": "catalog:",
     "vue": "catalog:",
-    "vue-tsc": "catalog:",
-    "zod": "catalog:"
+    "vue-tsc": "catalog:"
   },
   "peerDependencies": {
     "vue": "catalog:peers"

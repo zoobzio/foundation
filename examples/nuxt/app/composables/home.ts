@@ -103,6 +103,8 @@ const paragraphs = (texts: string[]): Root => ({
  * the fetch hands it back.
  */
 const welcome = defineAdapter({
+  label: "Welcome",
+  description: "A tagline, a description, and a call to action",
   renderer: "hero",
   schema: z.object({
     tagline: z.string(),
@@ -120,6 +122,8 @@ const welcome = defineAdapter({
 
 /** Words written in the builder, a paragraph to a line. */
 const article = defineAdapter({
+  label: "Article",
+  description: "Words, a paragraph to a line",
   renderer: "prose",
   schema: z.object({ text: z.string() }),
   draw: { width: "narrow" },
@@ -133,9 +137,11 @@ const article = defineAdapter({
  * the backend, and each sermon is laid onto a card's regions.
  */
 const sermons = defineAdapter({
+  label: "Sermon cards",
+  description: "The latest sermons, as cards",
   renderer: "cards",
   schema: z.object({ limit: z.number().int().min(1).max(6) }),
-  draw: { columns: 3 },
+  draw: { columns: "3" },
   fetch: async ({ limit }) => ({
     heading: "Recent sermons",
     items: (await latest(limit)).map((sermon) => ({
@@ -151,6 +157,8 @@ const sermons = defineAdapter({
 
 /** What is on this week, as a list: a second renderer over the same idea. */
 const week = defineAdapter({
+  label: "This week",
+  description: "What is on this week, as a list",
   renderer: "list",
   schema: z.object({}),
   draw: { time: { date: "medium", time: "short" } },
@@ -170,6 +178,8 @@ const week = defineAdapter({
 
 /** A sermon's recording, by the sermon's slug. */
 const recording = defineAdapter({
+  label: "Recording",
+  description: "A sermon's recording, by its slug",
   renderer: "embed",
   schema: z.object({ slug: z.string() }),
   fetch: async ({ slug }) => {

@@ -713,7 +713,7 @@ await service.init();
 ```
 
 ```vue
-<Blocks :service="service" :renderers="{ quote: Quote }" />
+<Blocks :service="service" :renderers="{ quote: { component: Quote } }" />
 ```
 
 The package ships five renderers, each a component of its own under the
@@ -740,9 +740,16 @@ A renderer is a component handed what the adapter fetched as its props,
 and the block's `draw`: the block's own settings over the adapter's. Each
 of the package's lays that over its defaults (`BLOCK_PROSE_DRAW` and the
 rest, in `constants/blocks`) with `merge` of `@zoobzio/blocks`, and
-carries the settings as `data-` attributes for a stylesheet to read. The
-`renderers` prop adds an app's own under their keys, or takes the place of
-one of the package's.
+carries the settings as `data-` attributes for a stylesheet to read.
+
+A renderer is held as `{ component, draw }`: the component, and the Zod
+schema of a `draw` as a block stores it, every setting optional at every
+depth. The schemas of the package's are `BLOCK_PROSE_DRAW_SCHEMA` and the
+rest, in `constants/blocks`, and `createFormConfig` of `@zoobzio/form`
+makes the form of a block's settings from one. The `renderers` prop adds
+an app's own under their keys, or is laid over one of the package's
+member by member, so a `component` alone takes its place and keeps its
+schema. `blockRenderers`, in `utils/blocks`, is that laying over.
 
 A block whose `watch` setting is on is fetched again when its payload
 changes, by the service's `update` or by a ref the payload was built

@@ -62,7 +62,7 @@ describe("block cards", () => {
 
   it("carries the draw, over the defaults", () => {
     const wrapper = mount(BlockCards, {
-      props: { ...props, draw: { columns: 3 } },
+      props: { ...props, draw: { columns: "3" } },
     });
     expect(wrapper.attributes("data-columns")).toBe("3");
     expect(wrapper.attributes("data-media")).toBe("top");

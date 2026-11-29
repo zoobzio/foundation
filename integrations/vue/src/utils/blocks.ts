@@ -1,5 +1,5 @@
 import type { BlockListDraw } from "../types/components/block-list";
-import type { BlockBody } from "../types/components/blocks";
+import type { BlockBody, BlockRenderers } from "../types/components/blocks";
 import type { Root } from "hast";
 
 import { record } from "objectively";
@@ -11,6 +11,23 @@ import { BLOCK_EMBED_PROTOCOLS } from "../constants/blocks";
  */
 export const blockProps = (props: unknown): Record<string, unknown> =>
   record(props) ? props : {};
+
+/**
+ * Renderers laid over renderers, member by member under each key: an
+ * entry that names a `component` alone keeps the `draw` schema of the
+ * one under it.
+ */
+export const blockRenderers = (
+  ...layers: (BlockRenderers | undefined)[]
+): BlockRenderers => {
+  const merged: Record<string, BlockRenderers[keyof BlockRenderers]> = {};
+  for (const layer of layers) {
+    for (const [key, renderer] of Object.entries(layer ?? {})) {
+      merged[key] = { ...merged[key], ...renderer };
+    }
+  }
+  return merged;
+};
 
 /** Whether a body is rich text, a tree, and not plain text. */
 export const isBlockTree = (body: BlockBody | undefined): body is Root =>

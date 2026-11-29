@@ -12,6 +12,7 @@ import type { Passthrough, PassthroughIter, PT } from "../passthrough";
 import type { Events, RendererKey, Resolved, Service } from "@zoobzio/blocks";
 import type { Root } from "hast";
 import type { Component, HTMLAttributes, VNode } from "vue";
+import type { ZodObject } from "zod";
 
 /**
  * The renderers the package ships, by key: what each draws and every
@@ -45,12 +46,27 @@ export type BlockBody = string | Root;
 export type BlockProseDocument = BlockProseDocumentProps;
 
 /**
- * The components that draw blocks, by renderer key. A component is
- * handed what the block's adapter fetched as its props, and the block's
- * `draw`. The package's own are under their keys already; an entry here
- * adds a renderer, or takes the place of one.
+ * A renderer as the blocks hold it: the component that draws a block,
+ * and the schema of the settings a block's `draw` may hold. The component
+ * is handed what the block's adapter fetched as its props, and the
+ * block's `draw`. The schema is of a `draw` as a block stores it, every
+ * setting optional at every depth: what a builder makes the form of a
+ * block's settings from.
  */
-export type BlockRenderers = Partial<Record<RendererKey, Component>>;
+export type BlockRenderer = {
+  component: Component;
+  draw?: ZodObject;
+};
+
+/**
+ * The renderers, by key. The package's own are under their keys already.
+ * An entry here adds a renderer, or is laid over one of the package's,
+ * member by member: a `component` alone takes the place of the package's
+ * and keeps its `draw` schema.
+ */
+export type BlockRenderers = Partial<
+  Record<RendererKey, Partial<BlockRenderer>>
+>;
 
 /**
  * One block as the blocks render it: the block as the service resolves
