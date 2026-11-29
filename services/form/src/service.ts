@@ -1,26 +1,23 @@
+import type { Draft, GroupKeys, GroupOf, Scope, Value } from "./scope/types";
 import type {
   Actions,
   Config,
-  Draft,
   Event,
   Events,
   FieldState,
-  GroupKeys,
-  GroupOf,
   Keys,
   Listener,
   Options,
-  Scope,
   Service,
   State,
-  Value,
 } from "./types";
 import type { Emitter } from "@zoobzio/kit";
 
 import { makeEmitter, makeProxy } from "@zoobzio/kit";
 import { FORM_STATE_FIELDS } from "./constants";
-import { makeScope } from "./scope";
-import { draft, flatten, paths } from "./util";
+import { makeScope } from "./scope/root";
+import { draft, paths } from "./scope/util";
+import { flatten } from "./util";
 
 /**
  * A record as the draft it is: complete, so every property a draft may

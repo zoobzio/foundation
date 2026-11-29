@@ -1,11 +1,12 @@
 // Group fields: a nested payload, scopes over its objects, and the rules
 // for absent groups, merges, and validation paths. The `@ts-expect-error`
 // cases are checked by `tsc`, not at runtime.
-import type { Actions, Config, Draft, Field } from "../src/types";
+import type { Draft } from "../../src/scope/types";
+import type { Actions, Config, Field } from "../../src/types";
 
 import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
-import { FormService, createFormState } from "../src";
+import { FormService, createFormState } from "../../src";
 
 const schema = z.object({
   foo: z.string().min(1, "Foo is required"),

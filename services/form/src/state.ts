@@ -1,6 +1,6 @@
 import type { Config, State } from "./types";
 
-import { draft } from "./util";
+import { draft } from "./scope/util";
 
 /**
  * Builds the initial state container from config defaults. The result is a
