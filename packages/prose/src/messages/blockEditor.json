@@ -1,0 +1,54 @@
+{
+  "add": {
+    "defaultMessage": "Add block",
+    "description": "The button over the list of a page's blocks that opens the list of kinds of block to add."
+  },
+  "edit": {
+    "defaultMessage": "Edit",
+    "description": "The button on a block's card that opens the form of what the block holds and how it is drawn."
+  },
+  "remove": {
+    "defaultMessage": "Remove",
+    "description": "The button on a block's card that takes the block off the page."
+  },
+  "empty": {
+    "defaultMessage": "No blocks yet.",
+    "description": "Shown in place of the list of blocks while the page has none."
+  },
+  "cancel": {
+    "defaultMessage": "Cancel",
+    "description": "The button under a block's form that closes it with nothing stored."
+  },
+  "save": {
+    "defaultMessage": "Save",
+    "description": "The button under a block's form that stores what the form holds."
+  },
+  "saving": {
+    "defaultMessage": "Saving...",
+    "description": "The save button's text while what the form holds is being stored."
+  },
+  "pickerTitle": {
+    "defaultMessage": "Add a block",
+    "description": "The title of the dialog that lists the kinds of block a page can hold."
+  },
+  "pickerDescription": {
+    "defaultMessage": "Choose the kind of block to add.",
+    "description": "What the dialog that lists the kinds of block says under its title."
+  },
+  "addDescription": {
+    "defaultMessage": "Fill in the new block.",
+    "description": "What the dialog of a block being added says under its title, where the kind of block has no description of its own."
+  },
+  "editDescription": {
+    "defaultMessage": "Change what this block holds and how it is drawn.",
+    "description": "What the dialog of a block being edited says under its title, where the kind of block has no description of its own."
+  },
+  "content": {
+    "defaultMessage": "Content",
+    "description": "The heading of the part of a block's form that holds what the block shows."
+  },
+  "appearance": {
+    "defaultMessage": "Appearance",
+    "description": "The heading of the part of a block's form that holds how the block is drawn."
+  }
+}

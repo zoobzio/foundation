@@ -42,7 +42,7 @@ const picker = defineSelect({
 
 ```
 src/
-  components/        — interactive components (34) plus the stateless data components: the table (table.vue and its table-* parts), the form (form.vue, form-field.vue, and form-group.vue), the browser (browser.vue and its browser-* parts), the explorer (explorer.vue, over tree.vue), the editor (editor.vue), the code editor (code.vue), the calendar (calendar.vue), the timeline (timeline.vue), the saved views (views.vue), and the blocks (blocks.vue and its block-* renderers)
+  components/        — interactive components (34) plus the stateless data components: the table (table.vue and its table-* parts), the form (form.vue, form-field.vue, and form-group.vue), the browser (browser.vue and its browser-* parts), the explorer (explorer.vue, over tree.vue), the editor (editor.vue), the code editor (code.vue), the calendar (calendar.vue), the timeline (timeline.vue), the saved views (views.vue), and the blocks (blocks.vue, its block-* renderers, and block-editor.vue)
   composables/       — usePassthrough, useForward, useModel, useContext, useSelection, useSearch, useScroller, useDrag, useKeywords, usePaginate, useServiceRefs, useServiceEmits, useSync, useEditor, useCode, useCalendar, useTimeline, useBlocks
   definitions/       — define<Name>(definition | source) constructors
   types/             — common, events, passthrough (Passthrough, Rendered, PT), forward, slots, context, definition, wrap; per-component types in core/
@@ -763,6 +763,51 @@ block with; `blockPrepend` and `blockAppend`, around it, where a builder
 draws its chrome; `pending` and `failed`, both empty by default; and
 `empty`. `useBlocks(service, renderers)` is the view model on its own,
 with the watch.
+
+`block-editor.vue` edits the list of a blocks service: a panel that lists
+a card per block, beside the blocks themselves, drawn from the list as it
+stands. It owns no list and stores nothing: every edit is a call of the
+service, and the app saves `service.blocks`.
+
+```vue
+<BlockEditor :service="service" />
+```
+
+- The button over the cards opens a dialog that lists `service.roster`,
+  each adapter by its `label` and `description`. Picking one opens the
+  form of a new block of its type.
+- A card's `edit` button opens the form of its block, and its `remove`
+  button takes the block out. A block whose type names no adapter can be
+  removed and not edited.
+- A card is dragged by its grip to another place, through `useDrag`, and
+  the service's `move`.
+
+A block's form is derived, by `createFormConfig` of `@zoobzio/form`, from
+two schemas: its adapter's, as a group over the block's `payload`, and its
+renderer's `draw` schema, as a group over the block's `draw`. What the
+form holds is nested as the block is, so what it yields is what is stored.
+Nothing is stored until the form is saved: the form validates against
+both schemas, the block is inserted or updated, and it is fetched for its
+new payload, so the preview draws it whether it is watched or not. A
+`draw` whose settings were all emptied is stored as an empty one. Where no
+form derives, the dialog says why.
+
+The `renderers` prop is the blocks' own, handed to the preview and read
+for the `draw` schemas. `labels` names the form's two groups, "Content"
+and "Appearance" by default. The parts are `root`, `panel`, `add`,
+`cards`, `card`, `edit`, `remove`, `preview`, `blocks` (the blocks
+component of the preview), `picker` and `offer`, `dialog`, and `form`.
+The slots are `header` and `addLabel`; per card `card`, `handle`,
+`cardLabel`, `editLabel`, and `removeLabel`; `empty`; `offer`;
+`cancelLabel`, `saveLabel`, and `underivable`; and the preview's `pending`
+and `failed`. The editor relays the service's `inserted`, `moved`,
+`removed`, `updated`, `fetched`, and `failed`.
+
+The package sets no layout: the root is a `f-block-editor` holding a
+`f-block-editor-panel` and a `f-block-editor-preview`, for a stylesheet to
+stand side by side. A card carries `data-block`, `data-type`, and
+`data-status`, and `f-block-editor-dragging`, `f-block-editor-drop-before`,
+and `f-block-editor-drop-after` while one is dragged.
 
 `views.vue` renders a headless `@zoobzio/views` service: the saved views
 of a table or a browser as a row of tabs, and the actions of the active

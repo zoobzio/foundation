@@ -1,5 +1,13 @@
 import type { BlockListDraw } from "../types/components/block-list";
+import type { BlockEditorForm } from "../types/components/block-editor";
 import type { BlockBody, BlockRenderers } from "../types/components/blocks";
+import type { Draft, Offer, Patch } from "@zoobzio/blocks";
+import type { Config, Draft as FormDraft } from "@zoobzio/form";
+import type { Text } from "@zoobzio/kit";
+import type { ZodObject } from "zod";
+
+import { createFormConfig } from "@zoobzio/form";
+import { z } from "zod";
 import type { Root } from "hast";
 
 import { record } from "objectively";
@@ -28,6 +36,85 @@ export const blockRenderers = (
   }
   return merged;
 };
+
+/**
+ * The config of the form of one block: a group over its `payload`, from
+ * its adapter's schema, and a group over its `draw`, from its renderer's,
+ * where the renderer has one. A group with no field is left out. Throws
+ * where a form cannot be derived from either, as `createFormConfig` does.
+ *
+ * @param offer - The adapter the block's type names.
+ * @param draw - The schema of the renderer's `draw`, as a block stores it.
+ * @param labels - What the two groups are called.
+ */
+export function blockFormConfig(
+  offer: Offer,
+  draw: ZodObject | undefined,
+  labels: { payload: Text; draw: Text },
+): Config<BlockEditorForm>;
+export function blockFormConfig(
+  offer: Offer,
+  draw: ZodObject | undefined,
+  labels: Record<string, Text>,
+): unknown {
+  const schema = z.object({
+    payload: offer.schema,
+    ...(draw && { draw: draw.optional() }),
+  });
+  const config = createFormConfig(schema);
+  return {
+    ...config,
+    fields: config.fields
+      .filter((field) => !("fields" in field) || field.fields.length > 0)
+      .map((field) => ({
+        ...field,
+        label: labels[String(field.key)] ?? field.label,
+      })),
+  };
+}
+
+/**
+ * A block as its form starts from it: its payload and its draw, as they
+ * are stored. The checker cannot tell a stored payload is the record its
+ * adapter's schema reads; the form's own validation does.
+ */
+export function blockFormData(block: {
+  payload: unknown;
+  draw?: object;
+}): FormDraft<BlockEditorForm>;
+export function blockFormData(block: {
+  payload: unknown;
+  draw?: object;
+}): unknown {
+  return { payload: block.payload, ...(block.draw && { draw: block.draw }) };
+}
+
+/**
+ * What a form yields as the patch of a block: its payload, and its draw,
+ * an empty one where the form holds none, so a draw that was cleared is
+ * cleared in the block. The form validated both against the schemas of
+ * the block's own adapter and renderer.
+ */
+export function blockPatch(data: FormDraft<BlockEditorForm>): Patch;
+export function blockPatch(data: FormDraft<BlockEditorForm>): unknown {
+  return { payload: data.payload ?? {}, draw: data.draw ?? {} };
+}
+
+/** What a form yields as a new block of a type. */
+export function blockDraft(
+  type: string,
+  data: FormDraft<BlockEditorForm>,
+): Draft;
+export function blockDraft(
+  type: string,
+  data: FormDraft<BlockEditorForm>,
+): unknown {
+  return {
+    type,
+    payload: data.payload ?? {},
+    ...(data.draw && { draw: data.draw }),
+  };
+}
 
 /** Whether a body is rich text, a tree, and not plain text. */
 export const isBlockTree = (body: BlockBody | undefined): body is Root =>

@@ -1,0 +1,338 @@
+// The block editor: the blocks as cards beside a preview of them, a
+// dialog that adds or edits one through the form of its adapter's schema
+// and its renderer's, and the list edited by its buttons and by drag.
+import type { Block, Registry, State } from "@zoobzio/blocks";
+
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { flushPromises, mount } from "@vue/test-utils";
+import { reactive } from "vue";
+import { z } from "zod";
+import { BlocksService, createBlocksState } from "@zoobzio/blocks";
+import BlockEditor from "../../src/components/block-editor.vue";
+import { adapters, api, fakeBlocks } from "#test/data/blocks";
+import { makeBlocks } from "#test/mount/blocks";
+
+const sermons = vi.spyOn(api, "sermons");
+
+const mounted: { unmount: () => void }[] = [];
+
+afterEach(() => {
+  while (mounted.length) mounted.pop()?.unmount();
+  document.body.innerHTML = "";
+  sermons.mockReset();
+  sermons.mockResolvedValue([]);
+});
+
+const mountEditor = async (
+  blocks: Block[] = fakeBlocks(),
+  options: { props?: object; slots?: Record<string, string> } = {},
+) => {
+  const made = makeBlocks(blocks);
+  await made.service.init();
+  const wrapper = mount(BlockEditor, {
+    props: { service: made.service, ...options.props },
+    slots: options.slots,
+    attachTo: document.body,
+  });
+  mounted.push(wrapper);
+  await flushPromises();
+  return { wrapper, ...made };
+};
+
+const dialog = () =>
+  document.body.querySelector<HTMLElement>('[role="dialog"]');
+
+const field = (name: string) => {
+  const input = dialog()?.querySelector<HTMLInputElement>(
+    `[id$="${name}"]:is(input, textarea)`,
+  );
+  if (!input) throw new Error(`no field "${name}"`);
+  return input;
+};
+
+const type = async (name: string, value: string) => {
+  const input = field(name);
+  input.value = value;
+  input.dispatchEvent(new Event("input", { bubbles: true }));
+  await flushPromises();
+};
+
+const save = async () => {
+  dialog()
+    ?.querySelector<HTMLFormElement>("form")
+    ?.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+  await flushPromises();
+};
+
+const cardsOf = (wrapper: Awaited<ReturnType<typeof mountEditor>>["wrapper"]) =>
+  wrapper.findAll(".f-block-editor-card");
+
+describe("the panel", () => {
+  it("lists a card per block, in order, by its adapter's label or its type", async () => {
+    const { wrapper } = await mountEditor();
+    expect(
+      cardsOf(wrapper).map((card) => [
+        card.attributes("data-block"),
+        card.get(".f-block-editor-label").text(),
+      ]),
+    ).toEqual([
+      ["hero", "welcome"],
+      ["body", "article"],
+      ["recent", "Sermon cards"],
+    ]);
+  });
+
+  it("draws the blocks beside the cards", async () => {
+    const { wrapper } = await mountEditor();
+    const preview = wrapper.get(".f-block-editor-preview");
+    expect(preview.findAll(".f-blocks-block")).toHaveLength(3);
+    expect(preview.text()).toContain("Welcome home");
+  });
+
+  it("says so where there is no block", async () => {
+    const { wrapper } = await mountEditor([]);
+    expect(wrapper.get(".f-block-editor-empty").text()).toBe("No blocks yet.");
+  });
+
+  it("removes a block by its card", async () => {
+    const { wrapper, service } = await mountEditor();
+    await cardsOf(wrapper)[1]?.get(".f-block-editor-remove").trigger("click");
+    expect(service.blocks.map((block) => block.id)).toEqual(["hero", "recent"]);
+    expect(cardsOf(wrapper)).toHaveLength(2);
+    expect(wrapper.emitted("removed")).toHaveLength(1);
+  });
+
+  it("leaves a block with no adapter to be removed, not edited", async () => {
+    const stored: Block[] = JSON.parse(
+      '[{ "id": "x", "type": "gone", "payload": {} }]',
+    );
+    const { wrapper } = await mountEditor(stored);
+    const [card] = cardsOf(wrapper);
+    expect(card?.get(".f-block-editor-label").text()).toBe("gone");
+    expect(card?.get(".f-block-editor-edit").attributes("disabled")).toBe("");
+    expect(card?.get(".f-block-editor-remove").attributes("disabled")).toBe(
+      undefined,
+    );
+  });
+});
+
+describe("reordering", () => {
+  it("moves a card dragged by its handle to where it is dropped", async () => {
+    const { wrapper, service } = await mountEditor();
+    const [first, , third] = cardsOf(wrapper);
+    expect(first?.attributes("draggable")).toBe("false");
+    await first?.get(".f-block-editor-handle").trigger("mouseenter");
+    expect(first?.attributes("draggable")).toBe("true");
+    await first?.trigger("dragstart");
+    await third?.trigger("dragover");
+    expect(third?.classes()).toContain("f-block-editor-drop-after");
+    await third?.trigger("drop");
+    await first?.trigger("dragend");
+    expect(service.blocks.map((block) => block.id)).toEqual([
+      "body",
+      "recent",
+      "hero",
+    ]);
+    expect(
+      cardsOf(wrapper).map((card) => card.attributes("data-block")),
+    ).toEqual(["body", "recent", "hero"]);
+    expect(wrapper.emitted("moved")).toHaveLength(1);
+  });
+});
+
+describe("editing a block", () => {
+  it("opens the block's form in a dialog, holding what the block stores", async () => {
+    const { wrapper } = await mountEditor();
+    expect(dialog()).toBeNull();
+    await cardsOf(wrapper)[2]?.get(".f-block-editor-edit").trigger("click");
+    await flushPromises();
+    expect(dialog()?.textContent).toContain("Sermon cards");
+    expect(dialog()?.textContent).toContain("The latest sermons, as cards");
+    expect(dialog()?.textContent).toContain("Content");
+    expect(dialog()?.textContent).toContain("Appearance");
+    expect(field("limit").value).toBe("2");
+  });
+
+  it("stores nothing until the form is saved, and then fetches the block", async () => {
+    const { wrapper, service } = await mountEditor();
+    await cardsOf(wrapper)[0]?.get(".f-block-editor-edit").trigger("click");
+    await flushPromises();
+    await type("tagline", "Come and see");
+    expect(service.find("hero")?.payload).toEqual({ tagline: "Welcome home" });
+    expect(wrapper.get(".f-block-editor-preview").text()).toContain(
+      "Welcome home",
+    );
+    await save();
+    expect(service.find("hero")?.payload).toEqual({ tagline: "Come and see" });
+    expect(dialog()).toBeNull();
+    expect(wrapper.get(".f-block-editor-preview").text()).toContain(
+      "Come and see",
+    );
+    expect(wrapper.emitted("updated")).toHaveLength(1);
+  });
+
+  it("keeps the dialog open on a payload the schema refuses", async () => {
+    const { wrapper, service } = await mountEditor();
+    await cardsOf(wrapper)[2]?.get(".f-block-editor-edit").trigger("click");
+    await flushPromises();
+    await type("limit", "");
+    await save();
+    expect(dialog()).not.toBeNull();
+    expect(service.find("recent")?.payload).toEqual({ limit: 2 });
+  });
+
+  it("closes with nothing stored on cancel", async () => {
+    const { wrapper, service } = await mountEditor();
+    await cardsOf(wrapper)[0]?.get(".f-block-editor-edit").trigger("click");
+    await flushPromises();
+    await type("tagline", "Changed");
+    dialog()?.querySelector<HTMLElement>(".f-block-editor-cancel")?.click();
+    await flushPromises();
+    expect(dialog()).toBeNull();
+    expect(service.find("hero")?.payload).toEqual({ tagline: "Welcome home" });
+  });
+
+  it("leaves a group with no field out of the form", async () => {
+    const { wrapper } = await mountEditor([
+      { id: "w", type: "week", payload: {} },
+    ]);
+    await cardsOf(wrapper)[0]?.get(".f-block-editor-edit").trigger("click");
+    await flushPromises();
+    expect(dialog()?.textContent).not.toContain("Content");
+    expect(dialog()?.textContent).toContain("Appearance");
+  });
+
+  it("says why where no form derives from the adapter's schema", async () => {
+    // An adapter whose payload no control is read from.
+    const service = new BlocksService(
+      "test-blocks",
+      {},
+      reactive(createBlocksState([])) as State,
+      {
+        adapters: {
+          ...adapters,
+          quote: {
+            ...adapters.quote,
+            schema: z.object({ text: z.record(z.string(), z.string()) }),
+          },
+        } as unknown as Registry,
+      },
+    );
+    service.load([{ id: "q", type: "quote", payload: { text: "" } }]);
+    const wrapper = mount(BlockEditor, {
+      props: { service },
+      attachTo: document.body,
+    });
+    mounted.push(wrapper);
+    await cardsOf(wrapper)[0]?.get(".f-block-editor-edit").trigger("click");
+    await flushPromises();
+    expect(dialog()?.querySelector("form")).toBeNull();
+    expect(dialog()?.querySelector('[role="alert"]')?.textContent).toContain(
+      '"payload.text" is record',
+    );
+  });
+});
+
+describe("adding a block", () => {
+  it("lists the adapters on offer in the picker", async () => {
+    const { wrapper } = await mountEditor();
+    await wrapper.get(".f-block-editor-add").trigger("click");
+    await flushPromises();
+    const offers = [
+      ...document.body.querySelectorAll<HTMLElement>(".f-block-editor-offer"),
+    ];
+    expect(offers.map((offer) => offer.dataset.type)).toEqual([
+      "article",
+      "welcome",
+      "sermons",
+      "week",
+      "video",
+      "quote",
+    ]);
+    expect(offers[2]?.textContent).toContain("Sermon cards");
+    expect(offers[2]?.textContent).toContain("The latest sermons, as cards");
+  });
+
+  it("adds a block of the type picked once its form is saved", async () => {
+    const { wrapper, service } = await mountEditor();
+    await wrapper.get(".f-block-editor-add").trigger("click");
+    await flushPromises();
+    document.body
+      .querySelector<HTMLElement>('.f-block-editor-offer[data-type="article"]')
+      ?.click();
+    await flushPromises();
+    expect(service.blocks).toHaveLength(3);
+    await save();
+    expect(service.blocks).toHaveLength(3);
+    expect(dialog()).not.toBeNull();
+    await type("text", "A new word");
+    await save();
+    expect(dialog()).toBeNull();
+    expect(service.blocks).toHaveLength(4);
+    expect(service.blocks.at(-1)).toMatchObject({
+      type: "article",
+      payload: { text: "A new word" },
+    });
+    expect(wrapper.get(".f-block-editor-preview").text()).toContain(
+      "A new word",
+    );
+    expect(wrapper.emitted("inserted")).toHaveLength(1);
+  });
+});
+
+describe("the appearance of a block", () => {
+  it("stores a setting the form holds as the block's draw", async () => {
+    const { wrapper, service } = await mountEditor([
+      { id: "w", type: "week", payload: {} },
+    ]);
+    await cardsOf(wrapper)[0]?.get(".f-block-editor-edit").trigger("click");
+    await flushPromises();
+    await type("locale", "en-GB");
+    await save();
+    expect(service.find("w")).toMatchObject({
+      payload: {},
+      draw: { time: { locale: "en-GB" } },
+    });
+  });
+
+  it("clears a draw whose settings were all emptied", async () => {
+    const { wrapper, service } = await mountEditor([
+      {
+        id: "w",
+        type: "week",
+        payload: {},
+        draw: { time: { locale: "en-GB" } },
+      },
+    ]);
+    await cardsOf(wrapper)[0]?.get(".f-block-editor-edit").trigger("click");
+    await flushPromises();
+    expect(field("locale").value).toBe("en-GB");
+    await type("locale", "");
+    await save();
+    expect(service.find("w")?.draw).toEqual({});
+  });
+});
+
+describe("the slots and the parts", () => {
+  it("replaces the text of the buttons", async () => {
+    const { wrapper } = await mountEditor(fakeBlocks(), {
+      slots: { addLabel: "New", editLabel: "Change", removeLabel: "Drop" },
+    });
+    expect(wrapper.get(".f-block-editor-add").text()).toBe("New");
+    expect(wrapper.get(".f-block-editor-edit").text()).toBe("Change");
+    expect(wrapper.get(".f-block-editor-remove").text()).toBe("Drop");
+  });
+
+  it("hands each part its passthrough", async () => {
+    const { wrapper } = await mountEditor(fakeBlocks(), {
+      props: {
+        pt: {
+          root: { id: "editor" },
+          card: (card: { id: string }) => ({ title: card.id }),
+        },
+      },
+    });
+    expect(wrapper.attributes("id")).toBe("editor");
+    expect(cardsOf(wrapper)[0]?.attributes("title")).toBe("hero");
+  });
+});

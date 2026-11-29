@@ -552,6 +552,15 @@ renderers are `BlockProse`, `BlockHero`, `BlockCards`, `BlockList`, and
 `BlockEmbed`, each usable on its own. A block that fails is logged as a
 warning under the service's id.
 
+`BlockEditor` edits the list: the vue block editor with the layer's
+`Blocks` in its preview, its `Dialog` and `Form` behind the picker and a
+block's form, and its own text in the visitor's locale. A card's grip
+draws the `drag` icon, and an adapter on offer its own `icon`.
+
+```vue
+<BlockEditor :service="blocks" />
+```
+
 An adapter's `label` and `description` take a message of the app's
 contract and resolve as the service is built, so `roster` reads in the
 visitor's locale. An adapter also takes an `icon`, an alias of the app's

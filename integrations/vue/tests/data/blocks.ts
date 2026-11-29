@@ -70,6 +70,8 @@ export const api = {
 };
 
 export const sermons = defineAdapter({
+  label: "Sermon cards",
+  description: "The latest sermons, as cards",
   renderer: "cards",
   schema: z.object({ limit: z.number() }),
   draw: { columns: "3" },

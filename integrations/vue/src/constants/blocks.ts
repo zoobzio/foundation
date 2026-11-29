@@ -3,6 +3,7 @@ import type { BlockEmbedDraw } from "../types/components/block-embed";
 import type { BlockHeroDraw } from "../types/components/block-hero";
 import type { BlockListDraw } from "../types/components/block-list";
 import type { BlockProseDraw } from "../types/components/block-prose";
+import type { BlockEditorEmits } from "../types/components/block-editor";
 import type { BlocksEmits } from "../types/components/blocks";
 import type { DeepPartial } from "@zoobzio/blocks";
 import type { ZodType } from "zod";
@@ -20,6 +21,42 @@ export const BLOCKS_EVENTS = [
   "fetched",
   "failed",
 ] as const satisfies readonly (keyof BlocksEmits)[];
+
+/** The service events the block editor relays as emits. */
+export const BLOCK_EDITOR_EVENTS = [
+  "inserted",
+  "moved",
+  "removed",
+  "updated",
+  "fetched",
+  "failed",
+] as const satisfies readonly (keyof BlockEditorEmits)[];
+
+export const BLOCK_EDITOR_ADD_LABEL = "Add block";
+export const BLOCK_EDITOR_EDIT_LABEL = "Edit";
+export const BLOCK_EDITOR_REMOVE_LABEL = "Remove";
+export const BLOCK_EDITOR_EMPTY_LABEL = "No blocks yet.";
+export const BLOCK_EDITOR_CANCEL_LABEL = "Cancel";
+export const BLOCK_EDITOR_SAVE_LABEL = "Save";
+export const BLOCK_EDITOR_SAVING_LABEL = "Saving...";
+export const BLOCK_EDITOR_PICKER_TITLE = "Add a block";
+export const BLOCK_EDITOR_PICKER_DESCRIPTION =
+  "Choose the kind of block to add.";
+
+/** What a block's dialog says where its adapter has no description. */
+export const BLOCK_EDITOR_DESCRIPTIONS = {
+  add: "Fill in the new block.",
+  edit: "Change what this block holds and how it is drawn.",
+} as const;
+
+/**
+ * What the two groups of a block's form are called: the block's payload,
+ * and its draw.
+ */
+export const BLOCK_EDITOR_GROUP_LABELS = {
+  payload: "Content",
+  draw: "Appearance",
+} as const;
 
 /** The prose block's settings where neither an adapter nor a block names one. */
 export const BLOCK_PROSE_DRAW: BlockProseDraw = {

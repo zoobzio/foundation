@@ -25,10 +25,16 @@ the backend and reads the history again from the top. `/blocks` holds a
 page drawn from stored data: a list of block configs over a fake backend,
 each answered by its adapter and drawn by the renderer the adapter is tied
 to, a hero, prose, cards, a list, and an embed. The blocks are fetched as
-the page is built and come to the visitor with it. The sermons block is
-watched: the buttons over the page change its payload, and it is fetched
-again; the buttons over each row move and remove it, and the list as it
-would be stored is shown beneath. `/browser` holds a
+the page is built and come to the visitor with it. `/blocks` is the page as a visitor reads it, `Blocks` alone.
+`/blocks/edit` holds a `BlockEditor` over the same list, so what is
+edited there is what `/blocks` draws, until a reload starts again from
+the stored list: a panel lists a card per block beside the page they
+draw. A
+card's buttons edit and remove its block and its grip drags it to another
+place; the button over the cards adds a block from the adapters on offer.
+A block is added and edited in a dialog, through the form its adapter's
+schema and its renderer's derive, and the page is drawn again as the form
+is saved. The list as it would be stored is shown beneath. `/browser` holds a
 `Browser` over a fake backend, a folder tree in memory: the search and the
 sort menu in its toolbar, the trail and the listing's counts as the head of
 its table, folders that show their total size and latest change in the
