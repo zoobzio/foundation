@@ -209,6 +209,78 @@ with every property optional at every depth of groups, since a group may
 be half filled. `actions.middleware.<key>` on a group key receives the
 whole object on each write under it.
 
+## A config from a schema
+
+`createFormConfig(schema)` creates the whole config from the schema alone:
+a field per key, in the order of the schema's shape, and the defaults the
+schema names. An object is a group, to any depth.
+
+```ts
+import { FORM_FIELD_REGISTRY, createFormConfig } from "@zoobzio/form";
+
+const schema = z.object({
+  tagline: z.string().min(1),
+  description: z.string().max(280).optional().register(FORM_FIELD_REGISTRY, {
+    control: "textarea",
+    rows: 4,
+  }),
+  limit: z.number().int().min(1).max(6).default(3),
+  action: z.object({ label: z.string(), to: z.string() }).optional(),
+});
+
+const config = createFormConfig(schema);
+const form = new FormService("hero", config, createFormState(config));
+```
+
+The kind of value picks the control, and the schema's limits set it:
+
+| Schema                                   | Field                | Read from the schema         |
+| ---------------------------------------- | -------------------- | ---------------------------- |
+| `z.string()`                             | `text`               | `maxLength`                  |
+| `z.email()`, `z.url()`                   | `email`, `url`       | `maxLength`                  |
+| `z.number()`                             | `number`             | `min`, `max`, `step` (`int`) |
+| `z.boolean()`                            | `checkbox`           |                              |
+| `z.enum()`, string literals, their union | `select`             | `options`                    |
+| `z.array(z.string())`                    | `tags-input`         |                              |
+| `z.array(z.enum())`                      | `multi-select`       | `options`                    |
+| `z.date()`                               | `date`               |                              |
+| `z.file()`, `z.array(z.file())`          | `file`, `multi-file` |                              |
+| `z.object()`                             | `group`              | its own fields               |
+
+A schema is read through its `optional`, `nullable`, `default`,
+`readonly`, and `catch` wrappers. A field is `required` where its schema
+refuses a missing value, and a `default` is the key's default. A boolean
+that must be there starts `false` and is never `required`, which on a
+checkbox means it must be checked. The defaults under an optional group
+are left out, since they would create the group. A label is the key in
+words (`taglineHighlight` reads "Tagline highlight"), and an option's the
+value in words.
+
+What the schema has no word for it says in `FORM_FIELD_REGISTRY`, a Zod
+registry of `FieldMeta`:
+
+- `label`, `hint`: the field's text, each a `Text`. Without them a field
+  takes the `title` and the `description` of the schema's `.meta()`.
+- `control`: another control that writes the kind of value: a `textarea`
+  or a `richtext` over a string, a `radio` over an enum.
+- `options`: the choices, over the ones read from an enum, or of a
+  `select` over a plain string.
+- `hidden`: the key has no field, and its value is held as it is.
+- `disabled`, `colspan`, and the settings of the controls (`placeholder`,
+  `rows`, `features`, `accept`, and the rest).
+
+An entry stands over what was read, and is found whether the schema
+registers before or after it is wrapped.
+
+A schema no control is read from (a union, a record, an array of objects,
+a transform) needs a `control` named, or `hidden`. The function throws
+where a key cannot be derived, naming every one by its path: no control,
+a control that cannot write the value, a choice with no options, or a
+hidden key that is required with no default.
+
+The fields are built as the schema is read, so the config is typed by the
+schema's output and not checked field by field.
+
 ## The state container
 
 The service reads and writes the `state` container: the payload, the

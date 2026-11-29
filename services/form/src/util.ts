@@ -67,16 +67,29 @@ const shaped = (schema: ZodType): schema is Shaped =>
   schema.def.type === "object" && "shape" in schema && plain(schema.shape);
 
 /**
+ * A schema and each schema it wraps, outermost first: through its
+ * optional, nullable, default, readonly, and catch wrappers down to the
+ * one that says what the value is.
+ */
+export const layers = (schema: ZodType | undefined): ZodType[] => {
+  const found: ZodType[] = [];
+  let current = schema;
+  while (current) {
+    found.push(current);
+    if (!WRAPPERS.has(current.def.type)) break;
+    const def: object = current.def;
+    const inner: unknown = "innerType" in def ? def.innerType : undefined;
+    current = inner instanceof ZodType ? inner : undefined;
+  }
+  return found;
+};
+
+/**
  * The object schema behind a schema, through its optional, nullable,
  * default, readonly, and catch wrappers. Undefined where there is none:
  * a union, a record, a lazy schema, or no schema at all.
  */
 export const objectOf = (schema: ZodType | undefined): Shaped | undefined => {
-  let current = schema;
-  while (current && WRAPPERS.has(current.def.type)) {
-    const def: object = current.def;
-    const inner: unknown = "innerType" in def ? def.innerType : undefined;
-    current = inner instanceof ZodType ? inner : undefined;
-  }
-  return current && shaped(current) ? current : undefined;
+  const core = layers(schema).at(-1);
+  return core && shaped(core) ? core : undefined;
 };
