@@ -29,6 +29,9 @@
       "@zoobzio/icons",
       "@zoobzio/theme",
       "@zoobzio/database",
+      "@zoobzio/schema",
+      "@zoobzio/utils",
+      "@zoobzio/api",
       "@zoobzio/vue",
       "@zoobzio/nuxt"
     ]

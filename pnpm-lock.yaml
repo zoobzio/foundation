@@ -42,6 +42,9 @@ catalogs:
     '@nuxt/kit':
       specifier: ^4.5.0
       version: 4.6.2
+    '@open-apiary/kit':
+      specifier: 0.0.3
+      version: 0.0.3
     '@prosary/kit':
       specifier: 0.0.11
       version: 0.0.11
@@ -99,6 +102,9 @@ catalogs:
     '@vueuse/core':
       specifier: ^14.3.0
       version: 14.3.0
+    bezoar:
+      specifier: 0.0.7
+      version: 0.0.7
     defu:
       specifier: ^6.1.7
       version: 6.1.7
@@ -126,6 +132,9 @@ catalogs:
     obuild:
       specifier: ^0.4.44
       version: 0.4.45
+    open-apiary:
+      specifier: 0.0.3
+      version: 0.0.3
     oxfmt:
       specifier: ^0.71.0
       version: 0.71.0
@@ -441,6 +450,40 @@ importers:
         specifier: 'catalog:'
         version: 2.2.12(typescript@5.9.3)
 
+  packages/api:
+    dependencies:
+      '@zoobzio/database':
+        specifier: workspace:*
+        version: link:../database
+      '@zoobzio/schema':
+        specifier: workspace:*
+        version: link:../schema
+      '@zoobzio/utils':
+        specifier: workspace:*
+        version: link:../utils
+    devDependencies:
+      '@bezoar/testing':
+        specifier: 'catalog:'
+        version: 0.0.7
+      '@open-apiary/kit':
+        specifier: 'catalog:'
+        version: 0.0.3(@volar/typescript@2.4.15)(dotenv@17.4.2)(giget@3.3.0)(magicast@0.5.5)(typescript@5.9.3)(zod@4.6.7)
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.6
+      bezoar:
+        specifier: 'catalog:'
+        version: 0.0.7
+      open-apiary:
+        specifier: 'catalog:'
+        version: 0.0.3(zod@4.6.7)
+      vitest:
+        specifier: 'catalog:'
+        version: 5.0.3(@types/node@26.6.6)(@vitest/coverage-v8@5.0.3)(happy-dom@20.10.6)(vite@8.3.5(@types/node@26.6.6)(esbuild@0.28.1)(jiti@2.7.0)(terser@5.49.0)(yaml@2.9.1))
+      zod:
+        specifier: 'catalog:'
+        version: 4.6.7
+
   packages/database:
     devDependencies:
       '@bezoar/kit':
@@ -496,6 +539,19 @@ importers:
         specifier: 'catalog:'
         version: 5.0.3(@types/node@26.6.6)(@vitest/coverage-v8@5.0.3)(happy-dom@20.10.6)(vite@8.3.5(@types/node@26.6.6)(esbuild@0.28.1)(jiti@2.7.0)(terser@5.49.0)(yaml@2.9.1))
 
+  packages/schema:
+    dependencies:
+      '@zoobzio/database':
+        specifier: workspace:*
+        version: link:../database
+    devDependencies:
+      bezoar:
+        specifier: 'catalog:'
+        version: 0.0.7
+      zod:
+        specifier: 'catalog:'
+        version: 4.6.7
+
   packages/theme:
     dependencies:
       '@untheme/aurora':
@@ -526,6 +582,19 @@ importers:
       temporal-polyfill:
         specifier: 'catalog:'
         version: 1.0.8
+
+  packages/utils:
+    dependencies:
+      '@zoobzio/schema':
+        specifier: workspace:*
+        version: link:../schema
+    devDependencies:
+      bezoar:
+        specifier: 'catalog:'
+        version: 0.0.7
+      zod:
+        specifier: 'catalog:'
+        version: 4.6.7
 
   services/blocks:
     dependencies:
@@ -1490,6 +1559,25 @@ packages:
 
   '@one-ini/wasm@0.1.1':
     resolution: {integrity: sha512-XuySG1E38YScSJoMlqovLru4KTUNSjgVTIjyh7qMX6aNN5HY5Ct5LhRJdxO79JtTzKfzV/bnWpz+zquYrISsvw==}
+
+  '@open-apiary/container@0.0.3':
+    resolution: {integrity: sha512-T35gCTpuWW1+BgHDneXxEYVNNxX+7/QRQD4aKNWPgNfmCxStLJSMU/rLyilbATkCfvzki0SoTxRkzLnXZqmdJQ==}
+
+  '@open-apiary/core@0.0.3':
+    resolution: {integrity: sha512-ePjt0Muan5j/NJ8zsvZK8QaKzJ3IHD3F4xB0eXSwR4aLnuPUJHooah3O5AHk2bcEvPh1+lA9ynKCvHlBLajOTw==}
+    peerDependencies:
+      zod: ^4.0.0
+
+  '@open-apiary/kit@0.0.3':
+    resolution: {integrity: sha512-tyQ4iDONKl/kCtlewr8Tv7xFn5OdW4+qK+486vtoZJQ+qq8mgfoJmWHDs5Go5sDMI7oqNrdpbSMhdsw+15rSOw==}
+    hasBin: true
+    peerDependencies:
+      zod: ^4.0.0
+
+  '@open-apiary/schema@0.0.3':
+    resolution: {integrity: sha512-RQW3dBrn9ukoGHReNB5OeKAoqClKrcu5xbKZRVcrDfW5rp2qdM4OIjRiTZZxLWtcBfqGXS/03XYk32ZQSkRlmQ==}
+    peerDependencies:
+      zod: ^4.0.0
 
   '@oxc-project/types@0.154.0':
     resolution: {integrity: sha512-KYOUGQFlLWR+s4QMV2Q9ko38TZm7EdO87Qm7rvZLqk/webse/cDjtyxKhg/47l0byCbs/k46LT8qc4PKjAikzA==}
@@ -2916,6 +3004,9 @@ packages:
   better-path-resolve@1.0.0:
     resolution: {integrity: sha512-pbnl5XzGBdrFU/wT4jqmJVPn2B6UHPBOhzMQkY/SPUPB6QtUXtmBHBIwCbXJol93mOpGMnQyP/+BB19q04xj7g==}
     engines: {node: '>=4'}
+
+  bezoar@0.0.7:
+    resolution: {integrity: sha512-79euMiJ3+gDAz1lLMOZONvsIHd1DwWMb+wZ4Oxv2hkQyJtr2rW7IvHx+PKV78OQepovSllFwnZDNELURTbTyuA==}
 
   bindings@1.5.0:
     resolution: {integrity: sha512-p2q/t/mhvuOj/UeLlV6566GD/guowlr0hHxClI0W9m7MWYkL1F0hLo+0Aexs9HSPCtR1SXQ0TD3MMKrXZajbiQ==}
@@ -4440,6 +4531,11 @@ packages:
   onetime@6.0.0:
     resolution: {integrity: sha512-1FlR+gjXK7X+AsAHso35MnyN5KqGwJRi/31ft6x0M194ht7S+rWAvd7PHss9xSKMzE0asv1pyIHaJYq+BbacAQ==}
     engines: {node: '>=12'}
+
+  open-apiary@0.0.3:
+    resolution: {integrity: sha512-D8FZ4vfUczvjq5Ds6OCw+NP3lzFB7BeWUsrbHYFsxvIu7BKHipR5oWVJXdZFwpZmUrxrMST7mO54QsYMONjP0g==}
+    peerDependencies:
+      zod: ^4.0.0
 
   open@11.0.0:
     resolution: {integrity: sha512-smsWv2LzFjP03xmvFoJ331ss6h+jixfA4UUV/Bsiyuu4YJPfN+FIQGOIiv4w9/+MoHkfkJ22UIaQWRVFRfH6Vw==}
@@ -7001,6 +7097,36 @@ snapshots:
 
   '@one-ini/wasm@0.1.1': {}
 
+  '@open-apiary/container@0.0.3': {}
+
+  '@open-apiary/core@0.0.3(zod@4.6.7)':
+    dependencies:
+      '@open-apiary/container': 0.0.3
+      '@open-apiary/schema': 0.0.3(zod@4.6.7)
+      zod: 4.6.7
+
+  '@open-apiary/kit@0.0.3(@volar/typescript@2.4.15)(dotenv@17.4.2)(giget@3.3.0)(magicast@0.5.5)(typescript@5.9.3)(zod@4.6.7)':
+    dependencies:
+      '@open-apiary/schema': 0.0.3(zod@4.6.7)
+      jiti: 2.7.0
+      obuild: 0.4.45(@volar/typescript@2.4.15)(dotenv@17.4.2)(giget@3.3.0)(jiti@2.7.0)(magicast@0.5.5)(typescript@5.9.3)
+      zod: 4.6.7
+    transitivePeerDependencies:
+      - '@typescript/native-preview'
+      - '@volar/typescript'
+      - '@vue/language-core'
+      - dotenv
+      - giget
+      - magicast
+      - oxc-resolver
+      - typescript
+      - vue-tsc
+
+  '@open-apiary/schema@0.0.3(zod@4.6.7)':
+    dependencies:
+      '@open-apiary/container': 0.0.3
+      zod: 4.6.7
+
   '@oxc-project/types@0.154.0': {}
 
   '@oxfmt/binding-android-arm-eabi@0.71.0':
@@ -8290,6 +8416,11 @@ snapshots:
   better-path-resolve@1.0.0:
     dependencies:
       is-windows: 1.0.2
+
+  bezoar@0.0.7:
+    dependencies:
+      '@bezoar/core': 0.0.7
+      '@bezoar/schema': 0.0.7
 
   bindings@1.5.0:
     dependencies:
@@ -10239,6 +10370,13 @@ snapshots:
   onetime@6.0.0:
     dependencies:
       mimic-fn: 4.0.0
+
+  open-apiary@0.0.3(zod@4.6.7):
+    dependencies:
+      '@open-apiary/container': 0.0.3
+      '@open-apiary/core': 0.0.3(zod@4.6.7)
+      '@open-apiary/schema': 0.0.3(zod@4.6.7)
+      zod: 4.6.7
 
   open@11.0.0:
     dependencies:

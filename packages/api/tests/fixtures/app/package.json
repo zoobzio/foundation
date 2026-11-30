@@ -1,0 +1,32 @@
+{
+  "name": "@zoobzio/api-fixture-app",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./.output/index.d.mts",
+      "import": "./.output/index.mjs"
+    },
+    "./routes/*": {
+      "types": "./.output/routes/*.d.mts",
+      "import": "./.output/routes/*.mjs"
+    },
+    "./contracts": {
+      "types": "./.output/contracts.d.mts",
+      "import": "./.output/contracts.mjs"
+    },
+    "./services": {
+      "types": "./.output/services.d.mts",
+      "import": "./.output/services.mjs"
+    },
+    "./types": {
+      "types": "./.output/types.d.mts",
+      "import": "./.output/types.mjs"
+    },
+    "./manifest.json": "./.output/manifest.json",
+    "./openapi.json": "./.output/openapi.json"
+  },
+  "dependencies": {
+    "@zoobzio/api": "workspace:*"
+  }
+}

@@ -4,7 +4,9 @@ Framework-free TypeScript packages. The kit holds the mechanisms the headless
 services in [`services/`](../services/) share, and time the JSCalendar entries,
 recurrence, and zone arithmetic of the ones that read time; the rest are the
 design system's built contracts: its text, its icons, and its theme, and
-the database presets an app's database is built on.
+the database presets an app's database is built on, the API presets an app's
+API takes in over them, the validators of both, and the transforms between
+their shapes.
 
 | Package                            | Description                                                                                                                                                                 |
 | ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -14,5 +16,8 @@ the database presets an app's database is built on.
 | [`@zoobzio/icons`](./icons/)       | Icon contract: the roles the components leave to their icon slots, built by icon-sheets into a typed alias union, a contract, and sprites                                   |
 | [`@zoobzio/theme`](./theme/)       | Theme: the aurora preset of untheme with the foundation palette as its base and the shell's roles, built by @untheme/kit into a preset                                      |
 | [`@zoobzio/database`](./database/) | Database presets: the users of a site with their identities, roles and scopes, and the saved views of its lists, built by @bezoar/kit into builds an app's database extends |
+| [`@zoobzio/api`](./api/)           | API presets: the endpoints over the users of a site and over the saved views of its lists, built by @open-apiary/kit into builds an app's API takes in                      |
+| [`@zoobzio/schema`](./schema/)     | Validators: the wire shapes the API accepts and produces, written as zod schemas, and the rows and arguments of the database, built by bezoar from its contracts            |
+| [`@zoobzio/utils`](./utils/)       | Transforms: a row into the model the API answers with, what a request carries into the arguments of a query, and a record into what a form holds and back                   |
 
 Each package has its own README.

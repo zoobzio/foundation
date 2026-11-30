@@ -26,6 +26,10 @@
       "dependsOn": ["^build"],
       "outputs": [".output/**"]
     },
+    "@zoobzio/api#build": {
+      "dependsOn": ["^build"],
+      "outputs": [".output/**"]
+    },
     "stub": {
       "dependsOn": ["^stub"],
       "cache": false
@@ -46,6 +50,12 @@
       "dependsOn": ["build"]
     },
     "@zoobzio/database#test": {
+      "dependsOn": ["build"]
+    },
+    "@zoobzio/api#typecheck": {
+      "dependsOn": ["build"]
+    },
+    "@zoobzio/api#test": {
       "dependsOn": ["build"]
     }
   }

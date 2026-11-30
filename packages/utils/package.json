@@ -1,0 +1,61 @@
+{
+  "name": "@zoobzio/utils",
+  "version": "0.1.13",
+  "description": "The transforms between the shapes of @zoobzio/schema: a row of the database into what the API answers with, what a request carries into the arguments of a query, and a record into what a form holds and back.",
+  "license": "MIT",
+  "author": {
+    "name": "Alex Thorwaldson",
+    "email": "alex@zoobz.io",
+    "url": "https://zoobz.io"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zoobzio/foundation.git",
+    "directory": "packages/utils"
+  },
+  "files": [
+    ".dist"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "main": "./.dist/index.mjs",
+  "types": "./.dist/index.d.mts",
+  "exports": {
+    ".": {
+      "types": "./.dist/index.d.mts",
+      "import": "./.dist/index.mjs"
+    },
+    "./dto": {
+      "types": "./.dist/dto/index.d.mts",
+      "import": "./.dist/dto/index.mjs"
+    },
+    "./dao": {
+      "types": "./.dist/dao/index.d.mts",
+      "import": "./.dist/dao/index.mjs"
+    },
+    "./vm": {
+      "types": "./.dist/vm/index.d.mts",
+      "import": "./.dist/vm/index.mjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "build": "obuild",
+    "stub": "obuild --stub",
+    "prepare": "obuild",
+    "lint": "oxlint",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@zoobzio/schema": "workspace:*"
+  },
+  "peerDependencies": {
+    "bezoar": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "bezoar": "catalog:",
+    "zod": "catalog:"
+  }
+}

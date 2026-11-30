@@ -1,0 +1,91 @@
+{
+  "name": "@zoobzio/api",
+  "version": "0.1.13",
+  "description": "The API presets the foundation's apps share: the endpoints over the users of a site, their roles and scopes, and over the saved views of its lists, each built by @open-apiary/kit into a build an app's own API takes in.",
+  "license": "MIT",
+  "author": {
+    "name": "Alex Thorwaldson",
+    "email": "alex@zoobz.io",
+    "url": "https://zoobz.io"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zoobzio/foundation.git",
+    "directory": "packages/api"
+  },
+  "files": [
+    ".output"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    "./users": {
+      "types": "./.output/users/index.d.mts",
+      "import": "./.output/users/index.mjs"
+    },
+    "./users/routes/*": {
+      "types": "./.output/users/routes/*.d.mts",
+      "import": "./.output/users/routes/*.mjs"
+    },
+    "./users/contracts": {
+      "types": "./.output/users/contracts.d.mts",
+      "import": "./.output/users/contracts.mjs"
+    },
+    "./users/types": {
+      "types": "./.output/users/types.d.mts",
+      "import": "./.output/users/types.mjs"
+    },
+    "./users/manifest.json": "./.output/users/manifest.json",
+    "./users/openapi.json": "./.output/users/openapi.json",
+    "./views": {
+      "types": "./.output/views/index.d.mts",
+      "import": "./.output/views/index.mjs"
+    },
+    "./views/routes/*": {
+      "types": "./.output/views/routes/*.d.mts",
+      "import": "./.output/views/routes/*.mjs"
+    },
+    "./views/contracts": {
+      "types": "./.output/views/contracts.d.mts",
+      "import": "./.output/views/contracts.mjs"
+    },
+    "./views/services": {
+      "types": "./.output/views/services.d.mts",
+      "import": "./.output/views/services.mjs"
+    },
+    "./views/types": {
+      "types": "./.output/views/types.d.mts",
+      "import": "./.output/views/types.mjs"
+    },
+    "./views/manifest.json": "./.output/views/manifest.json",
+    "./views/openapi.json": "./.output/views/openapi.json",
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "build": "apiary build -c users.config.ts && apiary build -c views.config.ts",
+    "stub": "pnpm run build",
+    "prepare": "pnpm run build",
+    "lint": "oxlint",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@zoobzio/database": "workspace:*",
+    "@zoobzio/schema": "workspace:*",
+    "@zoobzio/utils": "workspace:*"
+  },
+  "peerDependencies": {
+    "bezoar": "catalog:",
+    "open-apiary": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@bezoar/testing": "catalog:",
+    "@open-apiary/kit": "catalog:",
+    "@types/node": "catalog:",
+    "bezoar": "catalog:",
+    "open-apiary": "catalog:",
+    "vitest": "catalog:",
+    "zod": "catalog:"
+  }
+}

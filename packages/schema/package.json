@@ -1,0 +1,59 @@
+{
+  "name": "@zoobzio/schema",
+  "version": "0.1.13",
+  "description": "The validators the foundation's apps share, as zod schemas: the wire shapes the API presets accept and produce, the rows and arguments of the database presets as their contracts say them, and what a form of each holds.",
+  "license": "MIT",
+  "author": {
+    "name": "Alex Thorwaldson",
+    "email": "alex@zoobz.io",
+    "url": "https://zoobz.io"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zoobzio/foundation.git",
+    "directory": "packages/schema"
+  },
+  "files": [
+    ".dist"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    "./wire": {
+      "types": "./.dist/wire/index.d.mts",
+      "import": "./.dist/wire/index.mjs"
+    },
+    "./data": {
+      "types": "./.dist/data/index.d.mts",
+      "import": "./.dist/data/index.mjs"
+    },
+    "./form": {
+      "types": "./.dist/form/index.d.mts",
+      "import": "./.dist/form/index.mjs"
+    },
+    "./types": {
+      "types": "./.dist/types.d.mts",
+      "import": "./.dist/types.mjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "build": "obuild",
+    "stub": "obuild --stub",
+    "prepare": "obuild",
+    "lint": "oxlint",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@zoobzio/database": "workspace:*"
+  },
+  "peerDependencies": {
+    "bezoar": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "bezoar": "catalog:",
+    "zod": "catalog:"
+  }
+}
