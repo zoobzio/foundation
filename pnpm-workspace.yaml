@@ -5,6 +5,8 @@ packages:
   - examples/*
 
 catalog:
+  "@bezoar/kit": 0.0.7
+  "@bezoar/testing": 0.0.7
   "@changesets/changelog-github": ^0.7.0
   "@changesets/cli": ^2.31.0
   "@codemirror/commands": ^6.11.1

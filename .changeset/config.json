@@ -28,6 +28,7 @@
       "@zoobzio/prose",
       "@zoobzio/icons",
       "@zoobzio/theme",
+      "@zoobzio/database",
       "@zoobzio/vue",
       "@zoobzio/nuxt"
     ]

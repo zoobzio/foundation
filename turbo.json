@@ -22,6 +22,10 @@
       "dependsOn": ["^build"],
       "outputs": [".output/**"]
     },
+    "@zoobzio/database#build": {
+      "dependsOn": ["^build"],
+      "outputs": [".output/**"]
+    },
     "stub": {
       "dependsOn": ["^stub"],
       "cache": false
@@ -36,6 +40,12 @@
       "dependsOn": ["build"]
     },
     "@zoobzio/theme#test": {
+      "dependsOn": ["build"]
+    },
+    "@zoobzio/database#typecheck": {
+      "dependsOn": ["build"]
+    },
+    "@zoobzio/database#test": {
       "dependsOn": ["build"]
     }
   }
