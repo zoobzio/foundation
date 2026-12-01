@@ -1,5 +1,50 @@
 # @zoobzio/vue
 
+## 0.1.14
+
+### Patch Changes
+
+- [`b64b78e`](https://github.com/zoobzio/foundation/commit/b64b78ec6c24fab9e293bb6ec6912c770864f4df) Thanks [@zoobzio](https://github.com/zoobzio)! - `block-editor.vue` edits the list of a blocks service. A panel lists a card per block beside the blocks themselves, drawn from the list as it stands. The button over the cards opens a dialog listing the service's `roster`, and picking an adapter opens the form of a new block of its type; a card's buttons edit and remove its block, and its grip drags it to another place through `useDrag`. A block is added and edited in a dialog, through a form `createFormConfig` derives from its adapter's schema, as a group over the block's `payload`, and its renderer's `draw` schema, as a group over the block's `draw`. Nothing is stored until the form is saved; the block is then inserted or updated and fetched, so the preview draws it. The editor owns no list and stores nothing: the app saves `service.blocks`. `defineBlockEditor` creates its definition, and `blockFormConfig`, `blockFormData`, `blockPatch`, and `blockDraft` in `utils/blocks` are the form of a block on its own.
+
+  The Nuxt layer adds the wrapped `BlockEditor`: the layer's `Blocks`, `Dialog`, and `Form` behind its parts, the `drag` icon on a card's grip, an adapter's `icon` in the picker, and its text from the contract. `@zoobzio/prose` adds the `blockEditor` messages.
+
+- [`2279a09`](https://github.com/zoobzio/foundation/commit/2279a097e3fc8de7b2cb4d776dd01b93c929170d) Thanks [@zoobzio](https://github.com/zoobzio)! - Blocks describe themselves to a builder. An adapter takes a `label` and a `description`, declared on the `AdapterMeta` interface so a layer adds to them, and the service's `roster` is the adapters on offer, each under its `type`, frozen and in the order given. `Adapter` is now an interface.
+
+  In `@zoobzio/vue` a renderer is held as `{ component, draw }`: the component, and the Zod schema of a `draw` as a block stores it. The `renderers` prop of `blocks.vue` and of `useBlocks` takes entries of that shape where it took components, laid over the package's member by member, so `{ prose: { component: Mine } }` takes the place of the prose block and keeps its schema; `blockRenderers` is that laying over. The schemas of the five renderers are `BLOCK_PROSE_DRAW_SCHEMA`, `BLOCK_HERO_DRAW_SCHEMA`, `BLOCK_CARDS_DRAW_SCHEMA`, `BLOCK_LIST_DRAW_SCHEMA`, and `BLOCK_EMBED_DRAW_SCHEMA`, each of which `createFormConfig` derives a form from. The `columns` of the cards block is `"auto" | "1" | "2" | "3" | "4"`, strings where the counts were numbers. `zod` is a dependency of the package.
+
+  In `@zoobzio/nuxt` an adapter's `label` and `description` resolve through the app's prosary service as `createBlocks` builds the service, and an adapter takes an `icon`.
+
+- [`e755620`](https://github.com/zoobzio/foundation/commit/e7556201b2fac04906e331684bf3546cfdf3f3ae) Thanks [@zoobzio](https://github.com/zoobzio)! - `@zoobzio/blocks` is a new headless service: a page as a list of block configs, drawn as rows. A block is `{ id, type, payload, draw, settings }`, data that survives JSON. `type` names an adapter, `payload` is the query the adapter's `fetch` answers with what its renderer draws, and `draw` is the block's settings over the adapter's, which lie over the renderer's own. An adapter is tied to one renderer and reads its payload through a Zod schema. `Renderers` and `Adapters` are interfaces an app extends by declaration merging, so a block, its payload, and its draw are typed by its discriminator. `init` and `fetch` answer every block together and hold each answer in the state container, keyed by block id, with where the block stands (`idle`, `pending`, `ready`, `failed`); a block that fails is marked and the rest are left, or the fetch rejects where its `failure` setting is `throw`. `load`, `insert`, `move`, `remove`, and `update` edit the list, and a block whose `watch` setting is on is fetched again as its payload changes.
+
+  The Vue `blocks.vue` renders one: a row per block, each drawn by the renderer its adapter names. The package ships five renderers and adds them to `Renderers`: `block-prose.vue` (a hast tree, through `@prosary/vue`), `block-hero.vue`, `block-cards.vue`, `block-list.vue`, and `block-embed.vue`. A `renderers` prop adds an app's own. `useBlocks` is its view model, `defineBlocks` its definition. The Nuxt layer adds `createBlocks` and `accessBlocks`, the `blocks:*` hooks, and the wrapped `Blocks` and renderers, with NuxtLink under their links and the app's `Prose` under their rich text. What a page fetched as it was built comes to the visitor in the store, and is not fetched again.
+
+- [`f290b36`](https://github.com/zoobzio/foundation/commit/f290b364a80242ceefd266f6d97254322eac4fdf) Thanks [@zoobzio](https://github.com/zoobzio)! - `@zoobzio/explorer` is a new headless service: a folder tree shown in one view, a branch at a time. Where the browser stands in one folder and walks a trail, the explorer holds every open folder at once: `expand`, `collapse`, `toggle`, and `reveal` open and close folders in place, and `nodes` is the tree a view renders. Its `fetch` is the browser's, shape for shape (`{ path, sortField, sortDirection, query, filters }` in, `{ folders, files, since? }` out), asked once per branch, so one backend answers both. A folder is named by its id, its trail (`explorerId`, `explorerPath`), since one folder key may recur under several parents. Several branches load at once, each kept apart from the others; a branch is fetched as it comes into view, and a sort, a search, or `fetch` asks every branch in view again. The search holds across the tree. With a `refresh` the explorer has a sync that polls each branch in view with that branch's own mark. `snapshot` and `restore` carry the open folders beside the sort and the search.
+
+  `@zoobzio/kit` adds `makeKeyedLoader`, the loader of a service that holds one result per key: `fetch`, `refresh`, and `drop` by key, with the promises `makeLoader` keeps for one result kept for each, and `pending`, the keys a fetch is out for.
+
+  The Vue `explorer.vue` renders one over `tree.vue`: the browser's toolbar, then the tree, each row a toggle, a checkbox where the service is selectable, the label, a cell per column, and the actions of its kind. It emits `select` for the node a visitor activates, beside the service's `updated`, `toggled`, and `filtered`. `defineExplorer` is its definition. The tree's `item` part now takes `data-*` attributes. The Nuxt layer adds `createExplorer` and `accessExplorer`, the `explorer:*` hooks, the wrapped `Explorer` with the layer's icons and text, `EXPLORER_VIEW_SCHEMA` and `ExplorerView` for saved views, and the `explorer.*` messages in `@zoobzio/prose`.
+
+- [`0660ce2`](https://github.com/zoobzio/foundation/commit/0660ce2dd5239a9312998428378423852108e6f9) Thanks [@zoobzio](https://github.com/zoobzio)! - `@zoobzio/form` takes nested payloads. A `group` field maps one object of the payload: its `key` names a property that holds a plain object and its `fields` are typed against that object, so a form yields `{ foo, bar: { baz, bux } }` with no flat schema to transform, and groups nest to any depth. `scope(key)` yields the per-key methods (`field`, `set`, `check`, `touch`, `update`, `scope`) over a group's object, and the service is the scope over the whole payload; `Scope<T>` is that contract and `Service<T>` extends it. Errors and touched keys are held by dotted path. On a group key `set` replaces or clears the object and drops the errors of its fields, `update` merges, and `check` and `touch` act on every field in the group. A required group starts as an empty object; an optional one starts absent, is created by its first write, and returns to absent once nothing is left in it. The constructor throws where a group key has no object schema behind it.
+
+  Changed types: `payload`, `defaults`, and the `data` of the events are `Draft<T>`, `T` with every property optional at every depth of groups, where they were `Partial<T>`. The two are the same type for a flat payload. `ControlField<T>` names the fields a control renders, and `Field<T>` is those plus the groups.
+
+  The Vue `form-group.vue` renders a group as a `<fieldset>` with its label as the `<legend>`, its hint, and a grid of its own, and `form.vue` renders one per group field. `pt.groups` keys a group's passthrough by its key, and the `legend`, `legendText`, `groupHint`, `groupHintText`, and `groupError` slots replace its regions. `form-field.vue` now takes a `Scope<T>` as its `service` and a `ControlField<T>` as its `field`, and its `ctx.form` is that scope. A field's element ids include each group key above it. The Nuxt layer adds the wrapped `FormGroup`, with the layer's controls under it and its legend and hint in the visitor's locale.
+
+- Updated dependencies [[`2279a09`](https://github.com/zoobzio/foundation/commit/2279a097e3fc8de7b2cb4d776dd01b93c929170d), [`e755620`](https://github.com/zoobzio/foundation/commit/e7556201b2fac04906e331684bf3546cfdf3f3ae), [`f290b36`](https://github.com/zoobzio/foundation/commit/f290b364a80242ceefd266f6d97254322eac4fdf), [`bd1c57f`](https://github.com/zoobzio/foundation/commit/bd1c57fe9e14a8b10494ce03b15c373141c62fcd), [`0660ce2`](https://github.com/zoobzio/foundation/commit/0660ce2dd5239a9312998428378423852108e6f9)]:
+  - @zoobzio/blocks@0.1.14
+  - @zoobzio/explorer@0.1.14
+  - @zoobzio/kit@0.1.14
+  - @zoobzio/form@0.1.14
+  - @zoobzio/browser@0.1.14
+  - @zoobzio/calendar@0.1.14
+  - @zoobzio/code@0.1.14
+  - @zoobzio/editor@0.1.14
+  - @zoobzio/query@0.1.14
+  - @zoobzio/sync@0.1.14
+  - @zoobzio/table@0.1.14
+  - @zoobzio/timeline@0.1.14
+  - @zoobzio/views@0.1.14
+
 ## 0.1.13
 
 ### Patch Changes

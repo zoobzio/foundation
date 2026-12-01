@@ -1,5 +1,12 @@
 # @zoobzio/code
 
+## 0.1.14
+
+### Patch Changes
+
+- Updated dependencies [[`f290b36`](https://github.com/zoobzio/foundation/commit/f290b364a80242ceefd266f6d97254322eac4fdf)]:
+  - @zoobzio/kit@0.1.14
+
 ## 0.1.13
 
 ### Patch Changes

@@ -1,9 +1,0 @@
----
-"@zoobzio/blocks": patch
-"@zoobzio/vue": patch
-"@zoobzio/nuxt": patch
----
-
-`@zoobzio/blocks` is a new headless service: a page as a list of block configs, drawn as rows. A block is `{ id, type, payload, draw, settings }`, data that survives JSON. `type` names an adapter, `payload` is the query the adapter's `fetch` answers with what its renderer draws, and `draw` is the block's settings over the adapter's, which lie over the renderer's own. An adapter is tied to one renderer and reads its payload through a Zod schema. `Renderers` and `Adapters` are interfaces an app extends by declaration merging, so a block, its payload, and its draw are typed by its discriminator. `init` and `fetch` answer every block together and hold each answer in the state container, keyed by block id, with where the block stands (`idle`, `pending`, `ready`, `failed`); a block that fails is marked and the rest are left, or the fetch rejects where its `failure` setting is `throw`. `load`, `insert`, `move`, `remove`, and `update` edit the list, and a block whose `watch` setting is on is fetched again as its payload changes.
-
-The Vue `blocks.vue` renders one: a row per block, each drawn by the renderer its adapter names. The package ships five renderers and adds them to `Renderers`: `block-prose.vue` (a hast tree, through `@prosary/vue`), `block-hero.vue`, `block-cards.vue`, `block-list.vue`, and `block-embed.vue`. A `renderers` prop adds an app's own. `useBlocks` is its view model, `defineBlocks` its definition. The Nuxt layer adds `createBlocks` and `accessBlocks`, the `blocks:*` hooks, and the wrapped `Blocks` and renderers, with NuxtLink under their links and the app's `Prose` under their rich text. What a page fetched as it was built comes to the visitor in the store, and is not fetched again.

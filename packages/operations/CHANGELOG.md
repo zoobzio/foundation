@@ -1,0 +1,18 @@
+# @zoobzio/operations
+
+## 0.1.14
+
+### Patch Changes
+
+- [`176ffc8`](https://github.com/zoobzio/foundation/commit/176ffc8b17ceb8dc010cd4b3d8a68243dbf3430d) Thanks [@zoobzio](https://github.com/zoobzio)! - `@zoobzio/operations` is the API preset the foundation's apps share, as endpoints built by `@open-apiary/kit`. An app's API package names it in the `presets` of its `apiary.config.ts` and its build serves the preset's endpoints beside its own. The preset is laid out as the kit fixes it, its endpoints, contracts, services and types each in a directory of `src/`, and reads the database through a contract it leaves open: `DatabaseContract`, of a `Database`, the type `@zoobzio/operations/types` exports. The API that takes the preset fills it with a class under its own `services/` that holds the query groups of its database, which has them when it is built on `@zoobzio/database`. The validators of the endpoints are those of `@zoobzio/schema/wire`, and a row becomes a response through the transforms of `@zoobzio/utils`.
+
+  The preset serves the users of a site: `/users` with a user's profile, meta, disabling and identities under `users:read` and `users:write`, and the roles and scopes a user holds and `/roles` with the scopes each grants under `roles:read` and `roles:write`. It serves the saved views of a site's lists too, the storage of `@zoobzio/views`: `GET /views/{surface}` and `PUT` and `DELETE /views/{surface}/{id}`, each over the views of the caller, whom the server names as `user`, a member the preset declares on the `Caller` of open-apiary. The preset takes any list and any JSON payload, and a site that names its lists or has a schema for a payload replaces the `PUT` with an endpoint of its own that checks first.
+
+  An endpoint resolves a service and returns what it does: `UsersContract`, `RolesContract` and `ViewsContract`, each filled by a class of the preset over the database, which an API replaces with one under its `services/` and resolves from its own handlers. The views are scoped to the call, and reach those of its caller alone. Each extends the `Service` of open-apiary and writes to the log of the API: a `debug` line of each call and an `info` line of each change to a user or a role, with ids and no email, meta or payload.
+
+  An error is the problem details object of open-apiary. The preset has three classes of its own, which `@zoobzio/operations/errors` exports: `UserNotFound` and `RoleNotFound`, each a 404 that carries what was named, and `EmailTaken`, a 409. Every other error is a class of open-apiary, `NotFoundError` or `UnauthorizedError`, and each endpoint declares the ones it answers with.
+
+- Updated dependencies [[`7b6043f`](https://github.com/zoobzio/foundation/commit/7b6043f750b2884c073268d13aec80e667f69ebd), [`b3d97a4`](https://github.com/zoobzio/foundation/commit/b3d97a42e51ad25e290cc100217c752d10381863), [`b3d97a4`](https://github.com/zoobzio/foundation/commit/b3d97a42e51ad25e290cc100217c752d10381863)]:
+  - @zoobzio/database@0.1.14
+  - @zoobzio/schema@0.1.14
+  - @zoobzio/utils@0.1.14

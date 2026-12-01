@@ -1,5 +1,19 @@
 # @zoobzio/prose
 
+## 0.1.14
+
+### Patch Changes
+
+- [`b64b78e`](https://github.com/zoobzio/foundation/commit/b64b78ec6c24fab9e293bb6ec6912c770864f4df) Thanks [@zoobzio](https://github.com/zoobzio)! - `block-editor.vue` edits the list of a blocks service. A panel lists a card per block beside the blocks themselves, drawn from the list as it stands. The button over the cards opens a dialog listing the service's `roster`, and picking an adapter opens the form of a new block of its type; a card's buttons edit and remove its block, and its grip drags it to another place through `useDrag`. A block is added and edited in a dialog, through a form `createFormConfig` derives from its adapter's schema, as a group over the block's `payload`, and its renderer's `draw` schema, as a group over the block's `draw`. Nothing is stored until the form is saved; the block is then inserted or updated and fetched, so the preview draws it. The editor owns no list and stores nothing: the app saves `service.blocks`. `defineBlockEditor` creates its definition, and `blockFormConfig`, `blockFormData`, `blockPatch`, and `blockDraft` in `utils/blocks` are the form of a block on its own.
+
+  The Nuxt layer adds the wrapped `BlockEditor`: the layer's `Blocks`, `Dialog`, and `Form` behind its parts, the `drag` icon on a card's grip, an adapter's `icon` in the picker, and its text from the contract. `@zoobzio/prose` adds the `blockEditor` messages.
+
+- [`f290b36`](https://github.com/zoobzio/foundation/commit/f290b364a80242ceefd266f6d97254322eac4fdf) Thanks [@zoobzio](https://github.com/zoobzio)! - `@zoobzio/explorer` is a new headless service: a folder tree shown in one view, a branch at a time. Where the browser stands in one folder and walks a trail, the explorer holds every open folder at once: `expand`, `collapse`, `toggle`, and `reveal` open and close folders in place, and `nodes` is the tree a view renders. Its `fetch` is the browser's, shape for shape (`{ path, sortField, sortDirection, query, filters }` in, `{ folders, files, since? }` out), asked once per branch, so one backend answers both. A folder is named by its id, its trail (`explorerId`, `explorerPath`), since one folder key may recur under several parents. Several branches load at once, each kept apart from the others; a branch is fetched as it comes into view, and a sort, a search, or `fetch` asks every branch in view again. The search holds across the tree. With a `refresh` the explorer has a sync that polls each branch in view with that branch's own mark. `snapshot` and `restore` carry the open folders beside the sort and the search.
+
+  `@zoobzio/kit` adds `makeKeyedLoader`, the loader of a service that holds one result per key: `fetch`, `refresh`, and `drop` by key, with the promises `makeLoader` keeps for one result kept for each, and `pending`, the keys a fetch is out for.
+
+  The Vue `explorer.vue` renders one over `tree.vue`: the browser's toolbar, then the tree, each row a toggle, a checkbox where the service is selectable, the label, a cell per column, and the actions of its kind. It emits `select` for the node a visitor activates, beside the service's `updated`, `toggled`, and `filtered`. `defineExplorer` is its definition. The tree's `item` part now takes `data-*` attributes. The Nuxt layer adds `createExplorer` and `accessExplorer`, the `explorer:*` hooks, the wrapped `Explorer` with the layer's icons and text, `EXPLORER_VIEW_SCHEMA` and `ExplorerView` for saved views, and the `explorer.*` messages in `@zoobzio/prose`.
+
 ## 0.1.13
 
 ### Patch Changes
