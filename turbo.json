@@ -26,6 +26,10 @@
       "dependsOn": ["^build"],
       "outputs": [".output/**"]
     },
+    "@zoobzio/patents#build": {
+      "dependsOn": ["^build"],
+      "outputs": [".output/**"]
+    },
     "@zoobzio/operations#build": {
       "dependsOn": ["^build"],
       "outputs": [".output/**"]
@@ -50,6 +54,12 @@
       "dependsOn": ["build"]
     },
     "@zoobzio/database#test": {
+      "dependsOn": ["build"]
+    },
+    "@zoobzio/patents#typecheck": {
+      "dependsOn": ["build"]
+    },
+    "@zoobzio/patents#test": {
       "dependsOn": ["build"]
     },
     "@zoobzio/operations#typecheck": {

@@ -1,0 +1,7 @@
+{
+  "id_token": {
+    "email": { "essential": true },
+    "roles": { "essential": true, "values": ["admin", "editor"] },
+    "plan": { "essential": true, "values": ["free", "pro"] }
+  }
+}

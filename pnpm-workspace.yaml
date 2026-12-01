@@ -17,6 +17,7 @@ catalog:
   "@icon-sheets/nuxt": 0.0.8
   "@iconify-json/lucide": ^1.2.148
   "@internationalized/date": ^3.7.0
+  "@letters-patent/kit": 0.0.5
   "@nuxt/kit": ^4.5.0
   "@open-apiary/kit": 0.0.5
   "@prosary/kit": 0.0.11
@@ -44,6 +45,7 @@ catalog:
   hast-util-from-html: ^2.0.3
   hast-util-to-html: ^9.0.5
   icon-sheets: 0.0.8
+  letters-patent: 0.0.5
   ltrl-http: ^0.0.20
   nuxt: ^4.5.0
   objectively: ^0.3.0

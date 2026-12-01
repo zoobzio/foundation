@@ -196,6 +196,11 @@ granted to them alone.
 What a user may do is under `roles:write`, apart from `users:write`: a
 caller who edits users does not thereby promote them, or themselves.
 
+The four scopes are those of the preset of
+[`@zoobzio/patents`](../patents/): an app whose letters-patent contract
+extends it has them in its `Scope` union and its `resource.json`, each
+with a description.
+
 A `PUT` that adds is a 204 whether or not it changed anything. A `DELETE`
 of what is not there is a 404, as is any call for a user or a role the site
 does not have, but for the list of identities, which is empty.

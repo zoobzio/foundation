@@ -3,6 +3,7 @@
 import type { Log, LogData } from "open-apiary";
 import type { Database } from "../.output/types.mjs";
 
+import { scopes } from "@zoobzio/patents";
 import { LogContract, makeApiary, UnfilledContractsError } from "open-apiary";
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
@@ -106,6 +107,11 @@ describe("the build", () => {
       "PUT /views/{surface}/{id}": [],
       "DELETE /views/{surface}/{id}": [],
     });
+  });
+
+  it("asks for the scopes the preset of @zoobzio/patents names, and no other", () => {
+    const asked = new Set(manifest.endpoints.flatMap((entry) => entry.scopes));
+    expect([...asked].sort()).toEqual([...scopes].sort());
   });
 
   it("leaves the database open, for the server to fill", () => {

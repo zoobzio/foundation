@@ -29,6 +29,7 @@
       "@zoobzio/icons",
       "@zoobzio/theme",
       "@zoobzio/database",
+      "@zoobzio/patents",
       "@zoobzio/schema",
       "@zoobzio/utils",
       "@zoobzio/operations",

@@ -69,6 +69,7 @@
     "@electric-sql/pglite": "catalog:",
     "@open-apiary/kit": "catalog:",
     "@types/node": "catalog:",
+    "@zoobzio/patents": "workspace:*",
     "bezoar": "catalog:",
     "open-apiary": "catalog:",
     "vitest": "catalog:",

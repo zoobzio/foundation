@@ -42,6 +42,9 @@ catalogs:
     '@internationalized/date':
       specifier: ^3.7.0
       version: 3.12.2
+    '@letters-patent/kit':
+      specifier: 0.0.5
+      version: 0.0.5
     '@nuxt/kit':
       specifier: ^4.5.0
       version: 4.6.2
@@ -123,6 +126,9 @@ catalogs:
     icon-sheets:
       specifier: 0.0.8
       version: 0.0.8
+    letters-patent:
+      specifier: 0.0.5
+      version: 0.0.5
     ltrl-http:
       specifier: ^0.0.20
       version: 0.0.20
@@ -520,6 +526,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.6
+      '@zoobzio/patents':
+        specifier: workspace:*
+        version: link:../patents
       bezoar:
         specifier: 'catalog:'
         version: 0.0.8
@@ -532,6 +541,21 @@ importers:
       zod:
         specifier: 'catalog:'
         version: 4.6.7
+
+  packages/patents:
+    devDependencies:
+      '@letters-patent/kit':
+        specifier: 'catalog:'
+        version: 0.0.5
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.6
+      letters-patent:
+        specifier: 'catalog:'
+        version: 0.0.5
+      vitest:
+        specifier: 'catalog:'
+        version: 5.0.3(@types/node@26.6.6)(@vitest/coverage-v8@5.0.3)(happy-dom@20.10.6)(vite@8.3.5(@types/node@26.6.6)(esbuild@0.28.1)(jiti@2.7.0)(terser@5.49.0)(yaml@2.9.1))
 
   packages/prose:
     devDependencies:
@@ -1399,6 +1423,19 @@ packages:
 
   '@jridgewell/trace-mapping@0.3.31':
     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
+
+  '@letters-patent/core@0.0.5':
+    resolution: {integrity: sha512-rt0+2Ub+ob1xMn/vbEs2F07Otc1/EagBX2frqt9F+f/4vkXxfh9PG8FM4uVv8Ah2y+cCv/O6oKAIfj3MUzi3Bg==}
+
+  '@letters-patent/kit@0.0.5':
+    resolution: {integrity: sha512-E95dOtYELeflmA9B1fbvl4aYgzWwqMIHhy8Xv0e01f23Al/f5vNJ5L02Jr02cJXBnQuDdJv00H/AUL9eewwZBw==}
+    hasBin: true
+
+  '@letters-patent/schema@0.0.5':
+    resolution: {integrity: sha512-mMACe4qifJLTM1/EttBvCLUeg7AHwWgFOzXUKfwLso5ZXUIDXVm8jowsuiw9E9aYON2Su+PlCT/PJ8XBRTDONg==}
+
+  '@letters-patent/sdk@0.0.5':
+    resolution: {integrity: sha512-TPhU1gAkFtkUZMd0xb/hL0BLTfOFCJ/q2m0CVYI2nsHH/OvGX1fQG2tspx1pzjl4eOhbxVor5sDVP/Buqf0evA==}
 
   '@lezer/common@1.5.4':
     resolution: {integrity: sha512-xt3Q4z64xM+xhg4M7NXqw1N//1O74bUFo5kz6fwMeC4qwxSuRdwkYSmjcqCEEKYkNw5e67f2hcNqBoNERAEU0w==}
@@ -4039,6 +4076,9 @@ packages:
   lazystream@1.0.1:
     resolution: {integrity: sha512-b94GiNHQNy6JNTrt5w6zNyffMrNkXZb3KTkCZJb2V1xaEGCk093vkZ2jk3tpaeP33/OiXC+WvK9AxUebnf5nbw==}
     engines: {node: '>= 0.6.3'}
+
+  letters-patent@0.0.5:
+    resolution: {integrity: sha512-ewZrKoJXWlit07zmCjxeDTCMICSJEB8dfGYCBYl41NhPTGbhfo7bWaFNmwC2eFfYtufNmqUe9ow+gBiYZ67e9A==}
 
   levn@0.4.1:
     resolution: {integrity: sha512-+bT2uH4E5LGE7h/n3evcS/sQlJXCpIp6ym8OWJ5eV6+67Dsql/LaaT7qJBAt2rzfoa/5QBGBhxDix1dMt2kQKQ==}
@@ -6683,6 +6723,26 @@ snapshots:
     dependencies:
       '@jridgewell/resolve-uri': 3.1.2
       '@jridgewell/sourcemap-codec': 1.6.0
+
+  '@letters-patent/core@0.0.5':
+    dependencies:
+      '@letters-patent/schema': 0.0.5
+      '@letters-patent/sdk': 0.0.5
+
+  '@letters-patent/kit@0.0.5':
+    dependencies:
+      '@letters-patent/schema': 0.0.5
+      jiti: 2.7.0
+      objectively: 0.1.2
+
+  '@letters-patent/schema@0.0.5':
+    dependencies:
+      objectively: 0.1.2
+
+  '@letters-patent/sdk@0.0.5':
+    dependencies:
+      '@letters-patent/schema': 0.0.5
+      objectively: 0.1.2
 
   '@lezer/common@1.5.4': {}
 
@@ -9439,6 +9499,12 @@ snapshots:
   lazystream@1.0.1:
     dependencies:
       readable-stream: 2.3.8
+
+  letters-patent@0.0.5:
+    dependencies:
+      '@letters-patent/core': 0.0.5
+      '@letters-patent/schema': 0.0.5
+      '@letters-patent/sdk': 0.0.5
 
   levn@0.4.1:
     dependencies:
