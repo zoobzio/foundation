@@ -1,19 +1,22 @@
 // The users of the preset, run through @bezoar/testing: a user is
 // invited and claimed at their first sign-in, or made at it; they hold
 // roles and grants, and an identity resolves to all of it.
-import { makeTestBezoar } from "@bezoar/testing";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { contract } from "../.output/index.mjs";
-import { migrations } from "../.output/migrations.mjs";
-import { queries } from "../.output/queries.mjs";
+import { migrated, open } from "./database";
 
 const ISSUER = "https://accounts.example.com";
 
-let db: Awaited<ReturnType<typeof makeTestBezoar<typeof contract>>>;
+let files: Awaited<ReturnType<typeof migrated>>;
+let db: Awaited<ReturnType<typeof open>>;
+
+beforeAll(async () => {
+  files = await migrated();
+});
 
 beforeEach(async () => {
-  db = await makeTestBezoar(contract, { queries, migrations });
+  db = await open(files);
 });
 
 afterEach(() => db.close());

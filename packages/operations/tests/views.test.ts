@@ -3,17 +3,14 @@
 import type { Log } from "open-apiary";
 import type { Database, ViewsService } from "../.output/types.mjs";
 
-import { makeTestBezoar } from "@bezoar/testing";
-import { contract } from "@zoobzio/database";
-import { migrations } from "@zoobzio/database/migrations";
-import { queries } from "@zoobzio/database/queries";
 import { LogContract, makeApiary } from "open-apiary";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { DatabaseContract, ViewsContract } from "../.output/contracts.mjs";
 import bundle from "../.output/index.mjs";
 import manifest from "../.output/manifest.json";
 import document from "../.output/openapi.json";
+import { migrated, open } from "./database";
 
 /** A log that writes nothing, so a run of the tests is quiet. */
 class QuietLog implements Log {
@@ -23,7 +20,8 @@ class QuietLog implements Log {
   error = () => {};
 }
 
-let db: Awaited<ReturnType<typeof makeTestBezoar<typeof contract>>>;
+let files: Awaited<ReturnType<typeof migrated>>;
+let db: Awaited<ReturnType<typeof open>>;
 let api: ReturnType<typeof makeApiary<typeof bundle>>;
 let ada: { scopes: string[]; user: string };
 let grace: { scopes: string[]; user: string };
@@ -43,8 +41,12 @@ const serve = () => {
     );
 };
 
+beforeAll(async () => {
+  files = await migrated();
+});
+
 beforeEach(async () => {
-  db = await makeTestBezoar(contract, { queries, migrations });
+  db = await open(files);
   const make = async (email: string) => ({
     scopes: [],
     user: (await db.users.create.first({ email }))!.id,

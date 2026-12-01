@@ -27,6 +27,9 @@ catalogs:
     '@codemirror/view':
       specifier: ^6.43.15
       version: 6.43.15
+    '@electric-sql/pglite':
+      specifier: ^0.5.10
+      version: 0.5.17
     '@icon-sheets/kit':
       specifier: 0.0.8
       version: 0.0.8
@@ -458,6 +461,9 @@ importers:
       '@bezoar/testing':
         specifier: 'catalog:'
         version: 0.0.8
+      '@electric-sql/pglite':
+        specifier: 'catalog:'
+        version: 0.5.17
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.6
@@ -505,6 +511,9 @@ importers:
       '@bezoar/testing':
         specifier: 'catalog:'
         version: 0.0.8
+      '@electric-sql/pglite':
+        specifier: 'catalog:'
+        version: 0.5.17
       '@open-apiary/kit':
         specifier: 'catalog:'
         version: 0.0.5(@volar/typescript@2.4.15)(dotenv@17.4.2)(giget@3.3.0)(magicast@0.5.5)(typescript@5.9.3)(zod@4.6.7)

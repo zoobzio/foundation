@@ -40,6 +40,7 @@
   "devDependencies": {
     "@bezoar/kit": "catalog:",
     "@bezoar/testing": "catalog:",
+    "@electric-sql/pglite": "catalog:",
     "@types/node": "catalog:",
     "vitest": "catalog:"
   }

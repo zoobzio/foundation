@@ -3,17 +3,14 @@
 import type { Log, LogData } from "open-apiary";
 import type { Database } from "../.output/types.mjs";
 
-import { makeTestBezoar } from "@bezoar/testing";
-import { contract } from "@zoobzio/database";
-import { migrations } from "@zoobzio/database/migrations";
-import { queries } from "@zoobzio/database/queries";
 import { LogContract, makeApiary, UnfilledContractsError } from "open-apiary";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { DatabaseContract } from "../.output/contracts.mjs";
 import bundle from "../.output/index.mjs";
 import manifest from "../.output/manifest.json";
 import document from "../.output/openapi.json";
+import { migrated, open } from "./database";
 
 /** An id no user has. */
 const NOBODY = "00000000-0000-4000-8000-000000000000";
@@ -42,11 +39,16 @@ class MemoryLog implements Log {
     void lines.push(["error", message, data]);
 }
 
-let db: Awaited<ReturnType<typeof makeTestBezoar<typeof contract>>>;
+let files: Awaited<ReturnType<typeof migrated>>;
+let db: Awaited<ReturnType<typeof open>>;
 let api: ReturnType<typeof makeApiary<typeof bundle>>;
 
+beforeAll(async () => {
+  files = await migrated();
+});
+
 beforeEach(async () => {
-  db = await makeTestBezoar(contract, { queries, migrations });
+  db = await open(files);
   const { users, identities, views } = db;
   api = makeApiary(bundle).register(
     DatabaseContract,

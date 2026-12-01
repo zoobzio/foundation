@@ -315,5 +315,7 @@ describe("preset", () => {
     expect(downstream.layers.map((built) => built.entry)).toEqual(
       layers.layers,
     );
-  });
+    // Resolves and loads a whole kit; slow on CI runners, where turbo runs
+    // every package's suite at once on a few cores.
+  }, 30_000);
 });

@@ -1,18 +1,22 @@
 // The views of the preset, run through @bezoar/testing: a view is one
 // user's, of one list.
-import { makeTestBezoar } from "@bezoar/testing";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { contract } from "../.output/index.mjs";
 import { migrations } from "../.output/migrations.mjs";
-import { queries } from "../.output/queries.mjs";
+import { migrated, open } from "./database";
 
-let db: Awaited<ReturnType<typeof makeTestBezoar<typeof contract>>>;
+let files: Awaited<ReturnType<typeof migrated>>;
+let db: Awaited<ReturnType<typeof open>>;
 let ada: string;
 let grace: string;
 
+beforeAll(async () => {
+  files = await migrated();
+});
+
 beforeEach(async () => {
-  db = await makeTestBezoar(contract, { queries, migrations });
+  db = await open(files);
   ada = (await db.users.create.first({ email: "ada@example.com" }))!.id;
   grace = (await db.users.create.first({ email: "grace@example.com" }))!.id;
 });

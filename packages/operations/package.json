@@ -67,6 +67,7 @@
   },
   "devDependencies": {
     "@bezoar/testing": "catalog:",
+    "@electric-sql/pglite": "catalog:",
     "@open-apiary/kit": "catalog:",
     "@types/node": "catalog:",
     "bezoar": "catalog:",
