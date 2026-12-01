@@ -40,7 +40,6 @@
   "scripts": {
     "build": "obuild",
     "stub": "obuild --stub",
-    "prepare": "obuild",
     "lint": "oxlint",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"

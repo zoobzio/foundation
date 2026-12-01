@@ -35,7 +35,6 @@
   "scripts": {
     "build": "icon-sheets build",
     "stub": "icon-sheets build",
-    "prepare": "icon-sheets build",
     "lint": "oxlint",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"

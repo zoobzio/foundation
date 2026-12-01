@@ -47,7 +47,6 @@
   "scripts": {
     "build": "untheme build",
     "stub": "untheme build",
-    "prepare": "untheme build",
     "generate": "node scripts/generate.mjs",
     "lint": "oxlint",
     "typecheck": "tsc --noEmit",

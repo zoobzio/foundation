@@ -39,7 +39,6 @@
   "scripts": {
     "build": "prosary build",
     "stub": "prosary build",
-    "prepare": "prosary build",
     "translate": "prosary translate",
     "lint": "oxlint",
     "typecheck": "tsc --noEmit",

@@ -50,7 +50,6 @@
   "scripts": {
     "build": "apiary build",
     "stub": "pnpm run build",
-    "prepare": "pnpm run build",
     "lint": "oxlint",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
