@@ -49,8 +49,8 @@ catalogs:
       specifier: ^4.5.0
       version: 4.6.2
     '@open-apiary/kit':
-      specifier: 0.0.5
-      version: 0.0.5
+      specifier: 0.0.6
+      version: 0.0.6
     '@prosary/kit':
       specifier: 0.0.11
       version: 0.0.11
@@ -142,8 +142,8 @@ catalogs:
       specifier: ^0.4.44
       version: 0.4.45
     open-apiary:
-      specifier: 0.0.5
-      version: 0.0.5
+      specifier: 0.0.6
+      version: 0.0.6
     oxfmt:
       specifier: ^0.71.0
       version: 0.71.0
@@ -522,7 +522,7 @@ importers:
         version: 0.5.17
       '@open-apiary/kit':
         specifier: 'catalog:'
-        version: 0.0.5(@volar/typescript@2.4.15)(dotenv@17.4.2)(giget@3.3.0)(magicast@0.5.5)(typescript@5.9.3)(zod@4.6.7)
+        version: 0.0.6(@volar/typescript@2.4.15)(dotenv@17.4.2)(giget@3.3.0)(magicast@0.5.5)(typescript@5.9.3)(zod@4.6.7)
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.6
@@ -534,7 +534,7 @@ importers:
         version: 0.0.8
       open-apiary:
         specifier: 'catalog:'
-        version: 0.0.5(zod@4.6.7)
+        version: 0.0.6(zod@4.6.7)
       vitest:
         specifier: 'catalog:'
         version: 5.0.3(@types/node@26.6.6)(@vitest/coverage-v8@5.0.3)(happy-dom@20.10.6)(vite@8.3.5(@types/node@26.6.6)(esbuild@0.28.1)(jiti@2.7.0)(terser@5.49.0)(yaml@2.9.1))
@@ -1606,22 +1606,22 @@ packages:
   '@one-ini/wasm@0.1.1':
     resolution: {integrity: sha512-XuySG1E38YScSJoMlqovLru4KTUNSjgVTIjyh7qMX6aNN5HY5Ct5LhRJdxO79JtTzKfzV/bnWpz+zquYrISsvw==}
 
-  '@open-apiary/container@0.0.5':
-    resolution: {integrity: sha512-yWjdJtxLgX+aQ2rVx9fzC7Kf/zHkZqEMNrUoFAXlI0I/H27QHfP3FqReAxO30hN447rTMgTQtSnrF1s7S/lAbw==}
+  '@open-apiary/container@0.0.6':
+    resolution: {integrity: sha512-Fxh0uGEkpeGHpWFGeu88SSC04zHbU7I1zAINkdaKso1wooDQx/pAGdPl52diUrkZCbRxuaSAiuwCatPMlOQJvg==}
 
-  '@open-apiary/core@0.0.5':
-    resolution: {integrity: sha512-FR8VaAC79wc+0ZG3ZKwbuTbk9/PDXhg8FPScmsZ3jhBWkZqkpdckIS8zY9rKbs3gKsfGIamUPwgTqZYwwHgMug==}
+  '@open-apiary/core@0.0.6':
+    resolution: {integrity: sha512-0g5+dHfbHlpciBrAmQfOMomY/iPbbRqlv9Iwov5lbAR4hdx2fqRm2OV2DFmSjB2/gLJ04FjjL+HqgN3012fcNQ==}
     peerDependencies:
       zod: ^4.0.0
 
-  '@open-apiary/kit@0.0.5':
-    resolution: {integrity: sha512-25mIlJBb63n8GlifWYDRyzAneTn/0E/hZdMjU+93rrfx/d/68H8rL8kPde8MDHW23s2iJiRc4qs7Uf47BaO0Hg==}
+  '@open-apiary/kit@0.0.6':
+    resolution: {integrity: sha512-vB1bvY3UCVvysvrqV87kHWgTFZ9uh+3RXcx+sL6IMPdfUg0xFC0RX4/eWP18v/v7i9TCymzob26Ci+n4HaOL+Q==}
     hasBin: true
     peerDependencies:
       zod: ^4.0.0
 
-  '@open-apiary/schema@0.0.5':
-    resolution: {integrity: sha512-MU6FdaU+7PbH0YlBHKAKdVAzyB82vYAXcTvzgYjgU9TZBWsRUF2ra6c+NiBG91z/aFpbXbL+4kho0Xj579XE6w==}
+  '@open-apiary/schema@0.0.6':
+    resolution: {integrity: sha512-DSCH7XiyKNS7HfeRv4X28Oom90uDnx16qFhFe+AZqegEDqzWt1UoDciEvfvYlWb7RIfFPlnym9XhjJaocBhE2g==}
     peerDependencies:
       zod: ^4.0.0
 
@@ -4581,8 +4581,8 @@ packages:
     resolution: {integrity: sha512-1FlR+gjXK7X+AsAHso35MnyN5KqGwJRi/31ft6x0M194ht7S+rWAvd7PHss9xSKMzE0asv1pyIHaJYq+BbacAQ==}
     engines: {node: '>=12'}
 
-  open-apiary@0.0.5:
-    resolution: {integrity: sha512-ovcfjb3P287RVkXnxWcCFUAUjuBrRr4fTBw5zMTZYnBQ34rKbdrDYijW2n78dMOal48csWGWkspLcT1LF6zztw==}
+  open-apiary@0.0.6:
+    resolution: {integrity: sha512-TZMo8HNEi14n4Sp4a12fxxUgJhkKtj1CeTI4d8iteOncc/B8WKfDt/1Muu1vJreH/oIlKsnMer7tGMXR+FKHXQ==}
     peerDependencies:
       zod: ^4.0.0
 
@@ -7166,17 +7166,17 @@ snapshots:
 
   '@one-ini/wasm@0.1.1': {}
 
-  '@open-apiary/container@0.0.5': {}
+  '@open-apiary/container@0.0.6': {}
 
-  '@open-apiary/core@0.0.5(zod@4.6.7)':
+  '@open-apiary/core@0.0.6(zod@4.6.7)':
     dependencies:
-      '@open-apiary/container': 0.0.5
-      '@open-apiary/schema': 0.0.5(zod@4.6.7)
+      '@open-apiary/container': 0.0.6
+      '@open-apiary/schema': 0.0.6(zod@4.6.7)
       zod: 4.6.7
 
-  '@open-apiary/kit@0.0.5(@volar/typescript@2.4.15)(dotenv@17.4.2)(giget@3.3.0)(magicast@0.5.5)(typescript@5.9.3)(zod@4.6.7)':
+  '@open-apiary/kit@0.0.6(@volar/typescript@2.4.15)(dotenv@17.4.2)(giget@3.3.0)(magicast@0.5.5)(typescript@5.9.3)(zod@4.6.7)':
     dependencies:
-      '@open-apiary/schema': 0.0.5(zod@4.6.7)
+      '@open-apiary/schema': 0.0.6(zod@4.6.7)
       jiti: 2.7.0
       obuild: 0.4.45(@volar/typescript@2.4.15)(dotenv@17.4.2)(giget@3.3.0)(jiti@2.7.0)(magicast@0.5.5)(typescript@5.9.3)
       zod: 4.6.7
@@ -7191,9 +7191,9 @@ snapshots:
       - typescript
       - vue-tsc
 
-  '@open-apiary/schema@0.0.5(zod@4.6.7)':
+  '@open-apiary/schema@0.0.6(zod@4.6.7)':
     dependencies:
-      '@open-apiary/container': 0.0.5
+      '@open-apiary/container': 0.0.6
       zod: 4.6.7
 
   '@oxc-project/types@0.154.0': {}
@@ -10446,11 +10446,11 @@ snapshots:
     dependencies:
       mimic-fn: 4.0.0
 
-  open-apiary@0.0.5(zod@4.6.7):
+  open-apiary@0.0.6(zod@4.6.7):
     dependencies:
-      '@open-apiary/container': 0.0.5
-      '@open-apiary/core': 0.0.5(zod@4.6.7)
-      '@open-apiary/schema': 0.0.5(zod@4.6.7)
+      '@open-apiary/container': 0.0.6
+      '@open-apiary/core': 0.0.6(zod@4.6.7)
+      '@open-apiary/schema': 0.0.6(zod@4.6.7)
       zod: 4.6.7
 
   open@11.0.0:

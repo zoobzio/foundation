@@ -6,11 +6,11 @@ import {
   roleScopePath,
   roles,
 } from "@zoobzio/schema/wire";
-import { NotFoundError, apiary } from "open-apiary";
+import { NotFoundException, apiary } from "open-apiary";
 import { z } from "zod";
 
 import { RolesContract } from "../contracts/roles";
-import { RoleNotFound } from "../errors/roles";
+import { RoleNotFound } from "../exceptions/roles";
 
 /** Lists the roles of the site, by name, each with the scopes it grants. */
 export const getRoles = apiary
@@ -45,7 +45,7 @@ export const deleteRolesByName = apiary
     return undefined;
   })
   .withStatus(204)
-  .withErrors(RoleNotFound)
+  .withExceptions(RoleNotFound)
   .withScopes("roles:write")
   .withTags("roles")
   .withSpec({ summary: "Delete a role" });
@@ -61,7 +61,7 @@ export const putRolesByNameScopesByScope = apiary
     return undefined;
   })
   .withStatus(204)
-  .withErrors(RoleNotFound)
+  .withExceptions(RoleNotFound)
   .withScopes("roles:write")
   .withTags("roles")
   .withSpec({ summary: "Grant a scope to a role" });
@@ -81,7 +81,7 @@ export const deleteRolesByNameScopesByScope = apiary
     return undefined;
   })
   .withStatus(204)
-  .withErrors(NotFoundError)
+  .withExceptions(NotFoundException)
   .withScopes("roles:write")
   .withTags("roles")
   .withSpec({ summary: "Revoke a scope of a role" });

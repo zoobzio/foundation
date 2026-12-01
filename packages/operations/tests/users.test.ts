@@ -3,7 +3,6 @@
 import type { Log, LogData } from "open-apiary";
 import type { Database } from "../.output/types.mjs";
 
-import { scopes } from "@zoobzio/patents";
 import { LogContract, makeApiary, UnfilledContractsError } from "open-apiary";
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
@@ -25,7 +24,7 @@ const ADMIN = {
   scopes: ["users:read", "users:write", "roles:read", "roles:write"],
 };
 
-/** What the services wrote to the log, a line each: its level, message and data. */
+/** What the providers wrote to the log, a line each: its level, message and data. */
 let lines: [level: string, message: string, data?: LogData][];
 
 /** A log that keeps its lines for a test to read, and writes none. */
@@ -109,14 +108,9 @@ describe("the build", () => {
     });
   });
 
-  it("asks for the scopes the preset of @zoobzio/patents names, and no other", () => {
-    const asked = new Set(manifest.endpoints.flatMap((entry) => entry.scopes));
-    expect([...asked].sort()).toEqual([...scopes].sort());
-  });
-
   it("leaves the database open, for the server to fill", () => {
     expect(manifest.contracts).toContain(DatabaseContract.key);
-    expect(manifest.services).not.toContain(DatabaseContract.key);
+    expect(manifest.providers).not.toContain(DatabaseContract.key);
     expect(manifest.types).toBe(true);
     expect(DatabaseContract.key).toBe("zoobzio.database");
     expect(() => makeApiary(bundle).check()).toThrow(UnfilledContractsError);

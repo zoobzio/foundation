@@ -1,7 +1,7 @@
 // The endpoints of the views, built, over the preset of the database run
 // through @bezoar/testing: a view is its caller's own, of one list.
 import type { Log } from "open-apiary";
-import type { Database, ViewsService } from "../.output/types.mjs";
+import type { Database, ViewsProvider } from "../.output/types.mjs";
 
 import { LogContract, makeApiary } from "open-apiary";
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -26,7 +26,7 @@ let api: ReturnType<typeof makeApiary<typeof bundle>>;
 let ada: { scopes: string[]; user: string };
 let grace: { scopes: string[]; user: string };
 
-/** Makes the service of the preset over the database of the test. */
+/** Makes the engine of the preset over the database of the test. */
 const serve = () => {
   const { users, identities, views } = db;
   return makeApiary(bundle)
@@ -75,8 +75,8 @@ describe("the build", () => {
   });
 
   it("fills the views itself and leaves the database open", () => {
-    expect(manifest.services).toContain(ViewsContract.key);
-    expect(manifest.services).not.toContain(DatabaseContract.key);
+    expect(manifest.providers).toContain(ViewsContract.key);
+    expect(manifest.providers).not.toContain(DatabaseContract.key);
     expect(manifest.contracts).toEqual([
       DatabaseContract.key,
       "zoobzio.roles",
@@ -194,9 +194,9 @@ describe("the views of a site", () => {
   it("are the class under the contract, which a site replaces", async () => {
     const NOW = "2026-01-01T00:00:00.000Z";
     /** Views kept nowhere: a list is empty, and a save answers with what it took. */
-    class NoViews implements ViewsService {
+    class NoViews implements ViewsProvider {
       list = async () => [];
-      save: ViewsService["save"] = async (path, body) => ({
+      save: ViewsProvider["save"] = async (path, body) => ({
         id: path.id,
         name: body.name,
         payload: body.payload,

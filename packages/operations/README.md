@@ -35,31 +35,31 @@ The app depends on `@zoobzio/operations`, and on `open-apiary`, `zod` and `bezoa
 which the preset takes as peers so the server runs one copy of each. The
 scopes of the endpoints bind to the `security` scheme of the app's config.
 The app's `package.json` exports what its build writes, which the build
-checks: its `contracts`, `errors`, `services` and `types` among them, since the
+checks: its `contracts`, `exceptions`, `providers` and `types` among them, since the
 preset brings some of each.
 
-### Services
+### Providers
 
-An endpoint of the preset holds no logic of its own: it resolves a service
-and returns what a method of it does. A service answers with what the API
-answers with, and throws the error of what is not there.
+An endpoint of the preset holds no logic of its own: it resolves a provider
+and returns what a method of it does. A provider answers with what the API
+answers with, and throws the exception of what is not there.
 
-| Contract           | Interface      | Class of the preset | Lifetime  | Is                                         |
-| ------------------ | -------------- | ------------------- | --------- | ------------------------------------------ |
-| `UsersContract`    | `UsersService` | `DatabaseUsers`     | singleton | The users, their identities, roles, scopes |
-| `RolesContract`    | `RolesService` | `DatabaseRoles`     | singleton | The roles, and the scopes each grants      |
-| `ViewsContract`    | `ViewsService` | `CallerViews`       | scoped    | The views of the caller, and no one else's |
-| `DatabaseContract` | `Database`     | none                | singleton | The query groups of the app's database     |
+| Contract           | Interface       | Class of the preset | Lifetime  | Is                                         |
+| ------------------ | --------------- | ------------------- | --------- | ------------------------------------------ |
+| `UsersContract`    | `UsersProvider` | `DatabaseUsers`     | singleton | The users, their identities, roles, scopes |
+| `RolesContract`    | `RolesProvider` | `DatabaseRoles`     | singleton | The roles, and the scopes each grants      |
+| `ViewsContract`    | `ViewsProvider` | `CallerViews`       | lifetime  | The views of the caller, and no one else's |
+| `DatabaseContract` | `Database`      | none                | singleton | The query groups of the app's database     |
 
-`CallerViews` is scoped: each call builds its own from the context of the
+`CallerViews` is per lifetime: each call builds its own from the context of the
 call, so it knows the caller and no method takes a user. It throws an
-`UnauthorizedError` when built for a call with no caller.
+`UnauthorizedException` when built for a call with no caller.
 
-Each class extends the `Service` of open-apiary, which gives it the
+Each class extends the `Provider` of open-apiary, which gives it the
 context it was built with as `this.ctx` and the log of the API as
 `this.log`. Each reaches the database on its own, by a resolve of
-`DatabaseContract`, and throws an error class directly, the same one its
-endpoints declare in `withErrors`:
+`DatabaseContract`, and throws an exception class directly, the same one its
+endpoints declare in `withExceptions`:
 
 ```ts
 if (row === null) {
@@ -67,7 +67,7 @@ if (row === null) {
 }
 ```
 
-What the services write to `this.log`:
+What the providers write to `this.log`:
 
 | Level   | Line                                | When                                                                      |
 | ------- | ----------------------------------- | ------------------------------------------------------------------------- |
@@ -81,21 +81,21 @@ often. The log is that of open-apiary, under its `LogContract`: its
 `StdoutLog` writes no line under `info`, and an app puts its own class
 under the contract to set a level or to write elsewhere.
 
-A handler of the app resolves the same services, and a class of the app
-under its `services/` with one of these contracts replaces the preset's,
+A handler of the app resolves the same providers, and a class of the app
+under its `providers/` with one of these contracts replaces the preset's,
 for every endpoint that resolves it:
 
 ```ts
 const user = await ctx.resolve(UsersContract).fetch(id);
 ```
 
-The services read the database through one contract, and the preset ships
-no class for it. The app fills it with a class under its `services/` that holds the
+The providers read the database through one contract, and the preset ships
+no class for it. The app fills it with a class under its `providers/` that holds the
 query groups of its own database, which has them when its
 `bezoar.config.ts` names `@zoobzio/database`:
 
 ```ts
-// src/services/database.ts
+// src/providers/database.ts
 import type { Database } from "@zoobzio/operations/types";
 
 import { DatabaseContract } from "@zoobzio/operations/contracts";
@@ -132,10 +132,10 @@ An endpoint of the app replaces an endpoint of the preset with the same
 method and route, or the same operation id. A handler of the app resolves
 the contracts of the preset as the preset's handlers do.
 
-An error is a problem details object, as open-apiary answers with it:
+An exception is a problem details object, as open-apiary answers with it:
 `{ type, title, status, detail, code }`, with `code` to branch on and
 `detail` a sentence. The preset has three classes of its own, under
-`src/errors/`, for what a client tells apart:
+`src/exceptions/`, for what a client tells apart:
 
 | Class          | Status | `code`           | Carries | Is                               |
 | -------------- | ------ | ---------------- | ------- | -------------------------------- |
@@ -147,8 +147,8 @@ An error is a problem details object, as open-apiary answers with it:
 the code says which the site does not have. Every other 404 is the
 `not_found` of open-apiary: an identity, a grant or a view that is not
 there, at a route that names it. An API imports the classes from
-`@zoobzio/operations/errors`, to throw one in a handler of its own or to declare
-it in `withErrors`.
+`@zoobzio/operations/exceptions`, to throw one in a handler of its own or to declare
+it in `withExceptions`.
 
 Every endpoint requires a caller, and a request with none is a 401. The
 preset declares what it reads of one, the id of the user who calls, on the
@@ -201,6 +201,14 @@ The four scopes are those of the preset of
 extends it has them in its `Scope` union and its `resource.json`, each
 with a description.
 
+The preset is held to them twice. `src/vocabulary.d.ts` declares them as
+the `Vocabulary` of open-apiary, so `withScopes` takes no other in the
+source, and `apiary.config.ts` lists them as its `scopes`, so the build
+fails for an endpoint that asks for one the patents do not name. The
+declaration is outside the layout of the kit and is not shipped: an app
+declares the vocabulary of its own contract, and lists its own `scopes`,
+which its build checks the endpoints of the preset against too.
+
 A `PUT` that adds is a 204 whether or not it changed anything. A `DELETE`
 of what is not there is a 404, as is any call for a user or a role the site
 does not have, but for the list of identities, which is empty.
@@ -234,7 +242,7 @@ The preset takes any name for a list and any JSON value for a payload,
 and the database holds a payload to no shape. `GET` answers a list no one
 saved a view of with none. A site that names its lists, or has a schema
 for the payload of each, writes the `PUT` itself, which takes the place of
-the preset's, and saves through the same service:
+the preset's, and saves through the same provider:
 
 ```ts
 // src/endpoints/putViewsBySurfaceById.ts
@@ -251,13 +259,13 @@ export default apiary
   .handle((ctx, input) => {
     const payload = PAYLOADS[input.path.surface].safeParse(input.body.payload);
     if (!payload.success) {
-      throw new BadRequestError(z.prettifyError(payload.error));
+      throw new BadRequestException(z.prettifyError(payload.error));
     }
     return ctx
       .resolve(ViewsContract)
       .save(input.path, { ...input.body, payload: payload.data });
   })
-  .withErrors(BadRequestError);
+  .withExceptions(BadRequestException);
 ```
 
 A list returns each payload as stored: one saved before its schema changed
@@ -270,14 +278,15 @@ apiary.config.ts       the kit config of the preset
 src/                   the preset, in the layout the kit fixes
   endpoints/           users.ts, roles.ts and views.ts, each endpoint a named export
   contracts/           one contract in each file
-  errors/              UserNotFound, EmailTaken and RoleNotFound
-  services/            the classes of the users, the roles and the views
+  exceptions/          UserNotFound, EmailTaken and RoleNotFound
+  providers/           the classes of the users, the roles and the views
   types/               the interface of each contract, and the `user` of a Caller
+  vocabulary.d.ts      the scopes `withScopes` takes: those of @zoobzio/patents
 .output/               the build (generated, not committed)
 tests/                 each part run over @bezoar/testing, and an app built on the preset
 ```
 
-The kit takes the endpoints, contracts, errors, services and types from the
+The kit takes the endpoints, contracts, exceptions, providers and types from the
 directories of that name, and the config names no file. The validators and the transforms are
 not here: they are `@zoobzio/schema` and `@zoobzio/utils`.
 

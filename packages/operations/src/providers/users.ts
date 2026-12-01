@@ -8,7 +8,7 @@ import type {
 } from "@zoobzio/schema/types";
 import type { Resolver } from "open-apiary";
 import type { Database } from "../types/database";
-import type { UsersService } from "../types/users";
+import type { UsersProvider } from "../types/users";
 
 import {
   toUserArguments,
@@ -17,17 +17,17 @@ import {
 } from "@zoobzio/utils/dao";
 import { toIdentity, toUser } from "@zoobzio/utils/dto";
 import { QueryError } from "bezoar";
-import { NotFoundError, Service } from "open-apiary";
+import { NotFoundException, Provider } from "open-apiary";
 
 import { DatabaseContract } from "../contracts/database";
 import { UsersContract } from "../contracts/users";
-import { RoleNotFound } from "../errors/roles";
-import { EmailTaken, UserNotFound } from "../errors/users";
+import { RoleNotFound } from "../exceptions/roles";
+import { EmailTaken, UserNotFound } from "../exceptions/users";
 
 /**
  * The users of a site, over the queries of its database. A singleton.
  */
-export default class DatabaseUsers extends Service implements UsersService {
+export default class DatabaseUsers extends Provider implements UsersProvider {
   static readonly contract = UsersContract;
 
   /** The database of the API: the class the app put under its contract. */
@@ -38,7 +38,7 @@ export default class DatabaseUsers extends Service implements UsersService {
     this.db = ctx.resolve(DatabaseContract);
   }
 
-  /** The user of a row, or the error of one that is not there. */
+  /** The user of a row, or the exception of one that is not there. */
   private found(id: string, row: UserRow | null): User {
     if (row === null) {
       throw new UserNotFound({ id }, `no user with id ${id}`);
@@ -125,7 +125,7 @@ export default class DatabaseUsers extends Service implements UsersService {
   async unlink(id: string, { issuer, subject }: IdentityKey) {
     this.log.debug("users.unlink", { id, issuer });
     if ((await this.db.identities.unlink({ id, issuer, subject })) === 0) {
-      throw new NotFoundError(
+      throw new NotFoundException(
         `the user ${id} has no identity ${subject} of ${issuer}`,
       );
     }
@@ -147,7 +147,9 @@ export default class DatabaseUsers extends Service implements UsersService {
   async unassign(id: string, role: string) {
     this.log.debug("users.unassign", { id, role });
     if ((await this.db.users.unassign({ id, role })) === 0) {
-      throw new NotFoundError(`the user ${id} does not hold the role ${role}`);
+      throw new NotFoundException(
+        `the user ${id} does not hold the role ${role}`,
+      );
     }
     this.log.info("users.unassigned", { id, role });
   }
@@ -163,7 +165,7 @@ export default class DatabaseUsers extends Service implements UsersService {
   async revoke(id: string, scope: string) {
     this.log.debug("users.revoke", { id, scope });
     if ((await this.db.users.revoke({ id, scope })) === 0) {
-      throw new NotFoundError(
+      throw new NotFoundException(
         `the user ${id} has no grant of ${scope} of their own`,
       );
     }

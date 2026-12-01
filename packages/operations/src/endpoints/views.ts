@@ -6,7 +6,7 @@ import {
   views,
   viewsPath,
 } from "@zoobzio/schema/wire";
-import { NotFoundError, apiary } from "open-apiary";
+import { NotFoundException, apiary } from "open-apiary";
 import { z } from "zod";
 
 import { ViewsContract } from "../contracts/views";
@@ -54,6 +54,6 @@ export const deleteViewsBySurfaceById = apiary
     return undefined;
   })
   .withStatus(204)
-  .withErrors(NotFoundError)
+  .withExceptions(NotFoundException)
   .withTags("views")
   .withSpec({ summary: "Delete a view of the caller's" });

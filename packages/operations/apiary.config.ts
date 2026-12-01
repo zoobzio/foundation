@@ -1,4 +1,5 @@
 import { defineConfig } from "@open-apiary/kit";
+import { scopes } from "@zoobzio/patents";
 
 /**
  * The preset: the endpoints over the users of a site, their identities,
@@ -9,10 +10,14 @@ import { defineConfig } from "@open-apiary/kit";
  * The scopes of its endpoints bind to the `bearer` scheme here, for the
  * document of the preset alone. An API that takes the preset derives its
  * own document, and binds them to the scheme of its own config.
+ *
+ * The scopes an endpoint may ask for are those of `@zoobzio/patents`: the
+ * build fails for one that asks for any other.
  */
 export default defineConfig({
   outDir: ".output",
   security: "bearer",
+  scopes,
   openapi: {
     info: {
       title: "Foundation",

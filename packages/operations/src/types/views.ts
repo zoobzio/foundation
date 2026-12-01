@@ -6,7 +6,7 @@ import type { View, ViewBody, ViewPath } from "@zoobzio/schema/types";
  * and a payload is stored as given: an API that holds either to more does
  * so in an endpoint of its own, before it saves.
  */
-export interface ViewsService {
+export interface ViewsProvider {
   /** The caller's views of one list, in the order they were saved. */
   list(surface: string): Promise<View[]>;
 
@@ -16,6 +16,6 @@ export interface ViewsService {
    */
   save(path: ViewPath, body: ViewBody): Promise<View>;
 
-  /** @throws NotFoundError when the caller has no such view. */
+  /** @throws NotFoundException when the caller has no such view. */
   remove(path: ViewPath): Promise<void>;
 }

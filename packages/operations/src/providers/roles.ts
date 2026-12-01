@@ -1,20 +1,20 @@
 import type { RoleBody } from "@zoobzio/schema/types";
 import type { Resolver } from "open-apiary";
 import type { Database } from "../types/database";
-import type { RolesService } from "../types/roles";
+import type { RolesProvider } from "../types/roles";
 
 import { toRoleArguments } from "@zoobzio/utils/dao";
 import { toRole } from "@zoobzio/utils/dto";
-import { NotFoundError, Service } from "open-apiary";
+import { NotFoundException, Provider } from "open-apiary";
 
 import { DatabaseContract } from "../contracts/database";
 import { RolesContract } from "../contracts/roles";
-import { RoleNotFound } from "../errors/roles";
+import { RoleNotFound } from "../exceptions/roles";
 
 /**
  * The roles of a site, over the queries of its database. A singleton.
  */
-export default class DatabaseRoles extends Service implements RolesService {
+export default class DatabaseRoles extends Provider implements RolesProvider {
   static readonly contract = RolesContract;
 
   /** The database of the API: the class the app put under its contract. */
@@ -59,7 +59,7 @@ export default class DatabaseRoles extends Service implements RolesService {
   async revoke(name: string, scope: string) {
     this.log.debug("roles.revoke", { name, scope });
     if ((await this.db.users.roles.revoke({ name, scope })) === 0) {
-      throw new NotFoundError(`the role ${name} does not grant ${scope}`);
+      throw new NotFoundException(`the role ${name} does not grant ${scope}`);
     }
     this.log.info("roles.revoked", { name, scope });
   }

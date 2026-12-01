@@ -19,7 +19,7 @@ catalog:
   "@internationalized/date": ^3.7.0
   "@letters-patent/kit": 0.0.5
   "@nuxt/kit": ^4.5.0
-  "@open-apiary/kit": 0.0.5
+  "@open-apiary/kit": 0.0.6
   "@prosary/kit": 0.0.11
   "@prosary/nuxt": 0.0.11
   "@prosary/vue": 0.0.11
@@ -50,7 +50,7 @@ catalog:
   nuxt: ^4.5.0
   objectively: ^0.3.0
   obuild: ^0.4.44
-  open-apiary: 0.0.5
+  open-apiary: 0.0.6
   oxfmt: ^0.71.0
   oxlint: ^1.86.0
   prosary: 0.0.11

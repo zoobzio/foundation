@@ -12,12 +12,12 @@ import {
   userScopePath,
   users,
 } from "@zoobzio/schema/wire";
-import { NotFoundError, apiary } from "open-apiary";
+import { NotFoundException, apiary } from "open-apiary";
 import { z } from "zod";
 
 import { UsersContract } from "../contracts/users";
-import { RoleNotFound } from "../errors/roles";
-import { EmailTaken, UserNotFound } from "../errors/users";
+import { RoleNotFound } from "../exceptions/roles";
+import { EmailTaken, UserNotFound } from "../exceptions/users";
 
 /** Lists every user, in the order they were made. */
 export const getUsers = apiary
@@ -35,7 +35,7 @@ export const getUsers = apiary
 export const postUsers = apiary
   .POST("/users", { body: userDraft }, user)
   .handle((ctx, input) => ctx.resolve(UsersContract).create(input.body))
-  .withErrors(EmailTaken)
+  .withExceptions(EmailTaken)
   .withScopes("users:write")
   .withTags("users")
   .withSpec({ summary: "Create a user" });
@@ -44,7 +44,7 @@ export const postUsers = apiary
 export const getUsersById = apiary
   .GET("/users/{id}", { path: userPath }, user)
   .handle((ctx, input) => ctx.resolve(UsersContract).fetch(input.path.id))
-  .withErrors(UserNotFound)
+  .withExceptions(UserNotFound)
   .withScopes("users:read")
   .withTags("users")
   .withSpec({ summary: "Get a user" });
@@ -58,7 +58,7 @@ export const putUsersById = apiary
   .handle((ctx, input) =>
     ctx.resolve(UsersContract).update(input.path.id, input.body),
   )
-  .withErrors(UserNotFound, EmailTaken)
+  .withExceptions(UserNotFound, EmailTaken)
   .withScopes("users:write")
   .withTags("users")
   .withSpec({ summary: "Update a user" });
@@ -75,7 +75,7 @@ export const deleteUsersById = apiary
     return undefined;
   })
   .withStatus(204)
-  .withErrors(UserNotFound)
+  .withExceptions(UserNotFound)
   .withScopes("users:write")
   .withTags("users")
   .withSpec({ summary: "Delete a user" });
@@ -90,7 +90,7 @@ export const putUsersByIdMeta = apiary
   .handle((ctx, input) =>
     ctx.resolve(UsersContract).meta(input.path.id, input.body),
   )
-  .withErrors(UserNotFound)
+  .withExceptions(UserNotFound)
   .withScopes("users:write")
   .withTags("users")
   .withSpec({ summary: "Replace the meta of a user" });
@@ -102,7 +102,7 @@ export const putUsersByIdMeta = apiary
 export const putUsersByIdDisabled = apiary
   .PUT("/users/{id}/disabled", { path: userPath }, user)
   .handle((ctx, input) => ctx.resolve(UsersContract).disable(input.path.id))
-  .withErrors(UserNotFound)
+  .withExceptions(UserNotFound)
   .withScopes("users:write")
   .withTags("users")
   .withSpec({ summary: "Disable a user" });
@@ -114,7 +114,7 @@ export const putUsersByIdDisabled = apiary
 export const deleteUsersByIdDisabled = apiary
   .DELETE("/users/{id}/disabled", { path: userPath }, user)
   .handle((ctx, input) => ctx.resolve(UsersContract).enable(input.path.id))
-  .withErrors(UserNotFound)
+  .withExceptions(UserNotFound)
   .withScopes("users:write")
   .withTags("users")
   .withSpec({ summary: "Enable a user" });
@@ -148,7 +148,7 @@ export const deleteUsersByIdIdentities = apiary
     return undefined;
   })
   .withStatus(204)
-  .withErrors(NotFoundError)
+  .withExceptions(NotFoundException)
   .withScopes("users:write")
   .withTags("users")
   .withSpec({ summary: "Unlink an identity of a user" });
@@ -168,7 +168,7 @@ export const putUsersByIdRolesByRole = apiary
     return undefined;
   })
   .withStatus(204)
-  .withErrors(UserNotFound, RoleNotFound)
+  .withExceptions(UserNotFound, RoleNotFound)
   .withScopes("roles:write")
   .withTags("users", "roles")
   .withSpec({ summary: "Assign a role to a user" });
@@ -184,7 +184,7 @@ export const deleteUsersByIdRolesByRole = apiary
     return undefined;
   })
   .withStatus(204)
-  .withErrors(NotFoundError)
+  .withExceptions(NotFoundException)
   .withScopes("roles:write")
   .withTags("users", "roles")
   .withSpec({ summary: "Take a role from a user" });
@@ -200,7 +200,7 @@ export const putUsersByIdScopesByScope = apiary
     return undefined;
   })
   .withStatus(204)
-  .withErrors(UserNotFound)
+  .withExceptions(UserNotFound)
   .withScopes("roles:write")
   .withTags("users", "roles")
   .withSpec({ summary: "Grant a scope to a user" });
@@ -217,7 +217,7 @@ export const deleteUsersByIdScopesByScope = apiary
     return undefined;
   })
   .withStatus(204)
-  .withErrors(NotFoundError)
+  .withExceptions(NotFoundException)
   .withScopes("roles:write")
   .withTags("users", "roles")
   .withSpec({ summary: "Revoke a scope of a user" });

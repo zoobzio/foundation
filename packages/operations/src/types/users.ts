@@ -10,10 +10,10 @@ import type {
 /**
  * The users of a site: who they are, how each signs in, and the roles and
  * scopes each holds. A user comes back as the API answers with them, and
- * what is not there is an error of the preset or of open-apiary, so an endpoint returns
+ * what is not there is an exception of the preset or of open-apiary, so an endpoint returns
  * what a method does and catches nothing.
  */
-export interface UsersService {
+export interface UsersProvider {
   /** Every user, in the order they were made. */
   list(): Promise<User[]>;
 
@@ -63,7 +63,7 @@ export interface UsersService {
   /** The ways a user signs in. Empty for an id no user has. */
   identities(id: string): Promise<Identity[]>;
 
-  /** @throws NotFoundError when the identity is not this user's. */
+  /** @throws NotFoundException when the identity is not this user's. */
   unlink(id: string, key: IdentityKey): Promise<void>;
 
   /**
@@ -74,7 +74,7 @@ export interface UsersService {
    */
   assign(id: string, role: string): Promise<void>;
 
-  /** @throws NotFoundError when the user does not hold the role. */
+  /** @throws NotFoundException when the user does not hold the role. */
   unassign(id: string, role: string): Promise<void>;
 
   /**
@@ -88,7 +88,7 @@ export interface UsersService {
   /**
    * Takes back a scope granted to a user alone.
    *
-   * @throws NotFoundError when the user has no grant of it of their own.
+   * @throws NotFoundException when the user has no grant of it of their own.
    */
   revoke(id: string, scope: string): Promise<void>;
 }

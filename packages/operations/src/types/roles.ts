@@ -2,10 +2,10 @@ import type { Role, RoleBody } from "@zoobzio/schema/types";
 
 /**
  * The roles of a site, each with the scopes it grants. A role comes back
- * as the API answers with it, and what is not there is an error of
+ * as the API answers with it, and what is not there is an exception of
  * open-apiary.
  */
-export interface RolesService {
+export interface RolesProvider {
   /** The roles of the site, by name. */
   list(): Promise<Role[]>;
 
@@ -22,6 +22,6 @@ export interface RolesService {
    */
   grant(name: string, scope: string): Promise<void>;
 
-  /** @throws NotFoundError when the role does not grant the scope. */
+  /** @throws NotFoundException when the role does not grant the scope. */
   revoke(name: string, scope: string): Promise<void>;
 }

@@ -7,7 +7,7 @@ import { apiary } from "open-apiary";
  * for it: an API that takes the preset fills it.
  *
  * ```ts
- * // src/services/database.ts of the API
+ * // src/providers/database.ts of the API
  * export default class AppDatabase implements Database {
  *   static readonly contract = DatabaseContract;
  *

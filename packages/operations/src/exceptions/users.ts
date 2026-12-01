@@ -6,7 +6,7 @@ import { z } from "zod";
  * a client tells it from a role that is not there, at an endpoint that
  * names both.
  */
-export class UserNotFound extends apiary.error("user_not_found", 404, {
+export class UserNotFound extends apiary.exception("user_not_found", 404, {
   extensions: z.object({ id: z.string() }),
 }) {}
 
@@ -15,4 +15,4 @@ export class UserNotFound extends apiary.error("user_not_found", 404, {
  * its email by the code. The problem does not carry the email: the request
  * has it.
  */
-export class EmailTaken extends apiary.error("email_taken", 409) {}
+export class EmailTaken extends apiary.exception("email_taken", 409) {}

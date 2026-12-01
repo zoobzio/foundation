@@ -45,7 +45,7 @@ describe("an app on the preset", () => {
     expect(ids).toEqual(
       [...preset.endpoints.map((entry) => entry.id), "getHealth"].sort(),
     );
-    expect(manifest.services).toEqual([
+    expect(manifest.providers).toEqual([
       "zoobzio.roles",
       "zoobzio.users",
       "zoobzio.views",
@@ -103,8 +103,8 @@ describe("an app on the preset", () => {
     const { default: bundle } = await import(`${root}.output/index.mjs`);
     const { DatabaseContract } = await import(`${root}.output/contracts.mjs`);
     const db = await makeTestBezoar(contract, { queries, migrations });
-    // The bundle is built here, so the service is called by id, untyped.
-    // An app fills the database with a class under its `services/`: the
+    // The bundle is built here, so the engine is called by id, untyped.
+    // An app fills the database with a class under its `providers/`: the
     // test registers one, since its database is made here.
     const api = makeApiary(bundle).register(
       DatabaseContract,

@@ -1,5 +1,5 @@
 import { DatabaseContract } from "@zoobzio/operations/contracts";
-import { apiary, NotFoundError } from "open-apiary";
+import { apiary, NotFoundException } from "open-apiary";
 import { z } from "zod";
 
 /** What this site keeps with a user. */
@@ -21,9 +21,9 @@ export default apiary
       .resolve(DatabaseContract)
       .users.meta.first({ id: input.path.id, meta: input.body });
     if (row === null) {
-      throw new NotFoundError("no such user");
+      throw new NotFoundException("no such user");
     }
     return input.body;
   })
-  .withErrors(NotFoundError)
+  .withExceptions(NotFoundException)
   .withScopes("users:write");
