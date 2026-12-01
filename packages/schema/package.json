@@ -1,6 +1,6 @@
 {
   "name": "@zoobzio/schema",
-  "version": "0.1.14",
+  "version": "0.1.15",
   "description": "The validators the foundation's apps share, as zod schemas: the wire shapes the API presets accept and produce, the rows and arguments of the database presets as their contracts say them, and what a form of each holds.",
   "license": "MIT",
   "author": {

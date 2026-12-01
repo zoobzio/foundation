@@ -1,5 +1,21 @@
 # @zoobzio/operations
 
+## 0.1.15
+
+### Patch Changes
+
+- [`e5a4067`](https://github.com/zoobzio/foundation/commit/e5a4067fb8a5455049c8fe4238e3022e032945e7) Thanks [@zoobzio](https://github.com/zoobzio)! - `@zoobzio/operations` is built by `@open-apiary/kit` 0.0.6, and takes its names. An app on the preset needs `open-apiary` 0.0.6 or later, and follows the same renames in its own source.
+
+  - **Breaking:** the exports `./services` and `./errors` are `./providers` and `./exceptions`, and the manifest lists `providers` and `exceptions`. A class that fills a contract of the preset goes under `src/providers/`.
+  - **Breaking:** the classes of open-apiary the preset throws are `NotFoundException` and `UnauthorizedException`, declared with `withExceptions`. `UserNotFound`, `RoleNotFound` and `EmailTaken` keep their names and their codes.
+  - **Breaking:** the interfaces of the contracts are `UsersProvider`, `RolesProvider` and `ViewsProvider`, where they were `UsersService`, `RolesService` and `ViewsService`.
+  - The scopes of the preset are checked against `@zoobzio/patents`: `withScopes` takes no other in the source, by the `Vocabulary` of open-apiary, and the build fails for an endpoint that asks for one the patents do not name.
+
+- Updated dependencies []:
+  - @zoobzio/database@0.1.15
+  - @zoobzio/schema@0.1.15
+  - @zoobzio/utils@0.1.15
+
 ## 0.1.14
 
 ### Patch Changes

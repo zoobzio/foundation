@@ -1,5 +1,28 @@
 # @zoobzio/nuxt
 
+## 0.1.15
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @zoobzio/kit@0.1.15
+  - @zoobzio/query@0.1.15
+  - @zoobzio/sync@0.1.15
+  - @zoobzio/browser@0.1.15
+  - @zoobzio/explorer@0.1.15
+  - @zoobzio/form@0.1.15
+  - @zoobzio/table@0.1.15
+  - @zoobzio/editor@0.1.15
+  - @zoobzio/code@0.1.15
+  - @zoobzio/calendar@0.1.15
+  - @zoobzio/timeline@0.1.15
+  - @zoobzio/views@0.1.15
+  - @zoobzio/blocks@0.1.15
+  - @zoobzio/prose@0.1.15
+  - @zoobzio/icons@0.1.15
+  - @zoobzio/theme@0.1.15
+  - @zoobzio/vue@0.1.15
+
 ## 0.1.14
 
 ### Patch Changes

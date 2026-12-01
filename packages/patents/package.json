@@ -1,6 +1,6 @@
 {
   "name": "@zoobzio/patents",
-  "version": "0.1.14",
+  "version": "0.1.15",
   "description": "The authorization preset the foundation's apps share: the scopes the endpoints of the API preset check, and the claims a user of the database preset is known by, built by @letters-patent/kit into a build an app's own contract extends.",
   "license": "MIT",
   "author": {

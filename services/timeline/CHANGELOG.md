@@ -1,5 +1,14 @@
 # @zoobzio/timeline
 
+## 0.1.15
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @zoobzio/kit@0.1.15
+  - @zoobzio/query@0.1.15
+  - @zoobzio/sync@0.1.15
+
 ## 0.1.14
 
 ### Patch Changes
