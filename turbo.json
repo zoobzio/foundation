@@ -26,7 +26,7 @@
       "dependsOn": ["^build"],
       "outputs": [".output/**"]
     },
-    "@zoobzio/api#build": {
+    "@zoobzio/operations#build": {
       "dependsOn": ["^build"],
       "outputs": [".output/**"]
     },
@@ -52,10 +52,10 @@
     "@zoobzio/database#test": {
       "dependsOn": ["build"]
     },
-    "@zoobzio/api#typecheck": {
+    "@zoobzio/operations#typecheck": {
       "dependsOn": ["build"]
     },
-    "@zoobzio/api#test": {
+    "@zoobzio/operations#test": {
       "dependsOn": ["build"]
     }
   }

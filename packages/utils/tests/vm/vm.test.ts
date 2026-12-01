@@ -41,7 +41,11 @@ describe("a form of a user", () => {
 
 describe("a form of a role", () => {
   it("holds the description as text, and writes none as null", () => {
-    const form = toRoleForm({ name: "editor", description: null });
+    const form = toRoleForm({
+      name: "editor",
+      description: null,
+      scopes: [],
+    });
     expect(form).toEqual({ description: "" });
     expect(roleForm.parse(form)).toEqual(form);
     expect(toRoleBody(form)).toEqual({ description: null });

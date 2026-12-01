@@ -6,11 +6,11 @@ package holds each apart from the other:
 
 - **The wire** is what the API accepts and produces: the bodies, paths and
   queries of a request, and the models of a response. These are written
-  here, by hand, and the presets of [`@zoobzio/api`](../api/) are built on
+  here, by hand, and the preset of [`@zoobzio/operations`](../operations/) is built on
   them.
 - **The data** is what is stored: the rows the database returns and the
   arguments its queries take. These are not written here. bezoar builds
-  them from the contracts of [`@zoobzio/database`](../database/), and the
+  them from the contract of [`@zoobzio/database`](../database/), and the
   package gives the common ones a name.
 
 The two are not the same. A row is named by its columns and holds a `Date`:
@@ -29,9 +29,8 @@ src/wire/        what the API accepts and produces, one file per kind
   identity.ts    a way a user signs in, and the key of one
   role.ts        a role, the body of a write, and the paths of roles and scopes
   view.ts        a saved view, the path of one, and the body of a save
-  problem.ts     the body of an error
-src/data/        what is stored, by the contracts of @zoobzio/database
-  schema.ts      the schema of each preset: every validator bezoar builds
+src/data/        what is stored, by the contract of @zoobzio/database
+  schema.ts      the schema of the preset: every validator bezoar builds
   user.ts        the rows of a user, and what its writes take
   identity.ts    the row of an identity, and the key of one
   role.ts        the rows of a role, and what a save takes
@@ -45,11 +44,11 @@ A kind of thing has a file of its name in each section. A schema is a
 `camelCase` value, and `types.ts` infers its type under its `PascalCase`
 name. The name says which shape it is:
 
-| Section | A schema is named                                   | As                                        |
-| ------- | --------------------------------------------------- | ----------------------------------------- |
-| wire    | for the thing, or the part of a request it is       | `user`, `users`, `userPath`, `userBody`   |
-| data    | with `Row` for a row, `Arguments` for what is taken | `userRow`, `userBareRow`, `userArguments` |
-| form    | with `Form`                                         | `userForm`                                |
+| Section | A schema is named                                   | As                                      |
+| ------- | --------------------------------------------------- | --------------------------------------- |
+| wire    | for the thing, or the part of a request it is       | `user`, `users`, `userPath`, `userBody` |
+| data    | with `Row` for a row, `Arguments` for what is taken | `userRow`, `userArguments`              |
+| form    | with `Form`                                         | `userForm`                              |
 
 ## The wire
 
@@ -62,11 +61,12 @@ A model is what a response carries: `user`, `identity`, `role`, `view`,
 with `users`, `identities`, `roles` and `views`, the lists. An input is one
 part of a request, named for the thing and the part: `userPath` is the path
 of one user, `userBody` what a write of one carries, `userDraft` a new one,
-`userMeta` what the site keeps with them. `roleRecord` is a role as it is
-written, with no scopes, and `roleBody` what a write of one carries.
+`userMeta` what the site keeps with them. `roleBody` is what a write of a
+role carries.
 `rolePath`, `roleScopePath`, `userRolePath` and `userScopePath` are the
 paths of the roles and the scopes. `viewPath` names one view and
-`viewsPath` the views of a list. `problem` is the body of every error.
+`viewsPath` the views of a list. The body of an error is not here: it is
+the problem details object of open-apiary.
 
 Each schema says what it is through zod's `.meta()`: a `description` and
 `examples`, which reach the OpenAPI document of an API built on it.
@@ -77,30 +77,28 @@ answered carries no contract of the database.
 ## The data
 
 ```ts
-import { userRow, userArguments, usersSchema } from "@zoobzio/schema/data";
+import { userRow, userArguments, databaseSchema } from "@zoobzio/schema/data";
 import type { UserRow, UserArguments } from "@zoobzio/schema/types";
 ```
 
 A row belongs to a query, not to a table, so a name here is one query's:
 
-| Schema                 | Is                                                           |
-| ---------------------- | ------------------------------------------------------------ |
-| `userRow`              | the row of `users.fetch` and of `users.list`: with roles     |
-| `userBareRow`          | the row of `users.create` and `users.update`: the table only |
-| `userDraftArguments`   | what `users.create` takes                                    |
-| `userArguments`        | what `users.update` takes                                    |
-| `userMetaArguments`    | what `users.meta` takes                                      |
-| `identityRow`          | the row of `identities.list`                                 |
-| `identityKeyArguments` | what `identities.unlink` takes                               |
-| `roleRow`              | the row of `users.roles.list`: with scopes                   |
-| `roleBareRow`          | the row of `users.roles.save`                                |
-| `roleArguments`        | what `users.roles.save` takes                                |
-| `viewRow`              | the row of `views.list` and of `views.save`                  |
-| `viewArguments`        | what `views.save` takes                                      |
+| Schema                 | Is                                                      |
+| ---------------------- | ------------------------------------------------------- |
+| `userRow`              | the row of every query of the users, a read or a write  |
+| `userDraftArguments`   | what `users.create` takes                               |
+| `userArguments`        | what `users.update` takes                               |
+| `userMetaArguments`    | what `users.meta` takes                                 |
+| `identityRow`          | the row of `identities.list`                            |
+| `identityKeyArguments` | what `identities.unlink` takes                          |
+| `roleRow`              | the row of `users.roles.list` and of `users.roles.save` |
+| `roleArguments`        | what `users.roles.save` takes                           |
+| `viewRow`              | the row of `views.list` and of `views.save`             |
+| `viewArguments`        | what `views.save` takes                                 |
 
-`usersSchema` and `viewsSchema` are the whole of each preset, as
-`defineSchema` of bezoar returns it. A query with no name above is reached
-through them: `usersSchema.validators.queries["identities.claim"].arguments`.
+`databaseSchema` is the whole of the preset, as `defineSchema` of bezoar
+returns it. A query with no name above is reached through it:
+`databaseSchema.validators.queries["identities.claim"].arguments`.
 
 Nothing here can drift from the database: a change of a query changes its
 validator. A bezoar service already holds each call to these, so a handler
@@ -135,6 +133,6 @@ database's contract to every reader of the wire.
 ## Scripts
 
 - `pnpm build`: writes `.dist`. It also runs on install via `prepare`,
-  since the build of `@zoobzio/api` reads it.
+  since the build of `@zoobzio/operations` reads it.
 - `pnpm test`: checks what each schema accepts and rejects, and holds the
   types of the data to those of the contracts.

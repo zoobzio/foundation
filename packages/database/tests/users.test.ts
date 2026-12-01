@@ -1,12 +1,12 @@
-// The users preset on its own, run through @bezoar/testing: a user is
+// The users of the preset, run through @bezoar/testing: a user is
 // invited and claimed at their first sign-in, or made at it; they hold
 // roles and grants, and an identity resolves to all of it.
 import { makeTestBezoar } from "@bezoar/testing";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { contract } from "../.output/users/index.mjs";
-import { migrations } from "../.output/users/migrations.mjs";
-import { queries } from "../.output/users/queries.mjs";
+import { contract } from "../.output/index.mjs";
+import { migrations } from "../.output/migrations.mjs";
+import { queries } from "../.output/queries.mjs";
 
 const ISSUER = "https://accounts.example.com";
 
@@ -25,14 +25,16 @@ const invite = async (email: string | null = "Ada@Example.com") => {
 };
 
 describe("the build", () => {
-  it("has the six tables and no role of its own", () => {
+  it("has the seven tables, the view of access, and no role of its own", () => {
     expect(Object.keys(contract.tables).sort()).toEqual([
       "identities",
       "role_scopes",
       "roles",
+      "user_access",
       "user_roles",
       "user_scopes",
       "users",
+      "views",
     ]);
     expect(contract.roles).toEqual({});
   });
@@ -52,10 +54,11 @@ describe("a user", () => {
   });
 
   it("has an email no one else has, whatever its case", async () => {
-    await invite("ada@example.com");
-    await expect(invite("ADA@example.com")).rejects.toThrow(
-      /"users.create" failed/,
-    );
+    await db.users.create.first({ email: "ada@example.com" });
+    expect(
+      await db.users.create.first({ email: "ADA@example.com" }),
+    ).toBeNull();
+    expect(await db.users.list()).toHaveLength(1);
   });
 
   it("may have no email, as may another", async () => {
@@ -67,10 +70,9 @@ describe("a user", () => {
   it("keeps the meta it is given, whole, and only an object", async () => {
     const { id } = await invite();
     await db.users.meta({ id, meta: { theme: "dark", density: 2 } });
-    await db.users.meta({ id, meta: { theme: "light" } });
-    expect((await db.users.fetch.first({ id }))?.meta).toEqual({
-      theme: "light",
-    });
+    const kept = await db.users.meta.first({ id, meta: { theme: "light" } });
+    expect(kept).toMatchObject({ id, meta: { theme: "light" }, roles: [] });
+    expect(await db.users.fetch.first({ id })).toEqual(kept);
     await expect(db.users.meta({ id, meta: "dark" })).rejects.toThrow(
       /"users.meta" failed/,
     );
@@ -84,14 +86,39 @@ describe("a user", () => {
       name: "Ada Lovelace",
     });
     expect(updated).toMatchObject({ name: "Ada Lovelace", picture: null });
+    expect(await db.users.fetch.first({ id })).toEqual(updated);
 
-    expect(await db.users.disable({ id })).toBe(1);
-    expect(await db.users.disable({ id })).toBe(0);
-    expect((await db.users.fetch.first({ id }))?.disabled_at).toBeInstanceOf(
-      Date,
+    const disabled = await db.users.disable.first({ id });
+    expect(disabled?.disabled_at).toBeInstanceOf(Date);
+    // One shut out already is left as they were, and comes back.
+    expect(await db.users.disable.first({ id })).toEqual(disabled);
+    const enabled = await db.users.enable.first({ id });
+    expect(enabled?.disabled_at).toBeNull();
+    expect(await db.users.enable.first({ id })).toEqual(enabled);
+    expect(await db.users.fetch.first({ id })).toEqual(enabled);
+  });
+
+  it("returns a write with the roles and the scopes there are", async () => {
+    const { id } = await invite();
+    await db.users.roles.save({ name: "editor" });
+    await db.users.roles.grant({ name: "editor", scope: "content:write" });
+    await db.users.assign({ id, role: "editor" });
+    const access = { roles: ["editor"], scopes: ["content:write"] };
+    expect(await db.users.update.first({ id, name: "Ada" })).toMatchObject(
+      access,
     );
-    expect(await db.users.enable({ id })).toBe(1);
-    expect((await db.users.fetch.first({ id }))?.disabled_at).toBeNull();
+    expect(await db.users.meta.first({ id, meta: {} })).toMatchObject(access);
+    expect(await db.users.disable.first({ id })).toMatchObject(access);
+    expect(await db.users.enable.first({ id })).toMatchObject(access);
+  });
+
+  it("returns no row from a write of a user there is not", async () => {
+    const id = "00000000-0000-4000-8000-000000000000";
+    expect(await db.users.update.first({ id, name: "Ada" })).toBeNull();
+    expect(await db.users.meta.first({ id, meta: {} })).toBeNull();
+    expect(await db.users.disable.first({ id })).toBeNull();
+    expect(await db.users.enable.first({ id })).toBeNull();
+    expect(await db.users.grant.first({ id, scope: "a" })).toBeNull();
   });
 });
 
@@ -175,7 +202,10 @@ describe("an identity", () => {
       hd: "example.com",
     });
 
-    expect(await db.identities.unlink(identity)).toBe(1);
+    // An identity is unlinked by its user, and by no other.
+    const other = await invite("grace@example.com");
+    expect(await db.identities.unlink({ ...identity, id: other.id })).toBe(0);
+    expect(await db.identities.unlink({ ...identity, id })).toBe(1);
     expect(await db.identities.user.first(identity)).toBeNull();
 
     await db.identities.link.first({ ...identity, id, meta: {} });
@@ -234,11 +264,31 @@ describe("access", () => {
     });
   });
 
-  it("refuses a role the site does not have", async () => {
+  it("gives no role the site does not have, and says which is missing", async () => {
     const id = await setup();
-    await expect(db.users.assign({ id, role: "edtior" })).rejects.toThrow(
-      /"users.assign" failed/,
+    const nobody = "00000000-0000-4000-8000-000000000000";
+    expect(await db.users.assign.first({ id, role: "edtior" })).toEqual({
+      user_found: true,
+      role_found: false,
+    });
+    expect(await db.users.assign.first({ id: nobody, role: "editor" })).toEqual(
+      { user_found: false, role_found: true },
     );
+    expect(await db.users.assign.first({ id, role: "editor" })).toEqual({
+      user_found: true,
+      role_found: true,
+    });
+    expect((await db.users.fetch.first({ id }))?.roles).toEqual(["editor"]);
+    expect(
+      await db.users.roles.grant.first({ name: "edtior", scope: "a" }),
+    ).toBeNull();
+    expect(
+      await db.users.roles.save.first({ name: "editor", description: null }),
+    ).toEqual({
+      name: "editor",
+      description: null,
+      scopes: ["content:read", "content:write"],
+    });
   });
 
   it("takes back a role, a grant, and a scope of a role", async () => {

@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import {
   role,
   roleBody,
-  roleRecord,
   roleScopePath,
   userRolePath,
   userScopePath,
@@ -18,14 +17,6 @@ describe("role", () => {
     expect(role.safeParse({ name: "editor", description: null }).success).toBe(
       false,
     );
-  });
-});
-
-describe("roleRecord", () => {
-  it("is a role as it is written, with no scopes", () => {
-    expect(
-      roleRecord.parse({ name: "editor", description: "Writes.", scopes: [] }),
-    ).toEqual({ name: "editor", description: "Writes." });
   });
 });
 

@@ -1,11 +1,11 @@
-// The views preset, run through @bezoar/testing: the build carries the
-// users it extends, and a view is one user's, of one list.
+// The views of the preset, run through @bezoar/testing: a view is one
+// user's, of one list.
 import { makeTestBezoar } from "@bezoar/testing";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { contract } from "../.output/views/index.mjs";
-import { migrations } from "../.output/views/migrations.mjs";
-import { queries } from "../.output/views/queries.mjs";
+import { contract } from "../.output/index.mjs";
+import { migrations } from "../.output/migrations.mjs";
+import { queries } from "../.output/queries.mjs";
 
 let db: Awaited<ReturnType<typeof makeTestBezoar<typeof contract>>>;
 let ada: string;
@@ -20,10 +20,10 @@ beforeEach(async () => {
 afterEach(() => db.close());
 
 describe("the build", () => {
-  it("applies the users under the name they are exported by, then its own", () => {
+  it("makes the users, then the views that refer to them", () => {
     expect(migrations.map((migration) => migration.version)).toEqual([
-      "@zoobzio/database/users/0001",
       "0001",
+      "0002",
     ]);
     expect(Object.keys(contract.tables)).toContain("views");
     expect(Object.keys(contract.queries)).toContain("identities.user");

@@ -74,9 +74,4 @@ describe("toViewArguments", () => {
     });
     expect(viewArguments.safeParse(made).success).toBe(true);
   });
-
-  it("stores the payload the schema of the list made, when given one", () => {
-    const made = toViewArguments(ID, path, body, { sort: "total", size: 10 });
-    expect(made.payload).toEqual({ sort: "total", size: 10 });
-  });
 });

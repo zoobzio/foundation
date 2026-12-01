@@ -7,11 +7,11 @@ settings:
 catalogs:
   default:
     '@bezoar/kit':
-      specifier: 0.0.7
-      version: 0.0.7
+      specifier: 0.0.8
+      version: 0.0.8
     '@bezoar/testing':
-      specifier: 0.0.7
-      version: 0.0.7
+      specifier: 0.0.8
+      version: 0.0.8
     '@changesets/changelog-github':
       specifier: ^0.7.0
       version: 0.7.0
@@ -43,8 +43,8 @@ catalogs:
       specifier: ^4.5.0
       version: 4.6.2
     '@open-apiary/kit':
-      specifier: 0.0.3
-      version: 0.0.3
+      specifier: 0.0.5
+      version: 0.0.5
     '@prosary/kit':
       specifier: 0.0.11
       version: 0.0.11
@@ -103,8 +103,8 @@ catalogs:
       specifier: ^14.3.0
       version: 14.3.0
     bezoar:
-      specifier: 0.0.7
-      version: 0.0.7
+      specifier: 0.0.8
+      version: 0.0.8
     defu:
       specifier: ^6.1.7
       version: 6.1.7
@@ -133,8 +133,8 @@ catalogs:
       specifier: ^0.4.44
       version: 0.4.45
     open-apiary:
-      specifier: 0.0.3
-      version: 0.0.3
+      specifier: 0.0.5
+      version: 0.0.5
     oxfmt:
       specifier: ^0.71.0
       version: 0.71.0
@@ -450,48 +450,14 @@ importers:
         specifier: 'catalog:'
         version: 2.2.12(typescript@5.9.3)
 
-  packages/api:
-    dependencies:
-      '@zoobzio/database':
-        specifier: workspace:*
-        version: link:../database
-      '@zoobzio/schema':
-        specifier: workspace:*
-        version: link:../schema
-      '@zoobzio/utils':
-        specifier: workspace:*
-        version: link:../utils
-    devDependencies:
-      '@bezoar/testing':
-        specifier: 'catalog:'
-        version: 0.0.7
-      '@open-apiary/kit':
-        specifier: 'catalog:'
-        version: 0.0.3(@volar/typescript@2.4.15)(dotenv@17.4.2)(giget@3.3.0)(magicast@0.5.5)(typescript@5.9.3)(zod@4.6.7)
-      '@types/node':
-        specifier: 'catalog:'
-        version: 26.6.6
-      bezoar:
-        specifier: 'catalog:'
-        version: 0.0.7
-      open-apiary:
-        specifier: 'catalog:'
-        version: 0.0.3(zod@4.6.7)
-      vitest:
-        specifier: 'catalog:'
-        version: 5.0.3(@types/node@26.6.6)(@vitest/coverage-v8@5.0.3)(happy-dom@20.10.6)(vite@8.3.5(@types/node@26.6.6)(esbuild@0.28.1)(jiti@2.7.0)(terser@5.49.0)(yaml@2.9.1))
-      zod:
-        specifier: 'catalog:'
-        version: 4.6.7
-
   packages/database:
     devDependencies:
       '@bezoar/kit':
         specifier: 'catalog:'
-        version: 0.0.7(@electric-sql/pglite-age@0.0.18(@electric-sql/pglite@0.5.17))(@electric-sql/pglite-pg_hashids@0.0.18(@electric-sql/pglite@0.5.17))(@electric-sql/pglite-pg_ivm@0.0.18(@electric-sql/pglite@0.5.17))(@electric-sql/pglite-pg_textsearch@0.0.19(@electric-sql/pglite@0.5.17))(@electric-sql/pglite-pg_uuidv7@0.0.18(@electric-sql/pglite@0.5.17))(@electric-sql/pglite-pgtap@0.0.18(@electric-sql/pglite@0.5.17))(@electric-sql/pglite-pgvector@0.0.18(@electric-sql/pglite@0.5.17))
+        version: 0.0.8(@electric-sql/pglite-age@0.0.18(@electric-sql/pglite@0.5.17))(@electric-sql/pglite-pg_hashids@0.0.18(@electric-sql/pglite@0.5.17))(@electric-sql/pglite-pg_ivm@0.0.18(@electric-sql/pglite@0.5.17))(@electric-sql/pglite-pg_textsearch@0.0.19(@electric-sql/pglite@0.5.17))(@electric-sql/pglite-pg_uuidv7@0.0.18(@electric-sql/pglite@0.5.17))(@electric-sql/pglite-pgtap@0.0.18(@electric-sql/pglite@0.5.17))(@electric-sql/pglite-pgvector@0.0.18(@electric-sql/pglite@0.5.17))
       '@bezoar/testing':
         specifier: 'catalog:'
-        version: 0.0.7
+        version: 0.0.8
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.6
@@ -524,6 +490,40 @@ importers:
         specifier: 'catalog:'
         version: 0.3.0
 
+  packages/operations:
+    dependencies:
+      '@zoobzio/database':
+        specifier: workspace:*
+        version: link:../database
+      '@zoobzio/schema':
+        specifier: workspace:*
+        version: link:../schema
+      '@zoobzio/utils':
+        specifier: workspace:*
+        version: link:../utils
+    devDependencies:
+      '@bezoar/testing':
+        specifier: 'catalog:'
+        version: 0.0.8
+      '@open-apiary/kit':
+        specifier: 'catalog:'
+        version: 0.0.5(@volar/typescript@2.4.15)(dotenv@17.4.2)(giget@3.3.0)(magicast@0.5.5)(typescript@5.9.3)(zod@4.6.7)
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.6
+      bezoar:
+        specifier: 'catalog:'
+        version: 0.0.8
+      open-apiary:
+        specifier: 'catalog:'
+        version: 0.0.5(zod@4.6.7)
+      vitest:
+        specifier: 'catalog:'
+        version: 5.0.3(@types/node@26.6.6)(@vitest/coverage-v8@5.0.3)(happy-dom@20.10.6)(vite@8.3.5(@types/node@26.6.6)(esbuild@0.28.1)(jiti@2.7.0)(terser@5.49.0)(yaml@2.9.1))
+      zod:
+        specifier: 'catalog:'
+        version: 4.6.7
+
   packages/prose:
     devDependencies:
       '@prosary/kit':
@@ -547,7 +547,7 @@ importers:
     devDependencies:
       bezoar:
         specifier: 'catalog:'
-        version: 0.0.7
+        version: 0.0.8
       zod:
         specifier: 'catalog:'
         version: 4.6.7
@@ -591,7 +591,7 @@ importers:
     devDependencies:
       bezoar:
         specifier: 'catalog:'
-        version: 0.0.7
+        version: 0.0.8
       zod:
         specifier: 'catalog:'
         version: 4.6.7
@@ -911,21 +911,21 @@ packages:
     resolution: {integrity: sha512-6zABk/ECA/QYSCQ1NGiVwwbQerUCZ+TQbp64Q3AgmfNvurHH0j8TtXa1qbShXA6qqkpAj4V5W8pP6mLe1mcMqA==}
     engines: {node: '>=18'}
 
-  '@bezoar/core@0.0.7':
-    resolution: {integrity: sha512-D7zPXOogRTR4rzooJVheeBwTQtfs60E3c9u/VYeegaswv4tsGTUke1SuT8qM9kOMLv6tq3PdsPSxvi1qhgIgHA==}
+  '@bezoar/core@0.0.8':
+    resolution: {integrity: sha512-nrPanODxlhOkf9F//raCprrNB49rlXTlM6DUaveQArb2toHCJDyMU++P+24sB3EykSPWhY8lKgZsWzKYSgogfA==}
 
-  '@bezoar/kit@0.0.7':
-    resolution: {integrity: sha512-YEPpasApfdyKouk/x1uzVLZ4zThfQ9qjcKMJmvfOvNelEkLmpXtBgdJDbBDpIawp4XdPcNor+57AaJfSMLKuLA==}
+  '@bezoar/kit@0.0.8':
+    resolution: {integrity: sha512-4Vbx/V8+XcDsn+lm93oxDU7fK17YtkqgWFwA/eYte6xXJocf0UGfKXnwEXSFkMmDajGW8cEVRvT1/OMDdu1RhA==}
     hasBin: true
 
-  '@bezoar/pglite@0.0.7':
-    resolution: {integrity: sha512-r+7b29+hm4wkU8U2LKnPCvmYjbQCdoHrgnH1NpsJ1i4wsnlqbmwToXl41fPS+5eFN0LmDQwT63U0Bz1P5/T4OQ==}
+  '@bezoar/pglite@0.0.8':
+    resolution: {integrity: sha512-zXz923sqj/o6ChNAz9XZENoFnDajiTJVXBj2qgFjEbi47YN5M4lxMsayHePgVEhr3rICuKDlCxlK4MIL2USX9g==}
 
-  '@bezoar/schema@0.0.7':
-    resolution: {integrity: sha512-+p7YjPc+Q1lrA3HRv4KxRQuhKZywDR1X39zoYHFlS8R5NJ7Cvv8dpxqIAi+SabgWGKvO/FeDET9mvRC5kMs6ag==}
+  '@bezoar/schema@0.0.8':
+    resolution: {integrity: sha512-xvXpP7JzrADg3mNHLRlUaq0z6BiN1yy2rnnGRPyqFAzoFV7A0n2fPTFi1rEQhdBjj0g3ffyfu3ALL/m/pMH7Ig==}
 
-  '@bezoar/testing@0.0.7':
-    resolution: {integrity: sha512-sTZNggx6HuGhSinJTbygca41Eb5LrcXMv/u1GQA642MjpqkDXoJN4cUl1Vks3gFq+9f0H+bRNkGXV23rGI2HWg==}
+  '@bezoar/testing@0.0.8':
+    resolution: {integrity: sha512-pmvfGPKmENyBwVVl+VGWswOSXHladV6sMMcpnQMnd+GnF5EE2w6mE9edX9baR88TFeSd3d8WcTzsPpU+nOzbGw==}
 
   '@changesets/apply-release-plan@7.1.1':
     resolution: {integrity: sha512-9qPCm/rLx/xoOFXIHGB229+4GOL76S4MC+7tyOuTsR6+1jYlfFDQORdvwR5hDA6y4FL2BPt3qpbcQIS+dW85LA==}
@@ -1560,22 +1560,22 @@ packages:
   '@one-ini/wasm@0.1.1':
     resolution: {integrity: sha512-XuySG1E38YScSJoMlqovLru4KTUNSjgVTIjyh7qMX6aNN5HY5Ct5LhRJdxO79JtTzKfzV/bnWpz+zquYrISsvw==}
 
-  '@open-apiary/container@0.0.3':
-    resolution: {integrity: sha512-T35gCTpuWW1+BgHDneXxEYVNNxX+7/QRQD4aKNWPgNfmCxStLJSMU/rLyilbATkCfvzki0SoTxRkzLnXZqmdJQ==}
+  '@open-apiary/container@0.0.5':
+    resolution: {integrity: sha512-yWjdJtxLgX+aQ2rVx9fzC7Kf/zHkZqEMNrUoFAXlI0I/H27QHfP3FqReAxO30hN447rTMgTQtSnrF1s7S/lAbw==}
 
-  '@open-apiary/core@0.0.3':
-    resolution: {integrity: sha512-ePjt0Muan5j/NJ8zsvZK8QaKzJ3IHD3F4xB0eXSwR4aLnuPUJHooah3O5AHk2bcEvPh1+lA9ynKCvHlBLajOTw==}
+  '@open-apiary/core@0.0.5':
+    resolution: {integrity: sha512-FR8VaAC79wc+0ZG3ZKwbuTbk9/PDXhg8FPScmsZ3jhBWkZqkpdckIS8zY9rKbs3gKsfGIamUPwgTqZYwwHgMug==}
     peerDependencies:
       zod: ^4.0.0
 
-  '@open-apiary/kit@0.0.3':
-    resolution: {integrity: sha512-tyQ4iDONKl/kCtlewr8Tv7xFn5OdW4+qK+486vtoZJQ+qq8mgfoJmWHDs5Go5sDMI7oqNrdpbSMhdsw+15rSOw==}
+  '@open-apiary/kit@0.0.5':
+    resolution: {integrity: sha512-25mIlJBb63n8GlifWYDRyzAneTn/0E/hZdMjU+93rrfx/d/68H8rL8kPde8MDHW23s2iJiRc4qs7Uf47BaO0Hg==}
     hasBin: true
     peerDependencies:
       zod: ^4.0.0
 
-  '@open-apiary/schema@0.0.3':
-    resolution: {integrity: sha512-RQW3dBrn9ukoGHReNB5OeKAoqClKrcu5xbKZRVcrDfW5rp2qdM4OIjRiTZZxLWtcBfqGXS/03XYk32ZQSkRlmQ==}
+  '@open-apiary/schema@0.0.5':
+    resolution: {integrity: sha512-MU6FdaU+7PbH0YlBHKAKdVAzyB82vYAXcTvzgYjgU9TZBWsRUF2ra6c+NiBG91z/aFpbXbL+4kho0Xj579XE6w==}
     peerDependencies:
       zod: ^4.0.0
 
@@ -3005,8 +3005,8 @@ packages:
     resolution: {integrity: sha512-pbnl5XzGBdrFU/wT4jqmJVPn2B6UHPBOhzMQkY/SPUPB6QtUXtmBHBIwCbXJol93mOpGMnQyP/+BB19q04xj7g==}
     engines: {node: '>=4'}
 
-  bezoar@0.0.7:
-    resolution: {integrity: sha512-79euMiJ3+gDAz1lLMOZONvsIHd1DwWMb+wZ4Oxv2hkQyJtr2rW7IvHx+PKV78OQepovSllFwnZDNELURTbTyuA==}
+  bezoar@0.0.8:
+    resolution: {integrity: sha512-8YBUlgKTrFyuOxVewoeHb/MB5oyBXk2oGVc1dndRi3rqqoSbi6qT0UpvQgxkhL0ND2RFViiuR7wfJL7M6MQiVA==}
 
   bindings@1.5.0:
     resolution: {integrity: sha512-p2q/t/mhvuOj/UeLlV6566GD/guowlr0hHxClI0W9m7MWYkL1F0hLo+0Aexs9HSPCtR1SXQ0TD3MMKrXZajbiQ==}
@@ -4532,8 +4532,8 @@ packages:
     resolution: {integrity: sha512-1FlR+gjXK7X+AsAHso35MnyN5KqGwJRi/31ft6x0M194ht7S+rWAvd7PHss9xSKMzE0asv1pyIHaJYq+BbacAQ==}
     engines: {node: '>=12'}
 
-  open-apiary@0.0.3:
-    resolution: {integrity: sha512-D8FZ4vfUczvjq5Ds6OCw+NP3lzFB7BeWUsrbHYFsxvIu7BKHipR5oWVJXdZFwpZmUrxrMST7mO54QsYMONjP0g==}
+  open-apiary@0.0.5:
+    resolution: {integrity: sha512-ovcfjb3P287RVkXnxWcCFUAUjuBrRr4fTBw5zMTZYnBQ34rKbdrDYijW2n78dMOal48csWGWkspLcT1LF6zztw==}
     peerDependencies:
       zod: ^4.0.0
 
@@ -6046,17 +6046,17 @@ snapshots:
 
   '@bcoe/v8-coverage@1.0.2': {}
 
-  '@bezoar/core@0.0.7':
+  '@bezoar/core@0.0.8':
     dependencies:
-      '@bezoar/schema': 0.0.7
+      '@bezoar/schema': 0.0.8
       kysely: 0.29.9
       objectively: 0.3.0
 
-  '@bezoar/kit@0.0.7(@electric-sql/pglite-age@0.0.18(@electric-sql/pglite@0.5.17))(@electric-sql/pglite-pg_hashids@0.0.18(@electric-sql/pglite@0.5.17))(@electric-sql/pglite-pg_ivm@0.0.18(@electric-sql/pglite@0.5.17))(@electric-sql/pglite-pg_textsearch@0.0.19(@electric-sql/pglite@0.5.17))(@electric-sql/pglite-pg_uuidv7@0.0.18(@electric-sql/pglite@0.5.17))(@electric-sql/pglite-pgtap@0.0.18(@electric-sql/pglite@0.5.17))(@electric-sql/pglite-pgvector@0.0.18(@electric-sql/pglite@0.5.17))':
+  '@bezoar/kit@0.0.8(@electric-sql/pglite-age@0.0.18(@electric-sql/pglite@0.5.17))(@electric-sql/pglite-pg_hashids@0.0.18(@electric-sql/pglite@0.5.17))(@electric-sql/pglite-pg_ivm@0.0.18(@electric-sql/pglite@0.5.17))(@electric-sql/pglite-pg_textsearch@0.0.19(@electric-sql/pglite@0.5.17))(@electric-sql/pglite-pg_uuidv7@0.0.18(@electric-sql/pglite@0.5.17))(@electric-sql/pglite-pgtap@0.0.18(@electric-sql/pglite@0.5.17))(@electric-sql/pglite-pgvector@0.0.18(@electric-sql/pglite@0.5.17))':
     dependencies:
-      '@bezoar/core': 0.0.7
-      '@bezoar/pglite': 0.0.7
-      '@bezoar/schema': 0.0.7
+      '@bezoar/core': 0.0.8
+      '@bezoar/pglite': 0.0.8
+      '@bezoar/schema': 0.0.8
       '@electric-sql/pglite': 0.5.17
       '@electric-sql/pglite-socket': 0.2.20(@electric-sql/pglite-age@0.0.18(@electric-sql/pglite@0.5.17))(@electric-sql/pglite-pg_hashids@0.0.18(@electric-sql/pglite@0.5.17))(@electric-sql/pglite-pg_ivm@0.0.18(@electric-sql/pglite@0.5.17))(@electric-sql/pglite-pg_textsearch@0.0.19(@electric-sql/pglite@0.5.17))(@electric-sql/pglite-pg_uuidv7@0.0.18(@electric-sql/pglite@0.5.17))(@electric-sql/pglite-pgtap@0.0.18(@electric-sql/pglite@0.5.17))(@electric-sql/pglite-pgvector@0.0.18(@electric-sql/pglite@0.5.17))(@electric-sql/pglite@0.5.17)
       '@ts-safeql/generate': 5.4.1(libpg-query@18.1.5)
@@ -6073,23 +6073,23 @@ snapshots:
       - '@electric-sql/pglite-pgtap'
       - '@electric-sql/pglite-pgvector'
 
-  '@bezoar/pglite@0.0.7':
+  '@bezoar/pglite@0.0.8':
     dependencies:
-      '@bezoar/core': 0.0.7
-      '@bezoar/schema': 0.0.7
+      '@bezoar/core': 0.0.8
+      '@bezoar/schema': 0.0.8
       '@electric-sql/pglite': 0.5.17
 
-  '@bezoar/schema@0.0.7':
+  '@bezoar/schema@0.0.8':
     dependencies:
       kysely: 0.29.9
       objectively: 0.3.0
       zod: 4.6.7
 
-  '@bezoar/testing@0.0.7':
+  '@bezoar/testing@0.0.8':
     dependencies:
-      '@bezoar/core': 0.0.7
-      '@bezoar/pglite': 0.0.7
-      '@bezoar/schema': 0.0.7
+      '@bezoar/core': 0.0.8
+      '@bezoar/pglite': 0.0.8
+      '@bezoar/schema': 0.0.8
       '@electric-sql/pglite': 0.5.17
 
   '@changesets/apply-release-plan@7.1.1':
@@ -7097,17 +7097,17 @@ snapshots:
 
   '@one-ini/wasm@0.1.1': {}
 
-  '@open-apiary/container@0.0.3': {}
+  '@open-apiary/container@0.0.5': {}
 
-  '@open-apiary/core@0.0.3(zod@4.6.7)':
+  '@open-apiary/core@0.0.5(zod@4.6.7)':
     dependencies:
-      '@open-apiary/container': 0.0.3
-      '@open-apiary/schema': 0.0.3(zod@4.6.7)
+      '@open-apiary/container': 0.0.5
+      '@open-apiary/schema': 0.0.5(zod@4.6.7)
       zod: 4.6.7
 
-  '@open-apiary/kit@0.0.3(@volar/typescript@2.4.15)(dotenv@17.4.2)(giget@3.3.0)(magicast@0.5.5)(typescript@5.9.3)(zod@4.6.7)':
+  '@open-apiary/kit@0.0.5(@volar/typescript@2.4.15)(dotenv@17.4.2)(giget@3.3.0)(magicast@0.5.5)(typescript@5.9.3)(zod@4.6.7)':
     dependencies:
-      '@open-apiary/schema': 0.0.3(zod@4.6.7)
+      '@open-apiary/schema': 0.0.5(zod@4.6.7)
       jiti: 2.7.0
       obuild: 0.4.45(@volar/typescript@2.4.15)(dotenv@17.4.2)(giget@3.3.0)(jiti@2.7.0)(magicast@0.5.5)(typescript@5.9.3)
       zod: 4.6.7
@@ -7122,9 +7122,9 @@ snapshots:
       - typescript
       - vue-tsc
 
-  '@open-apiary/schema@0.0.3(zod@4.6.7)':
+  '@open-apiary/schema@0.0.5(zod@4.6.7)':
     dependencies:
-      '@open-apiary/container': 0.0.3
+      '@open-apiary/container': 0.0.5
       zod: 4.6.7
 
   '@oxc-project/types@0.154.0': {}
@@ -8417,10 +8417,10 @@ snapshots:
     dependencies:
       is-windows: 1.0.2
 
-  bezoar@0.0.7:
+  bezoar@0.0.8:
     dependencies:
-      '@bezoar/core': 0.0.7
-      '@bezoar/schema': 0.0.7
+      '@bezoar/core': 0.0.8
+      '@bezoar/schema': 0.0.8
 
   bindings@1.5.0:
     dependencies:
@@ -10371,11 +10371,11 @@ snapshots:
     dependencies:
       mimic-fn: 4.0.0
 
-  open-apiary@0.0.3(zod@4.6.7):
+  open-apiary@0.0.5(zod@4.6.7):
     dependencies:
-      '@open-apiary/container': 0.0.3
-      '@open-apiary/core': 0.0.3(zod@4.6.7)
-      '@open-apiary/schema': 0.0.3(zod@4.6.7)
+      '@open-apiary/container': 0.0.5
+      '@open-apiary/core': 0.0.5(zod@4.6.7)
+      '@open-apiary/schema': 0.0.5(zod@4.6.7)
       zod: 4.6.7
 
   open@11.0.0:

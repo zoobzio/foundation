@@ -1,10 +1,9 @@
 import type { z } from "zod";
 
 import type { identityKeyArguments, identityRow } from "./data/identity";
-import type { roleArguments, roleBareRow, roleRow } from "./data/role";
+import type { roleArguments, roleRow } from "./data/role";
 import type {
   userArguments,
-  userBareRow,
   userDraftArguments,
   userMetaArguments,
   userRow,
@@ -13,12 +12,10 @@ import type { viewArguments, viewRow } from "./data/view";
 import type { roleForm } from "./form/role";
 import type { userForm } from "./form/user";
 import type { identities, identity, identityKey } from "./wire/identity";
-import type { problem } from "./wire/problem";
 import type {
   role,
   roleBody,
   rolePath,
-  roleRecord,
   roles,
   roleScopePath,
   userRolePath,
@@ -49,7 +46,6 @@ export type IdentityKey = z.output<typeof identityKey>;
 
 export type Role = z.output<typeof role>;
 export type Roles = z.output<typeof roles>;
-export type RoleRecord = z.output<typeof roleRecord>;
 export type RoleBody = z.output<typeof roleBody>;
 export type RolePath = z.output<typeof rolePath>;
 export type RoleScopePath = z.output<typeof roleScopePath>;
@@ -62,12 +58,9 @@ export type ViewBody = z.output<typeof viewBody>;
 export type ViewPath = z.output<typeof viewPath>;
 export type ViewsPath = z.output<typeof viewsPath>;
 
-export type Problem = z.output<typeof problem>;
-
 // The data: the rows the database returns, and what its queries take.
 
 export type UserRow = z.output<typeof userRow>;
-export type UserBareRow = z.output<typeof userBareRow>;
 export type UserArguments = z.output<typeof userArguments>;
 export type UserDraftArguments = z.output<typeof userDraftArguments>;
 export type UserMetaArguments = z.output<typeof userMetaArguments>;
@@ -76,7 +69,6 @@ export type IdentityRow = z.output<typeof identityRow>;
 export type IdentityKeyArguments = z.output<typeof identityKeyArguments>;
 
 export type RoleRow = z.output<typeof roleRow>;
-export type RoleBareRow = z.output<typeof roleBareRow>;
 export type RoleArguments = z.output<typeof roleArguments>;
 
 export type ViewRow = z.output<typeof viewRow>;

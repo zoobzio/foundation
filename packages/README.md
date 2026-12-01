@@ -8,16 +8,16 @@ the database presets an app's database is built on, the API presets an app's
 API takes in over them, the validators of both, and the transforms between
 their shapes.
 
-| Package                            | Description                                                                                                                                                                 |
-| ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [`@zoobzio/kit`](./kit/)           | Shared kit: typed event emitter, state container proxy, codec and compose, and their types                                                                                  |
-| [`@zoobzio/time`](./time/)         | Shared time: JSCalendar 2.0 as types, its patch, the recurrence of its entries over a range, and the zone arithmetic under them, on Temporal                                |
-| [`@zoobzio/prose`](./prose/)       | Text: every label, placeholder and notice the components render by default, built by @prosary/kit into a typed contract and a bundle per locale                             |
-| [`@zoobzio/icons`](./icons/)       | Icon contract: the roles the components leave to their icon slots, built by icon-sheets into a typed alias union, a contract, and sprites                                   |
-| [`@zoobzio/theme`](./theme/)       | Theme: the aurora preset of untheme with the foundation palette as its base and the shell's roles, built by @untheme/kit into a preset                                      |
-| [`@zoobzio/database`](./database/) | Database presets: the users of a site with their identities, roles and scopes, and the saved views of its lists, built by @bezoar/kit into builds an app's database extends |
-| [`@zoobzio/api`](./api/)           | API presets: the endpoints over the users of a site and over the saved views of its lists, built by @open-apiary/kit into builds an app's API takes in                      |
-| [`@zoobzio/schema`](./schema/)     | Validators: the wire shapes the API accepts and produces, written as zod schemas, and the rows and arguments of the database, built by bezoar from its contracts            |
-| [`@zoobzio/utils`](./utils/)       | Transforms: a row into the model the API answers with, what a request carries into the arguments of a query, and a record into what a form holds and back                   |
+| Package                                | Description                                                                                                                                                                 |
+| -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`@zoobzio/kit`](./kit/)               | Shared kit: typed event emitter, state container proxy, codec and compose, and their types                                                                                  |
+| [`@zoobzio/time`](./time/)             | Shared time: JSCalendar 2.0 as types, its patch, the recurrence of its entries over a range, and the zone arithmetic under them, on Temporal                                |
+| [`@zoobzio/prose`](./prose/)           | Text: every label, placeholder and notice the components render by default, built by @prosary/kit into a typed contract and a bundle per locale                             |
+| [`@zoobzio/icons`](./icons/)           | Icon contract: the roles the components leave to their icon slots, built by icon-sheets into a typed alias union, a contract, and sprites                                   |
+| [`@zoobzio/theme`](./theme/)           | Theme: the aurora preset of untheme with the foundation palette as its base and the shell's roles, built by @untheme/kit into a preset                                      |
+| [`@zoobzio/database`](./database/)     | Database preset: the users of a site with their identities, roles and scopes, and the saved views of its lists, built by @bezoar/kit into a build an app's database extends |
+| [`@zoobzio/operations`](./operations/) | API preset: the endpoints over the users of a site and over the saved views of its lists, built by @open-apiary/kit into a build an app's API takes in                      |
+| [`@zoobzio/schema`](./schema/)         | Validators: the wire shapes the API accepts and produces, written as zod schemas, and the rows and arguments of the database, built by bezoar from its contracts            |
+| [`@zoobzio/utils`](./utils/)           | Transforms: a row into the model the API answers with, what a request carries into the arguments of a query, and a record into what a form holds and back                   |
 
 Each package has its own README.

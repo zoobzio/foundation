@@ -1,18 +1,12 @@
-import { usersSchema } from "./schema";
+import { databaseSchema } from "./schema";
 
-const { queries } = usersSchema.validators;
+const { queries } = databaseSchema.validators;
 
 /**
  * The row of a user, with the roles they hold and every scope they have:
- * what `users.fetch` returns, and each row of `users.list`.
+ * what every query of the users returns, a read or a write.
  */
 export const userRow = queries["users.fetch"].row;
-
-/**
- * The row of a user with no role and no scope gathered: the columns of the
- * table alone, as `users.create` and `users.update` return them.
- */
-export const userBareRow = queries["users.create"].row;
 
 /** What `users.create` takes: what a new user is known by. */
 export const userDraftArguments = queries["users.create"].arguments;

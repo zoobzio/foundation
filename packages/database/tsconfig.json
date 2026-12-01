@@ -12,5 +12,5 @@
     "noEmit": true,
     "types": ["node"]
   },
-  "include": ["users.config.ts", "views.config.ts", "tests", "vitest.config.ts"]
+  "include": ["bezoar.config.ts", "tests", "vitest.config.ts"]
 }

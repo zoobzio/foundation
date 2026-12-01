@@ -1,6 +1,6 @@
-import { viewsSchema } from "./schema";
+import { databaseSchema } from "./schema";
 
-const { queries } = viewsSchema.validators;
+const { queries } = databaseSchema.validators;
 
 /**
  * The row of a view: each row of `views.list`, and what `views.save`

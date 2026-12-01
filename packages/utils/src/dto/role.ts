@@ -1,9 +1,4 @@
-import type {
-  Role,
-  RoleBareRow,
-  RoleRecord,
-  RoleRow,
-} from "@zoobzio/schema/types";
+import type { Role, RoleRow } from "@zoobzio/schema/types";
 
 import { toNames } from "./util";
 
@@ -12,10 +7,4 @@ export const toRole = (row: RoleRow): Role => ({
   name: row.name,
   description: row.description,
   scopes: toNames(row.scopes),
-});
-
-/** Makes a role as it is written from the row a save returns. */
-export const toRoleRecord = (row: RoleBareRow): RoleRecord => ({
-  name: row.name,
-  description: row.description,
 });

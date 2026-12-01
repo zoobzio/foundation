@@ -1,0 +1,77 @@
+{
+  "name": "@zoobzio/operations",
+  "version": "0.1.13",
+  "description": "The API preset the foundation's apps share: the endpoints over the users of a site, their roles and scopes, and over the saved views of its lists, built by @open-apiary/kit into a build an app's own API takes in.",
+  "license": "MIT",
+  "author": {
+    "name": "Alex Thorwaldson",
+    "email": "alex@zoobz.io",
+    "url": "https://zoobz.io"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zoobzio/foundation.git",
+    "directory": "packages/operations"
+  },
+  "files": [
+    ".output"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./.output/index.d.mts",
+      "import": "./.output/index.mjs"
+    },
+    "./routes/*": {
+      "types": "./.output/routes/*.d.mts",
+      "import": "./.output/routes/*.mjs"
+    },
+    "./contracts": {
+      "types": "./.output/contracts.d.mts",
+      "import": "./.output/contracts.mjs"
+    },
+    "./errors": {
+      "types": "./.output/errors.d.mts",
+      "import": "./.output/errors.mjs"
+    },
+    "./services": {
+      "types": "./.output/services.d.mts",
+      "import": "./.output/services.mjs"
+    },
+    "./types": {
+      "types": "./.output/types.d.mts",
+      "import": "./.output/types.mjs"
+    },
+    "./manifest.json": "./.output/manifest.json",
+    "./openapi.json": "./.output/openapi.json",
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "build": "apiary build",
+    "stub": "pnpm run build",
+    "prepare": "pnpm run build",
+    "lint": "oxlint",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@zoobzio/database": "workspace:*",
+    "@zoobzio/schema": "workspace:*",
+    "@zoobzio/utils": "workspace:*"
+  },
+  "peerDependencies": {
+    "bezoar": "catalog:",
+    "open-apiary": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@bezoar/testing": "catalog:",
+    "@open-apiary/kit": "catalog:",
+    "@types/node": "catalog:",
+    "bezoar": "catalog:",
+    "open-apiary": "catalog:",
+    "vitest": "catalog:",
+    "zod": "catalog:"
+  }
+}

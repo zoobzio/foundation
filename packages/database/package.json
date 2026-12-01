@@ -1,7 +1,7 @@
 {
   "name": "@zoobzio/database",
   "version": "0.1.13",
-  "description": "The database presets the foundation's apps share: the users of a site with their identities, roles and scopes, and the saved views of its lists, each authored as SQL and built by @bezoar/kit into a build an app's own database extends.",
+  "description": "The database preset the foundation's apps share: the users of a site with their identities, roles and scopes, and the saved views of its lists, authored as SQL and built by @bezoar/kit into a build an app's own database extends.",
   "license": "MIT",
   "author": {
     "name": "Alex Thorwaldson",
@@ -19,26 +19,18 @@
   "type": "module",
   "sideEffects": false,
   "exports": {
-    "./users": {
-      "types": "./.output/users/index.d.mts",
-      "import": "./.output/users/index.mjs"
+    ".": {
+      "types": "./.output/index.d.mts",
+      "import": "./.output/index.mjs"
     },
-    "./users/*": {
-      "types": "./.output/users/*.d.mts",
-      "import": "./.output/users/*.mjs"
-    },
-    "./views": {
-      "types": "./.output/views/index.d.mts",
-      "import": "./.output/views/index.mjs"
-    },
-    "./views/*": {
-      "types": "./.output/views/*.d.mts",
-      "import": "./.output/views/*.mjs"
+    "./*": {
+      "types": "./.output/*.d.mts",
+      "import": "./.output/*.mjs"
     },
     "./package.json": "./package.json"
   },
   "scripts": {
-    "build": "bezoar build -c users.config.ts && bezoar build -c views.config.ts",
+    "build": "bezoar build",
     "stub": "pnpm run build",
     "prepare": "pnpm run build",
     "lint": "oxlint",

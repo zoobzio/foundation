@@ -1,7 +1,6 @@
-// An app's database built on both presets, as a site would: the kit
-// resolves each by the name the package exports it under, applies the
-// users once, and checks the app's own role against the queries of all
-// three.
+// An app's database built on the preset, as a site would: the kit
+// resolves it by the name of the package, applies its migrations before
+// the app's, and checks the app's own role against the queries of both.
 import { rm } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 
@@ -31,16 +30,16 @@ beforeAll(async () => {
 
 afterAll(() => rm(`${root}.output`, { recursive: true, force: true }));
 
-describe("an app on the presets", () => {
-  it("applies the users once, then the views, then its own", () => {
+describe("an app on the preset", () => {
+  it("applies the migrations of the preset, then its own", () => {
     expect(output.sources.migrations.map((m) => m.version)).toEqual([
-      "@zoobzio/database/users/0001",
-      "@zoobzio/database/views/0001",
+      "@zoobzio/database/0001",
+      "@zoobzio/database/0002",
       "0001",
     ]);
   });
 
-  it("has the tables and the queries of all three in one contract", () => {
+  it("has the tables and the queries of both in one contract", () => {
     expect(Object.keys(output.contract.tables)).toEqual(
       expect.arrayContaining(["users", "identities", "views", "profiles"]),
     );

@@ -35,7 +35,7 @@ export const view = z
     name: z.string().meta({ examples: ["By total"] }),
     payload: z.unknown().meta({
       description:
-        "The arrangement it holds, as it was stored. It was checked against the schema of its list when it was saved, and is not held to it here.",
+        "The arrangement it holds, as it was stored: any JSON value, held to no shape here.",
     }),
     createdAt: z.iso.datetime().meta({
       description: "When it was first saved.",

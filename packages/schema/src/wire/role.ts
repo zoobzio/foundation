@@ -52,11 +52,6 @@ export const role = z
 /** The roles of the site, by name. */
 export const roles = z.array(role);
 
-/** A role as it is written: its name and its description. */
-export const roleRecord = role.omit({ scopes: true }).meta({
-  description: "A role as it is written: its name and its description.",
-});
-
 /** What a request sends to write a role. */
 export const roleBody = z
   .object({

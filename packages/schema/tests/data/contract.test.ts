@@ -1,14 +1,11 @@
-// The data validators are the ones bezoar builds from the contracts of
+// The data validators are the ones bezoar builds from the contract of
 // `@zoobzio/database`: a row is named by its columns, holds a `Date` for a
 // timestamp, and has no member the query does not return.
-import type { contract as users } from "@zoobzio/database/users";
-import type { contract as views } from "@zoobzio/database/views";
+import type { contract } from "@zoobzio/database";
 import type { Arguments, Row } from "bezoar";
 import type {
-  RoleBareRow,
   RoleRow,
   UserArguments,
-  UserBareRow,
   UserRow,
   ViewArguments,
   ViewRow,
@@ -22,14 +19,12 @@ import {
   roleArguments,
   roleRow,
   userArguments,
-  userBareRow,
   userDraftArguments,
   userMetaArguments,
   userRow,
-  usersSchema,
+  databaseSchema,
   viewArguments,
   viewRow,
-  viewsSchema,
 } from "../../src/data";
 
 const ID = "0b1f4c4e-6f0a-4d0e-9a57-3f0c1c2d4e5f";
@@ -55,25 +50,32 @@ describe("the rows of a user", () => {
     ).toBe(false);
   });
 
-  it("differ by query: a write returns no roles and no scopes", () => {
-    expect(userBareRow.parse(BARE)).toEqual(BARE);
+  it("hold the roles and the scopes, whatever the query", () => {
     expect(userRow.safeParse(BARE).success).toBe(false);
-    expect(userBareRow.safeParse({ ...BARE, roles: [] }).success).toBe(false);
   });
 
   it("are the types of the contract, for each query that returns them", () => {
-    expectTypeOf<UserRow>().toEqualTypeOf<Row<typeof users, "users.fetch">>();
-    expectTypeOf<UserRow>().toEqualTypeOf<Row<typeof users, "users.list">>();
-    expectTypeOf<UserBareRow>().toEqualTypeOf<
-      Row<typeof users, "users.update">
+    expectTypeOf<UserRow>().toEqualTypeOf<
+      Row<typeof contract, "users.fetch">
+    >();
+    expectTypeOf<UserRow>().toEqualTypeOf<Row<typeof contract, "users.list">>();
+    for (const _ of [] as (
+      | "users.create"
+      | "users.update"
+      | "users.meta"
+      | "users.disable"
+      | "users.enable"
+      | "identities.user"
+    )[]) {
+      expectTypeOf<UserRow>().toEqualTypeOf<Row<typeof contract, typeof _>>();
+    }
+    expectTypeOf<RoleRow>().toEqualTypeOf<
+      Row<typeof contract, "users.roles.list">
     >();
     expectTypeOf<RoleRow>().toEqualTypeOf<
-      Row<typeof users, "users.roles.list">
+      Row<typeof contract, "users.roles.save">
     >();
-    expectTypeOf<RoleBareRow>().toEqualTypeOf<
-      Row<typeof users, "users.roles.save">
-    >();
-    expectTypeOf<ViewRow>().toEqualTypeOf<Row<typeof views, "views.save">>();
+    expectTypeOf<ViewRow>().toEqualTypeOf<Row<typeof contract, "views.save">>();
   });
 });
 
@@ -93,10 +95,10 @@ describe("the arguments", () => {
 
   it("are the types of the contract", () => {
     expectTypeOf<UserArguments>().toEqualTypeOf<
-      Arguments<typeof users, "users.update">
+      Arguments<typeof contract, "users.update">
     >();
     expectTypeOf<ViewArguments>().toEqualTypeOf<
-      Arguments<typeof views, "views.save">
+      Arguments<typeof contract, "views.save">
     >();
   });
 
@@ -106,7 +108,8 @@ describe("the arguments", () => {
     );
     expect(roleArguments.safeParse({ name: "editor" }).success).toBe(true);
     expect(
-      identityKeyArguments.safeParse({ issuer: "i", subject: "s" }).success,
+      identityKeyArguments.safeParse({ id: ID, issuer: "i", subject: "s" })
+        .success,
     ).toBe(true);
     expect(
       viewArguments.safeParse({
@@ -149,10 +152,10 @@ describe("the other rows", () => {
 });
 
 describe("the schemas", () => {
-  it("reach every query of a preset by its name", () => {
-    expect(usersSchema.check.query("identities.claim")).toBe(true);
-    expect(usersSchema.check.query("views.list")).toBe(false);
-    expect(viewsSchema.check.query("views.list")).toBe(true);
-    expect(viewsSchema.check.query("users.fetch")).toBe(true);
+  it("reach every query of the preset by its name", () => {
+    expect(databaseSchema.check.query("identities.claim")).toBe(true);
+    expect(databaseSchema.check.query("views.list")).toBe(true);
+    expect(databaseSchema.check.query("users.fetch")).toBe(true);
+    expect(databaseSchema.check.query("views.share")).toBe(false);
   });
 });
