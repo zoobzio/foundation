@@ -29,12 +29,15 @@ src/wire/        what the API accepts and produces, one file per kind
   identity.ts    a way a user signs in, and the key of one
   role.ts        a role, the body of a write, and the paths of roles and scopes
   view.ts        a saved view, the path of one, and the body of a save
+  block.ts       a block as a page stores one, a list of them, and a page's lists
+  page.ts        a page, a node of the tree, both as the site reads them, and what each write carries
 src/data/        what is stored, by the contract of @zoobzio/database
   schema.ts      the schema of the preset: every validator bezoar builds
   user.ts        the rows of a user, and what its writes take
   identity.ts    the row of an identity, and the key of one
   role.ts        the rows of a role, and what a save takes
   view.ts        the row of a view, and what a save takes
+  page.ts        the rows of a page and of the tree, and what its writes take
 src/form/        what a form holds, one file per kind
 src/types.ts     the type each schema infers, and nothing else
 tests/           what each accepts and rejects, and that the data is the contract's
@@ -71,6 +74,47 @@ the problem details object of open-apiary.
 Each schema says what it is through zod's `.meta()`: a `description` and
 `examples`, which reach the OpenAPI document of an API built on it.
 
+### Pages
+
+```ts
+import { page, pageNode, publishedPage, regions } from "@zoobzio/schema/wire";
+```
+
+A page has two models for each of its two readers. `page` is one whole,
+as the admin reads it, and `pageNode` one in the tree: what it is known
+by, without what it is made of, and its `children`, each a node in turn,
+in their order. `publishedPage` and `publishedNode` are the same two as
+the site reads them, with no status and no revision. The tree is nested
+on the wire: the model of a response is the root, and
+[`@zoobzio/utils`](../utils/) nests the rows of the database into it.
+The two nodes refer to themselves, so each is named in an OpenAPI
+document, `PageNode` and `PublishedNode`, and written there once.
+
+The inputs are `pagePath`, the id of one page in a route; `pageDraft`, a
+new page; `pageBody`, what a page is known by; `pageContent`, what it is
+made of, with the revision it is written over; `pageMove`, where it is
+moved to; and `pageAddress`, the path of a page on the site, as a query
+names it. `pageSlug` is one step of an address, held to what the database
+holds a slug to.
+
+What a page is made of is open, and checked here as far as the preset can
+know it:
+
+| Member    | Is held to                                                                |
+| --------- | ------------------------------------------------------------------------- |
+| `kind`    | text that is not empty: which kinds there are is the site's to say        |
+| `config`  | a JSON object: its shape is the kind's                                    |
+| `regions` | lists of blocks under names that are not empty, each block to `block`     |
+| `block`   | its envelope: an `id`, one block's in its list, a `type`, and a `payload` |
+
+`block` is the config [`@zoobzio/blocks`](../../services/blocks/) holds
+a list of, `{ id, type, payload, draw, settings }`. Its `type` is any
+text and its `payload` any JSON value: which adapters a site has, and
+what a payload of each holds, are in the site's own code. An API that
+holds a page to its kinds and its adapters replaces the endpoint that
+saves one with its own, which checks first, as one does for the payload
+of a view.
+
 This entry imports zod and nothing else, so an app that checks what the API
 answered carries no contract of the database.
 
@@ -83,18 +127,29 @@ import type { UserRow, UserArguments } from "@zoobzio/schema/types";
 
 A row belongs to a query, not to a table, so a name here is one query's:
 
-| Schema                 | Is                                                      |
-| ---------------------- | ------------------------------------------------------- |
-| `userRow`              | the row of every query of the users, a read or a write  |
-| `userDraftArguments`   | what `users.create` takes                               |
-| `userArguments`        | what `users.update` takes                               |
-| `userMetaArguments`    | what `users.meta` takes                                 |
-| `identityRow`          | the row of `identities.list`                            |
-| `identityKeyArguments` | what `identities.unlink` takes                          |
-| `roleRow`              | the row of `users.roles.list` and of `users.roles.save` |
-| `roleArguments`        | what `users.roles.save` takes                           |
-| `viewRow`              | the row of `views.list` and of `views.save`             |
-| `viewArguments`        | what `views.save` takes                                 |
+| Schema                   | Is                                                      |
+| ------------------------ | ------------------------------------------------------- |
+| `userRow`                | the row of every query of the users, a read or a write  |
+| `userDraftArguments`     | what `users.create` takes                               |
+| `userArguments`          | what `users.update` takes                               |
+| `userMetaArguments`      | what `users.meta` takes                                 |
+| `identityRow`            | the row of `identities.list`                            |
+| `identityKeyArguments`   | what `identities.unlink` takes                          |
+| `roleRow`                | the row of `users.roles.list` and of `users.roles.save` |
+| `roleArguments`          | what `users.roles.save` takes                           |
+| `viewRow`                | the row of `views.list` and of `views.save`             |
+| `viewArguments`          | what `views.save` takes                                 |
+| `pageRow`                | the row of `pages.fetch`, and of every write of a page  |
+| `pageNodeRow`            | a row of `pages.tree`                                   |
+| `publishedPageRow`       | the row of `pages.published.resolve`                    |
+| `publishedNodeRow`       | a row of `pages.published.tree`                         |
+| `pageMovedRow`           | what `pages.move` says stood in the way                 |
+| `pageRemovedRow`         | what `pages.delete` says stood in the way               |
+| `pageDraftArguments`     | what `pages.create` takes                               |
+| `pageArguments`          | what `pages.update` takes                               |
+| `pageContentArguments`   | what `pages.write` takes                                |
+| `pageMoveArguments`      | what `pages.move` takes                                 |
+| `publishedPageArguments` | what `pages.published.resolve` takes                    |
 
 `databaseSchema` is the whole of the preset, as `defineSchema` of bezoar
 returns it. A query with no name above is reached through it:
@@ -115,8 +170,10 @@ import { userForm } from "@zoobzio/schema/form";
 ```
 
 `userForm` and `roleForm` hold each field as text, empty for one that is
-cleared. `@zoobzio/utils/vm` turns a record into one, and one into the body
-of a write.
+cleared. `pageForm` holds what a page is known by: its slug, one step of
+an address or empty for the root, its title, its description as text, and
+whether a menu lists it. `@zoobzio/utils/vm` turns a record into one, and
+one into the body of a write.
 
 ## Exports
 

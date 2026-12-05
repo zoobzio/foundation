@@ -17,14 +17,17 @@ src/dto/        a row into the model the API answers with, one file per kind
   identity.ts   toIdentity: a row of the identities into an Identity
   role.ts       toRole: a row of the roles into a Role
   view.ts       toView: a row of the views into a View
+  page.ts       toPage, toPublishedPage: a row into a page; toPageTree, toPublishedTree: the rows of a tree into its root
   util.ts       toMeta, toNames: the readings of a column
 src/dao/        what a request carries into the arguments a query takes
   user.ts       toUserDraftArguments, toUserArguments, toUserMetaArguments
   role.ts       toRoleArguments
   view.ts       toViewArguments
+  page.ts       toPageDraftArguments, toPageArguments, toPageContentArguments, toPageMoveArguments, toPublishedPageArguments
 src/vm/         a record into what a form holds, and a form into a body
   user.ts       toUserForm, toUserBody
   role.ts       toRoleForm, toRoleBody
+  page.ts       toPageForm, toPageBody
 tests/          each transform, held to the validators of both its ends
 ```
 
@@ -47,8 +50,15 @@ return toUser(row);
   returned, with no roles and no scopes gathered, is a user who has none.
   A `meta` column is read as the object its table holds it to, and an array
   of names without the nulls Postgres allows of any array.
+  `toPageTree` and `toPublishedTree` take every row of a tree at once and
+  nest them: each page among the `children` of the page its row names as
+  its parent, a level in the order its rows came, which is the order the
+  query gave it. They return the root, and null for no rows, which is a
+  site whose home is not published.
 - **`dao/`** puts the parts of a request where a query looks for them: the
   id of a path beside a body, a caller's id beside a view.
+  `toPublishedPageArguments` asks for a path as the database keeps one:
+  `/about/` is `/about`.
 - **`vm/`** holds an empty field for a null, and writes an empty field back
   as null, trimmed.
 

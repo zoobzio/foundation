@@ -4,6 +4,12 @@
 import type { contract } from "@zoobzio/database";
 import type { Arguments, Row } from "bezoar";
 import type {
+  PageArguments,
+  PageContentArguments,
+  PageNodeRow,
+  PageRow,
+  PublishedNodeRow,
+  PublishedPageRow,
   RoleRow,
   UserArguments,
   UserRow,
@@ -16,6 +22,17 @@ import { describe, expect, expectTypeOf, it } from "vitest";
 import {
   identityKeyArguments,
   identityRow,
+  pageArguments,
+  pageContentArguments,
+  pageDraftArguments,
+  pageMoveArguments,
+  pageMovedRow,
+  pageNodeRow,
+  pageRemovedRow,
+  pageRow,
+  publishedNodeRow,
+  publishedPageArguments,
+  publishedPageRow,
   roleArguments,
   roleRow,
   userArguments,
@@ -148,6 +165,125 @@ describe("the other rows", () => {
         updated_at: NOW,
       }).success,
     ).toBe(true);
+  });
+});
+
+describe("the rows of a page", () => {
+  const NODE = {
+    id: ID,
+    parent_id: null,
+    slug: "",
+    position: 0,
+    path: "/",
+    title: "Home",
+    description: null,
+    nav: true,
+    status: "draft",
+    kind: "stack",
+    revision: 1,
+    created_at: NOW,
+    updated_at: NOW,
+  };
+  const PAGE = { ...NODE, config: {}, regions: { main: [] } };
+
+  it("are a page whole, and one without what it is made of", () => {
+    expect(pageRow.parse(PAGE)).toEqual(PAGE);
+    expect(pageRow.safeParse(NODE).success).toBe(false);
+    expect(pageNodeRow.parse(NODE)).toEqual(NODE);
+    expect(pageNodeRow.safeParse(PAGE).success).toBe(false);
+  });
+
+  it("say what stood in the way of a move, and of a removal", () => {
+    expect(
+      pageMovedRow.safeParse({
+        found: true,
+        root: false,
+        parent_found: true,
+        within: false,
+      }).success,
+    ).toBe(true);
+    expect(
+      pageRemovedRow.safeParse({ found: true, root: false, held: 2 }).success,
+    ).toBe(true);
+  });
+
+  it("carry neither a status nor a revision to the site", () => {
+    const { status: _, revision: __, created_at: ___, ...live } = PAGE;
+    expect(publishedPageRow.parse(live)).toEqual(live);
+    expect(publishedPageRow.safeParse(PAGE).success).toBe(false);
+    const { config: ____, regions: _____, kind: ______, ...node } = live;
+    expect(publishedNodeRow.parse(node)).toEqual(node);
+  });
+
+  it("are the types of the contract, for each query that returns them", () => {
+    for (const _ of [] as (
+      | "pages.fetch"
+      | "pages.create"
+      | "pages.update"
+      | "pages.write"
+      | "pages.publish"
+      | "pages.unpublish"
+    )[]) {
+      expectTypeOf<PageRow>().toEqualTypeOf<Row<typeof contract, typeof _>>();
+    }
+    expectTypeOf<PageNodeRow>().toEqualTypeOf<
+      Row<typeof contract, "pages.tree">
+    >();
+    expectTypeOf<PublishedPageRow>().toEqualTypeOf<
+      Row<typeof contract, "pages.published.resolve">
+    >();
+    expectTypeOf<PublishedNodeRow>().toEqualTypeOf<
+      Row<typeof contract, "pages.published.tree">
+    >();
+  });
+});
+
+describe("the arguments of a page", () => {
+  it("take where it is made, what it is known by, and what it holds", () => {
+    expect(
+      pageDraftArguments.safeParse({
+        parent: ID,
+        slug: "about",
+        title: "About",
+        description: null,
+        nav: true,
+        kind: "stack",
+        config: {},
+        regions: {},
+      }).success,
+    ).toBe(true);
+    expect(pageDraftArguments.safeParse({ slug: "about" }).success).toBe(false);
+    expect(
+      pageArguments.safeParse({
+        id: ID,
+        slug: "about",
+        title: "About",
+        description: null,
+        nav: false,
+      }).success,
+    ).toBe(true);
+    expect(
+      pageContentArguments.safeParse({
+        id: ID,
+        kind: "stack",
+        config: {},
+        regions: {},
+        revision: null,
+      }).success,
+    ).toBe(true);
+    expect(
+      pageMoveArguments.safeParse({ id: ID, parent: ID, index: 0 }).success,
+    ).toBe(true);
+    expect(publishedPageArguments.safeParse({ path: "/" }).success).toBe(true);
+  });
+
+  it("are the types of the contract", () => {
+    expectTypeOf<PageArguments>().toEqualTypeOf<
+      Arguments<typeof contract, "pages.update">
+    >();
+    expectTypeOf<PageContentArguments>().toEqualTypeOf<
+      Arguments<typeof contract, "pages.write">
+    >();
   });
 });
 

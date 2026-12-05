@@ -221,10 +221,9 @@ const page = await db.pages.write.first({
   regions,
 });
 if (page === null) {
-  // No such page.
-} else if (page.stale) {
-  // Written by someone else since revision 4. Nothing was written, and
-  // `page` is what it holds now, at `page.revision`.
+  // No such page, or one written by someone else since revision 4.
+  // Nothing was written, and `pages.fetch` says which: it returns what
+  // the page holds now, at the revision it has come to.
 }
 ```
 
@@ -239,7 +238,7 @@ leave the revision as it is.
 | `pages.fetch`             | One page, whole                                                             |
 | `pages.create`            | Makes a draft under a page, after those there. No row when there is no such |
 | `pages.update`            | Writes the slug, title, description and `nav`. No row when there is no page |
-| `pages.write`             | Writes the kind, config and regions over a revision. `stale` when it moved  |
+| `pages.write`             | Writes the kind, config and regions over a revision. No row when it moved   |
 | `pages.publish`           | Publishes a page. No row when there is no such page                         |
 | `pages.unpublish`         | Makes a page a draft again. No row when there is no such page               |
 | `pages.move`              | Moves a page under another, to an index. One row: what stood in the way     |

@@ -238,17 +238,23 @@ describe("what a page is made of", () => {
       revision: 1,
       ...made,
     });
-    expect(written).toMatchObject({ ...made, revision: 2, stale: false });
+    expect(written).toMatchObject({ ...made, revision: 2 });
 
-    // A second writer, who read the first revision.
-    const late = await db.pages.write.first({
-      id: about,
-      revision: 1,
-      kind: "stack",
-      config: {},
-      regions: {},
+    // A second writer, who read the first revision: nothing is written,
+    // and the page is as the first left it.
+    expect(
+      await db.pages.write.first({
+        id: about,
+        revision: 1,
+        kind: "stack",
+        config: {},
+        regions: {},
+      }),
+    ).toBeNull();
+    expect(await db.pages.fetch.first({ id: about })).toMatchObject({
+      ...made,
+      revision: 2,
     });
-    expect(late).toMatchObject({ ...made, revision: 2, stale: true });
   });
 
   it("is written over whatever is held when no revision is given", async () => {
@@ -262,7 +268,7 @@ describe("what a page is made of", () => {
       config: {},
       regions: {},
     });
-    expect(written).toMatchObject({ kind: "stack", revision: 3, stale: false });
+    expect(written).toMatchObject({ kind: "stack", revision: 3 });
     expect(
       await db.pages.write.first({ id: NOBODY, revision: null, ...made }),
     ).toBeNull();
