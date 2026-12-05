@@ -28,9 +28,10 @@ const invite = async (email: string | null = "Ada@Example.com") => {
 };
 
 describe("the build", () => {
-  it("has the seven tables, the view of access, and no role of its own", () => {
+  it("has the eight tables, the view of access, and no role of its own", () => {
     expect(Object.keys(contract.tables).sort()).toEqual([
       "identities",
+      "pages",
       "role_scopes",
       "roles",
       "user_access",

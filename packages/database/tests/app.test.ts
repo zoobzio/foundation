@@ -35,18 +35,27 @@ describe("an app on the preset", () => {
     expect(output.sources.migrations.map((m) => m.version)).toEqual([
       "@zoobzio/database/0001",
       "@zoobzio/database/0002",
+      "@zoobzio/database/0003",
       "0001",
     ]);
   });
 
   it("has the tables and the queries of both in one contract", () => {
     expect(Object.keys(output.contract.tables)).toEqual(
-      expect.arrayContaining(["users", "identities", "views", "profiles"]),
+      expect.arrayContaining([
+        "users",
+        "identities",
+        "views",
+        "pages",
+        "profiles",
+      ]),
     );
     expect(Object.keys(output.contract.queries)).toEqual(
       expect.arrayContaining([
         "identities.user",
         "views.save",
+        "pages.write",
+        "pages.published.resolve",
         "profiles.byHandle",
       ]),
     );
@@ -62,9 +71,16 @@ describe("an app on the preset", () => {
         "views.list",
         "views.save",
         "views.delete",
+        "pages.published.tree",
+        "pages.published.resolve",
         "profiles.byHandle",
       ]),
     );
+    // It reads the pages, and writes none of them.
+    expect(allowed).not.toContain("pages.create");
+    expect(allowed).not.toContain("pages.write");
+    expect(allowed).not.toContain("pages.move");
+    expect(allowed).not.toContain("pages.delete");
     expect(allowed).not.toContain("profiles.create");
     expect(allowed).not.toContain("users.delete");
     expect(allowed).not.toContain("users.roles.grant");

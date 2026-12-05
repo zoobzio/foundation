@@ -10,6 +10,7 @@ one typed contract.
 | ------- | -------------------------------------------------------------------------- |
 | `users` | The users of a site, how each signs in, and the roles and scopes they hold |
 | `views` | The saved views of a site's lists, each a user's own                       |
+| `pages` | The pages of a site, a tree addressed by path, each holding its blocks     |
 
 ## Usage
 
@@ -25,6 +26,7 @@ export default defineConfig({
 ```ts
 const user = await db.identities.user.first({ issuer, subject });
 const views = await db.views.list({ user: user.id, surface: "orders" });
+const page = await db.pages.published.resolve.first({ path: "/about" });
 ```
 
 The migrations of the preset run before the app's, recorded under the
@@ -163,12 +165,111 @@ user's view under the id of one the app has takes its place for them.
 
 Each takes the user's id as `user`, which `identities.user` returns.
 
+## pages
+
+```
+pages  id, parent_id, slug, position, path, title, description, nav, status,
+       kind, config, regions, revision, created_at, updated_at
+```
+
+One row is a page of a site, and holds what the page is made of. The pages
+are a tree, and the tree is the site's addresses: a page is under another,
+its `slug` one step of its address, and its `path` the steps from the top
+down to it, `/about/staff`. The preset knows nothing of what a block is:
+it keeps a page's blocks as they were given, and the site draws them.
+
+- **The root** is the one page under none: the site's home, at `/`, with an
+  empty slug. The migration makes it, titled `Home`, and it is neither
+  removed nor moved. Every other page is made under it or under a page
+  that is.
+- `slug` is its page's own among those beside it, and one step of an
+  address: it holds no `/`, `\`, `?`, `#` or `%`, and is neither `.` nor
+  `..`. A site that holds its slugs to more checks before it writes.
+- `path` is written by a trigger whenever a page is made, renamed or
+  moved, for it and for every page under it. No query writes it.
+- `position` is where a page stands among those beside it, from zero.
+  `pages.move` and `pages.delete` keep each level's positions in a run.
+- `nav` is whether a menu of the site lists the page. The preset reads it
+  nowhere: it is the site's to draw by.
+- `status` is `draft` or `published`. A page is **on the site** when it and
+  every page above it are published, so a draft takes what is under it
+  off the site with it, and a site shows nothing until its home is
+  published.
+
+What a page is made of is a variant, three columns of it:
+
+- `kind` names the variant: text the site's code has a variant for, as a
+  scope is, so it is text here. The root is made a `stack`, the one
+  the pages service to come has for blocks one under another.
+- `config` is the variant's own settings: a JSON object, held to no shape
+  here.
+- `regions` is the blocks of the page: a JSON object of lists, each under
+  the name of the part of the page it fills, as
+  [`@zoobzio/blocks`](../../services/blocks/) holds a list. A variant says
+  which parts it has, and a list under a name it has no part for is kept
+  and not drawn.
+
+The three are written together and whole, by `pages.write`, and `revision`
+counts those writes. A caller hands back the revision it read:
+
+```ts
+const page = await db.pages.write.first({
+  id,
+  revision: 4,
+  kind,
+  config,
+  regions,
+});
+if (page === null) {
+  // No such page.
+} else if (page.stale) {
+  // Written by someone else since revision 4. Nothing was written, and
+  // `page` is what it holds now, at `page.revision`.
+}
+```
+
+A `revision` of `null` writes over whatever is held. What a page is known
+by, where it stands and whether it is published are not what it is made
+of: `pages.update`, `pages.move`, `pages.publish` and `pages.unpublish`
+leave the revision as it is.
+
+| Query                     | Does                                                                        |
+| ------------------------- | --------------------------------------------------------------------------- |
+| `pages.tree`              | Every page, in the order of the tree, without `config` and `regions`        |
+| `pages.fetch`             | One page, whole                                                             |
+| `pages.create`            | Makes a draft under a page, after those there. No row when there is no such |
+| `pages.update`            | Writes the slug, title, description and `nav`. No row when there is no page |
+| `pages.write`             | Writes the kind, config and regions over a revision. `stale` when it moved  |
+| `pages.publish`           | Publishes a page. No row when there is no such page                         |
+| `pages.unpublish`         | Makes a page a draft again. No row when there is no such page               |
+| `pages.move`              | Moves a page under another, to an index. One row: what stood in the way     |
+| `pages.delete`            | Removes a page that holds none. One row: what stood in the way              |
+| `pages.published.tree`    | The pages on the site, in the order of the tree, without what they hold     |
+| `pages.published.resolve` | The page on the site at a path, whole. No row for a draft, or one under one |
+
+`pages.move` answers `{ found, root, parent_found, within }` and moved the
+page when the first and third alone are true: `within` is a move under the
+page itself or one under it. `pages.delete` answers `{ found, root, held }`
+and removed the page when it was found, is not the root, and holds none.
+
+Two refusals come from the database, by the name of a constraint, as a
+taken email does: `pages_path_taken`, for a slug a page beside it has
+already, from `pages.create`, `pages.update` and `pages.move`; and
+`pages_slug_root`, for a slug given to the root, or an empty one to any
+other page.
+
+The queries under `pages.published` read and never write, and return
+neither a status nor a revision: they are what a site with no caller asks.
+A role that is granted `SELECT` on `pages` alone runs them, and
+`pages.tree` and `pages.fetch`, and no query that writes. Those two show
+drafts, so an API over a role like that keeps them from a visitor itself.
+
 ## Layout
 
 ```
 bezoar.config.ts  the kit config of the preset
-src/migrations/   0001 the users, 0002 the views
-src/queries/      identities/, users/ and views/, a query in each file
+src/migrations/   0001 the users, 0002 the views, 0003 the pages
+src/queries/      identities/, users/, views/ and pages/, a query in each file
 .output/          the build (generated, not committed)
 tests/            each part run through @bezoar/testing, and an app built on the preset
 ```

@@ -1,7 +1,7 @@
 {
   "name": "@zoobzio/database",
   "version": "0.1.15",
-  "description": "The database preset the foundation's apps share: the users of a site with their identities, roles and scopes, and the saved views of its lists, authored as SQL and built by @bezoar/kit into a build an app's own database extends.",
+  "description": "The database preset the foundation's apps share: the users of a site with their identities, roles and scopes, the saved views of its lists, and its pages, authored as SQL and built by @bezoar/kit into a build an app's own database extends.",
   "license": "MIT",
   "author": {
     "name": "Alex Thorwaldson",
