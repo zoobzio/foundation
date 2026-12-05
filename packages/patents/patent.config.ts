@@ -12,7 +12,14 @@ import { defineConfig } from "@letters-patent/kit";
  * has, and who it signs in with, is each site's to say.
  */
 export default defineConfig({
-  scopes: ["users:read", "users:write", "roles:read", "roles:write"],
+  scopes: [
+    "users:read",
+    "users:write",
+    "roles:read",
+    "roles:write",
+    "pages:read",
+    "pages:write",
+  ],
   claims: "./src/claims.json",
   describe: {
     scopes: {
@@ -21,6 +28,9 @@ export default defineConfig({
       "roles:read": "View the roles of the site, and the scopes each grants",
       "roles:write":
         "Change the roles of the site, and the roles and scopes a user holds",
+      "pages:read": "View every page of the site, the drafts among them",
+      "pages:write":
+        "Add, change, move, publish and remove the pages of the site",
     },
     claims: {
       email: "The address a user is invited by, and known by",

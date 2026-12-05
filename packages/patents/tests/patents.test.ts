@@ -8,17 +8,24 @@ import { issuers } from "../.output/issuers.mjs";
 import { manifest } from "../.output/manifest.mjs";
 
 describe("the preset", () => {
-  it("names the scopes of the users and the roles", () => {
+  it("names the scopes of the users, the roles and the pages", () => {
     expect(scopes).toEqual([
       "users:read",
       "users:write",
       "roles:read",
       "roles:write",
+      "pages:read",
+      "pages:write",
     ]);
     expect(isScope("roles:write")).toBe(true);
     expect(isScope("views:read")).toBe(false);
     expectTypeOf<Scope>().toEqualTypeOf<
-      "users:read" | "users:write" | "roles:read" | "roles:write"
+      | "users:read"
+      | "users:write"
+      | "roles:read"
+      | "roles:write"
+      | "pages:read"
+      | "pages:write"
     >();
   });
 

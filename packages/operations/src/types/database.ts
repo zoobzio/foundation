@@ -10,5 +10,5 @@ import type { Groups } from "bezoar";
  */
 export type Database = Pick<
   Groups<typeof contract>,
-  "users" | "identities" | "views"
+  "users" | "identities" | "views" | "pages"
 >;

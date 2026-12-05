@@ -14,6 +14,7 @@ import { apiary } from "open-apiary";
  *   readonly users = db.users;
  *   readonly identities = db.identities;
  *   readonly views = db.views;
+ *   readonly pages = db.pages;
  * }
  * ```
  */

@@ -46,12 +46,16 @@ describe("an app on the preset", () => {
       [...preset.endpoints.map((entry) => entry.id), "getHealth"].sort(),
     );
     expect(manifest.providers).toEqual([
+      "zoobzio.pages",
+      "zoobzio.pages.published",
       "zoobzio.roles",
       "zoobzio.users",
       "zoobzio.views",
     ]);
     expect(manifest.contracts).toEqual([
       "zoobzio.database",
+      "zoobzio.pages",
+      "zoobzio.pages.published",
       "zoobzio.roles",
       "zoobzio.users",
       "zoobzio.views",
@@ -74,7 +78,13 @@ describe("an app on the preset", () => {
       { session: ["users:read"] },
     ]);
     expect(Object.keys(document.paths)).toEqual(
-      expect.arrayContaining(["/health", "/roles", "/views/{surface}"]),
+      expect.arrayContaining([
+        "/health",
+        "/roles",
+        "/views/{surface}",
+        "/pages/{id}/content",
+        "/published/page",
+      ]),
     );
   });
 
@@ -82,6 +92,8 @@ describe("an app on the preset", () => {
     const contracts = await import(`${root}.output/contracts.mjs`);
     expect(Object.keys(contracts).sort()).toEqual([
       "DatabaseContract",
+      "PagesContract",
+      "PublishedPagesContract",
       "RolesContract",
       "UsersContract",
       "ViewsContract",
@@ -112,6 +124,7 @@ describe("an app on the preset", () => {
         readonly users = db.users;
         readonly identities = db.identities;
         readonly views = db.views;
+        readonly pages = db.pages;
       },
     );
     // A log that writes nothing, so a run of the tests is quiet.

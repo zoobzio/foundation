@@ -28,7 +28,7 @@ let grace: { scopes: string[]; user: string };
 
 /** Makes the engine of the preset over the database of the test. */
 const serve = () => {
-  const { users, identities, views } = db;
+  const { users, identities, views, pages } = db;
   return makeApiary(bundle)
     .register(LogContract, QuietLog)
     .register(
@@ -37,6 +37,7 @@ const serve = () => {
         readonly users = users;
         readonly identities = identities;
         readonly views = views;
+        readonly pages = pages;
       },
     );
 };
@@ -79,6 +80,8 @@ describe("the build", () => {
     expect(manifest.providers).not.toContain(DatabaseContract.key);
     expect(manifest.contracts).toEqual([
       DatabaseContract.key,
+      "zoobzio.pages",
+      "zoobzio.pages.published",
       "zoobzio.roles",
       "zoobzio.users",
       ViewsContract.key,

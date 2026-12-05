@@ -3,8 +3,8 @@ import { scopes } from "@zoobzio/patents";
 
 /**
  * The preset: the endpoints over the users of a site, their identities,
- * and the roles and scopes they hold, and over the saved views of its
- * lists. `apiary build` takes it from the layout of `src` and writes it to
+ * and the roles and scopes they hold, over the saved views of its lists,
+ * and over its pages. `apiary build` takes it from the layout of `src` and writes it to
  * `.output`, which the package exports as `@zoobzio/operations`.
  *
  * The scopes of its endpoints bind to the `bearer` scheme here, for the
@@ -22,7 +22,7 @@ export default defineConfig({
     info: {
       title: "Foundation",
       description:
-        "The users of a site, how each signs in, and the roles and scopes they hold, and the saved views of its lists, each a caller's own.",
+        "The users of a site, how each signs in, and the roles and scopes they hold, the saved views of its lists, each a caller's own, and its pages, as whoever keeps the site writes them and as the site shows them.",
     },
     components: {
       securitySchemes: { bearer: { type: "http", scheme: "bearer" } },

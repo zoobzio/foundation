@@ -7,10 +7,10 @@ user of [`@zoobzio/database`](../database/) is known by. An app's own
 contract package names the preset, and its build carries the preset's
 scopes and claims ahead of its own, in one typed contract.
 
-| Part     | What it brings                                                    |
-| -------- | ----------------------------------------------------------------- |
-| `scopes` | `users:read`, `users:write`, `roles:read`, `roles:write`          |
-| `claims` | `email`, `email_verified`, `name`, `picture`, each only requested |
+| Part     | What it brings                                                                        |
+| -------- | ------------------------------------------------------------------------------------- |
+| `scopes` | `users:read`, `users:write`, `roles:read`, `roles:write`, `pages:read`, `pages:write` |
+| `claims` | `email`, `email_verified`, `name`, `picture`, each only requested                     |
 
 ## Usage
 
@@ -36,7 +36,7 @@ preset, then its own. Nothing in the build imports the preset.
 
 ```ts
 import { scopes } from "@acme/patents";
-// ["users:read", "users:write", "roles:read", "roles:write", "content:read", …]
+// ["users:read", "users:write", "roles:read", "roles:write", "pages:read", "pages:write", "content:read", …]
 ```
 
 An app extends the preset by adding to it, and takes nothing away: the
@@ -63,10 +63,17 @@ it is served at, are its own too.
 | `users:write` | Adding, changing, disabling and removing users               |
 | `roles:read`  | The roles of the site, and the scopes each grants            |
 | `roles:write` | The roles of the site, and the roles and scopes a user holds |
+| `pages:read`  | Every page of the site, the drafts among them                |
+| `pages:write` | Adding, changing, moving, publishing and removing pages      |
 
 These are every scope an endpoint of `@zoobzio/operations` asks for, which
 its tests hold it to. The endpoints over the saved views ask for none: a
-view is its caller's own. A site that puts a scope on them, in endpoints of
+view is its caller's own. Nor do the two that serve the pages that are on
+the site: a visitor reads those, and is no caller.
+
+`pages:write` covers publishing: what a page holds is on the site the
+moment it is written, once the page is published, so whoever may write a
+page may already change the site. A site that puts a scope on them, in endpoints of
 its own that take their place, names that scope itself.
 
 A scope here is one the site's code checks for. Which role grants it is a

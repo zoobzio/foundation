@@ -36,6 +36,8 @@ describe("an app on the preset", () => {
       "users:write",
       "roles:read",
       "roles:write",
+      "pages:read",
+      "pages:write",
       "content:read",
       "content:write",
     ]);

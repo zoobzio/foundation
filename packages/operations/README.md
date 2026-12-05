@@ -11,6 +11,7 @@ manifest and one OpenAPI document.
 | ------- | ------------------------------------------------------------------------- |
 | `users` | The users of a site, their identities, and the roles and scopes they hold |
 | `views` | The saved views of a site's lists, each a caller's own                    |
+| `pages` | The pages of a site: the tree whoever keeps it writes, and what it shows  |
 
 ## Usage
 
@@ -44,12 +45,14 @@ An endpoint of the preset holds no logic of its own: it resolves a provider
 and returns what a method of it does. A provider answers with what the API
 answers with, and throws the exception of what is not there.
 
-| Contract           | Interface       | Class of the preset | Lifetime  | Is                                         |
-| ------------------ | --------------- | ------------------- | --------- | ------------------------------------------ |
-| `UsersContract`    | `UsersProvider` | `DatabaseUsers`     | singleton | The users, their identities, roles, scopes |
-| `RolesContract`    | `RolesProvider` | `DatabaseRoles`     | singleton | The roles, and the scopes each grants      |
-| `ViewsContract`    | `ViewsProvider` | `CallerViews`       | lifetime  | The views of the caller, and no one else's |
-| `DatabaseContract` | `Database`      | none                | singleton | The query groups of the app's database     |
+| Contract                 | Interface                | Class of the preset      | Lifetime  | Is                                           |
+| ------------------------ | ------------------------ | ------------------------ | --------- | -------------------------------------------- |
+| `UsersContract`          | `UsersProvider`          | `DatabaseUsers`          | singleton | The users, their identities, roles, scopes   |
+| `RolesContract`          | `RolesProvider`          | `DatabaseRoles`          | singleton | The roles, and the scopes each grants        |
+| `ViewsContract`          | `ViewsProvider`          | `CallerViews`            | lifetime  | The views of the caller, and no one else's   |
+| `PagesContract`          | `PagesProvider`          | `DatabasePages`          | singleton | The pages of the site, the drafts among them |
+| `PublishedPagesContract` | `PublishedPagesProvider` | `DatabasePublishedPages` | singleton | The pages that are on the site, read alone   |
+| `DatabaseContract`       | `Database`               | none                     | singleton | The query groups of the app's database       |
 
 `CallerViews` is per lifetime: each call builds its own from the context of the
 call, so it knows the caller and no method takes a user. It throws an
@@ -69,11 +72,11 @@ if (row === null) {
 
 What the providers write to `this.log`:
 
-| Level   | Line                                | When                                                                      |
-| ------- | ----------------------------------- | ------------------------------------------------------------------------- |
-| `debug` | `users.fetch`, `views.save`, …      | Each call of a method, with the ids it was given                          |
-| `info`  | `users.created`, `roles.granted`, … | Each change to a user, a role, or what either may do                      |
-| `warn`  | `views.anonymous`                   | The views built for a call with no caller: an endpoint without `withAuth` |
+| Level   | Line                                                 | When                                                                      |
+| ------- | ---------------------------------------------------- | ------------------------------------------------------------------------- |
+| `debug` | `users.fetch`, `views.save`, …                       | Each call of a method, with the ids it was given                          |
+| `info`  | `users.created`, `roles.granted`, `pages.written`, … | Each change to a user, a role, what either may do, or a page              |
+| `warn`  | `views.anonymous`                                    | The views built for a call with no caller: an endpoint without `withAuth` |
 
 A line carries ids, role names and scopes, and no email, meta or payload.
 The views write `debug` lines alone: a view is its caller's own, and saved
@@ -108,6 +111,7 @@ export default class AppDatabase implements Database {
   readonly users = db.users;
   readonly identities = db.identities;
   readonly views = db.views;
+  readonly pages = db.pages;
 }
 ```
 
@@ -271,15 +275,155 @@ export default apiary
 A list returns each payload as stored: one saved before its schema changed
 is for the client to set aside, as `@zoobzio/views` does.
 
+## pages
+
+Over the [pages](../database/#pages) of the database: a tree of pages,
+each addressed by its path and holding the blocks it is made of. Two sets
+of endpoints read it, for its two readers.
+
+### Keeping the site
+
+| Endpoint                       | Scope         | Does                                                             |
+| ------------------------------ | ------------- | ---------------------------------------------------------------- |
+| `GET /pages`                   | `pages:read`  | The tree: the root, every page nested under the one it is under  |
+| `POST /pages`                  | `pages:write` | Makes a draft under a page, after those there. The status is 201 |
+| `GET /pages/{id}`              | `pages:read`  | One page, with what it is made of                                |
+| `PUT /pages/{id}`              | `pages:write` | Writes the slug, title, description and whether a menu lists it  |
+| `DELETE /pages/{id}`           | `pages:write` | Removes a page that holds none. The status is 204                |
+| `PUT /pages/{id}/content`      | `pages:write` | Writes the kind, config and blocks, whole, over a revision       |
+| `PUT /pages/{id}/published`    | `pages:write` | Publishes a page                                                 |
+| `DELETE /pages/{id}/published` | `pages:write` | Makes a page a draft again, and takes all under it off the site  |
+| `PUT /pages/{id}/position`     | `pages:write` | Moves a page under another, to an index, with all under it       |
+
+The tree is one node, the root, and each node holds its `children` in
+their order: a client draws it as it comes. A node says what its page is
+known by and where it stands, and a page is read whole by its id.
+
+What a page is known by and what it is made of are written apart, since
+they are edited apart: a form saves the first, and an editor of blocks the
+second, often. A write of the content names the `revision` it was made
+over:
+
+```ts
+const answer = await api.respond(
+  "putPagesByIdContent",
+  { path: { id }, body: { kind, config, regions, revision: page.revision } },
+  caller,
+);
+// 200, the page at its next revision; or 409 `page_stale`, with nothing
+// written and the `revision` the page has come to.
+```
+
+A body with no revision writes over whatever is held. Only a write of the
+content moves the revision on, so a form saved in one tab is no conflict
+with an editor in another.
+
+What the endpoints refuse, each a problem details object by its code:
+
+| Code             | Status | When                                                                            |
+| ---------------- | ------ | ------------------------------------------------------------------------------- |
+| `page_not_found` | 404    | No page has the id. It carries the `id`: the page, or the one to be under       |
+| `path_taken`     | 409    | A page there has the slug already: on a create, an update or a move             |
+| `page_stale`     | 409    | The content was written since the revision named. It carries the `revision` now |
+| `page_root`      | 409    | The root was to be removed, moved, or given a slug                              |
+| `page_held`      | 409    | The page to remove holds others. It carries `held`, how many                    |
+| `page_within`    | 409    | The page was to be moved under itself, or a page under it                       |
+
+### Reading the site
+
+| Endpoint                     | Scope | Does                                                            |
+| ---------------------------- | ----- | --------------------------------------------------------------- |
+| `GET /published/tree`        | none  | The tree of the pages on the site: what a menu and a build read |
+| `GET /published/page?path=…` | none  | The page on the site at a path, with what it is made of         |
+
+Neither asks for a caller, and neither is behind `withAuth`: a visitor
+reads them. A page is on the site when it and every page above it are
+published, so these answer with no draft, and with neither a status nor a
+revision. A path no page is at is a 404, as is one whose page is a draft
+or under one, and a visitor is not told which. `GET /published/tree` is a
+404 while the home of the site is a draft: the site shows no page. A
+slash at the end of a `path` is not part of it.
+
+They resolve a provider of their own, `PublishedPagesContract`, which
+reads and never writes. The class of the preset reads through the
+database of the API. A site whose visitors read by a role of their own,
+one granted `SELECT` on `pages` and nothing more, puts a class of its own
+under the contract, over the queries of that role:
+
+```ts
+// src/providers/published.ts
+import type { PublishedPagesProvider } from "@zoobzio/operations/types";
+
+import { PublishedPagesContract } from "@zoobzio/operations/contracts";
+import { toPublishedPageArguments } from "@zoobzio/utils/dao";
+import { toPublishedPage, toPublishedTree } from "@zoobzio/utils/dto";
+import { NotFoundException } from "open-apiary";
+
+import { visitors } from "../db";
+
+export default class VisitorPages implements PublishedPagesProvider {
+  static readonly contract = PublishedPagesContract;
+
+  async tree() {
+    const tree = toPublishedTree(await visitors.pages.published.tree());
+    if (tree === null) throw new NotFoundException("the site shows no page");
+    return tree;
+  }
+
+  async resolve(path: string) {
+    const row = await visitors.pages.published.resolve.first(
+      toPublishedPageArguments({ path }),
+    );
+    if (row === null) throw new NotFoundException(`no page at ${path}`);
+    return toPublishedPage(row);
+  }
+}
+```
+
+### Kinds and blocks
+
+The preset takes any `kind`, any JSON object for a `config`, and any
+block that has the envelope of one, `{ id, type, payload }` with an id
+that is one block's in its list. Which kinds a site has, what the config
+of each holds, and what the payload of a type of block holds are in the
+site's own code: its kinds and its adapters. A site that holds a page to
+them writes the `PUT /pages/{id}/content` itself, which takes the place of
+the preset's, and writes through the same provider:
+
+```ts
+// src/endpoints/putPagesByIdContent.ts
+import { PagesContract } from "@zoobzio/operations/contracts";
+import { PageNotFound, PageStale } from "@zoobzio/operations/exceptions";
+import { page, pageContent, pagePath } from "@zoobzio/schema/wire";
+
+export default apiary
+  .PUT("/pages/{id}/content", { path: pagePath, body: pageContent }, page)
+  .handle((ctx, input) => {
+    const content = CONTENT.safeParse(input.body); // the site's own schema
+    if (!content.success) {
+      throw new BadRequestException(z.prettifyError(content.error));
+    }
+    return ctx.resolve(PagesContract).write(input.path.id, content.data);
+  })
+  .withExceptions(PageNotFound, PageStale, BadRequestException)
+  .withScopes("pages:write");
+```
+
+`POST /pages` takes the same three, and is replaced the same way. A page
+comes back with what it holds as stored: a block of a type the site no
+longer has, or a payload its schema no longer reads, is for whatever
+draws the page to set aside, as [`@zoobzio/blocks`](../../services/blocks/)
+does.
+
 ## Layout
 
 ```
 apiary.config.ts       the kit config of the preset
 src/                   the preset, in the layout the kit fixes
-  endpoints/           users.ts, roles.ts and views.ts, each endpoint a named export
+  endpoints/           users.ts, roles.ts, views.ts, pages.ts and published.ts, each endpoint a named export
   contracts/           one contract in each file
-  exceptions/          UserNotFound, EmailTaken and RoleNotFound
-  providers/           the classes of the users, the roles and the views
+  exceptions/          UserNotFound, EmailTaken, RoleNotFound, and those of the pages
+  providers/           the classes of the users, the roles, the views and the pages
   types/               the interface of each contract, and the `user` of a Caller
   vocabulary.d.ts      the scopes `withScopes` takes: those of @zoobzio/patents
 .output/               the build (generated, not committed)

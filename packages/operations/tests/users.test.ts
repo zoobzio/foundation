@@ -49,13 +49,14 @@ beforeAll(async () => {
 
 beforeEach(async () => {
   db = await open(files);
-  const { users, identities, views } = db;
+  const { users, identities, views, pages } = db;
   api = makeApiary(bundle).register(
     DatabaseContract,
     class implements Database {
       readonly users = users;
       readonly identities = identities;
       readonly views = views;
+      readonly pages = pages;
     },
   );
   lines = [];
@@ -105,6 +106,17 @@ describe("the build", () => {
       "GET /views/{surface}": [],
       "PUT /views/{surface}/{id}": [],
       "DELETE /views/{surface}/{id}": [],
+      "GET /pages": ["pages:read"],
+      "POST /pages": ["pages:write"],
+      "GET /pages/{id}": ["pages:read"],
+      "PUT /pages/{id}": ["pages:write"],
+      "DELETE /pages/{id}": ["pages:write"],
+      "PUT /pages/{id}/content": ["pages:write"],
+      "PUT /pages/{id}/published": ["pages:write"],
+      "DELETE /pages/{id}/published": ["pages:write"],
+      "PUT /pages/{id}/position": ["pages:write"],
+      "GET /published/tree": [],
+      "GET /published/page": [],
     });
   });
 
