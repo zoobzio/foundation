@@ -25,6 +25,7 @@
       "@zoobzio/timeline",
       "@zoobzio/views",
       "@zoobzio/blocks",
+      "@zoobzio/pages",
       "@zoobzio/prose",
       "@zoobzio/icons",
       "@zoobzio/theme",

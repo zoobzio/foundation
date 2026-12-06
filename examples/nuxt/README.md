@@ -1,7 +1,7 @@
 # examples/nuxt
 
-A fake app that extends the foundation Nuxt layer and renders six pages,
-the rich text editor, the calendar, the timeline, the blocks, the browser, the explorer, and the table, with a mock stylesheet
+A fake app that extends the foundation Nuxt layer and renders a page each for
+the rich text editor, the calendar, the timeline, the blocks, the pages, the browser, the explorer, and the table, with a mock stylesheet
 over the layer's tokens. It is where a change to any of them is seen
 working in a real app, with real styling, before it ships.
 
@@ -34,7 +34,18 @@ card's buttons edit and remove its block and its grip drags it to another
 place; the button over the cards adds a block from the adapters on offer.
 A block is added and edited in a dialog, through the form its adapter's
 schema and its renderer's derive, and the page is drawn again as the form
-is saved. The list as it would be stored is shown beneath. `/browser` holds a
+is saved. The list as it would be stored is shown beneath. `/site` holds a
+site of pages over a fake backend, a few records in memory behind the
+actions an API over the pages would answer: a menu of the tree, and the
+page at the address, opened and drawn as the page is built, its blocks
+with it. `/site/about` and `/site/sermons` are made as a `split`, which
+draws two regions, and the rest as a `stack`, which draws one. What is
+drawn is the draft of the open page: the bar over it makes the draft the
+other kind, which keeps every region, reverts it, saves it over the
+revision that was read, and publishes or unpublishes the page, and the
+draft as it would be stored is shown beneath. `/site/events` is a draft,
+and `/site/about/team` is on the site only while `/site/about` is.
+`/browser` holds a
 `Browser` over a fake backend, a folder tree in memory: the search and the
 sort menu in its toolbar, the trail and the listing's counts as the head of
 its table, folders that show their total size and latest change in the
@@ -67,17 +78,21 @@ app/layouts/default.vue     — the shared header: the demos and the scheme
 app/pages/index.vue         — the editor and its output
 app/pages/calendar.vue      — the calendar and the selected occurrence
 app/pages/timeline.vue      — the timeline and the selected commit
+app/pages/site/[[...path]].vue — the site: its menu, the open page, and its draft
 app/pages/browser.vue       — the browser and its fetch params
 app/pages/explorer.vue      — the explorer and what it holds
 app/pages/table.vue         — the table and its fetch params
 app/composables/team.ts     — the calendar's factory and its fake backend
 app/composables/history.ts  — the timeline's factory and its fake backend
+app/composables/site.ts     — the pages' factory, its two kinds, and its fake backend
+app/components/page-*.vue   — the layouts of the two kinds
 app/composables/assets.ts   — the browser's and the explorer's factories and their one fake backend
 app/composables/orders.ts   — the table's factory and its fake backend
 app/assets/css/app.css      — the page shell, on aurora's tokens
 app/assets/css/editor.css   — the editor: toolbar, tools, separators, content
 app/assets/css/calendar.css — the calendar: toolbar, grid, agenda, occurrences
 app/assets/css/timeline.css — the timeline: search, groups, cards, load more
+app/assets/css/pages.css    — the page, the two layouts, and the demo's menu and bar
 app/assets/css/browser.css  — the browser: search, sort, head, rows, checkboxes
 app/assets/css/explorer.css — the explorer: toolbar, tree rows, cells, checkboxes
 app/assets/css/table.css    — the table: search, columns, headers, rows, pagination

@@ -1,0 +1,158 @@
+/*
+ * The pages: the page bound to the layer's bare hooks, the two layouts of
+ * the example's kinds, and the chrome of the demo around them.
+ */
+
+.f-page {
+  display: grid;
+}
+
+.f-page-region {
+  min-width: 0;
+}
+
+/* --- the layouts: what each kind lays its regions out as --------------- */
+
+.layout-split {
+  display: grid;
+  gap: var(--space-6);
+  align-items: start;
+}
+
+/* Two columns only while the second region holds a block. */
+.layout-split[data-aside="true"] {
+  grid-template-columns: minmax(0, 1fr) minmax(12rem, 18rem);
+}
+
+.layout-split[data-aside="true"][data-side="start"] {
+  grid-template-columns: minmax(12rem, 18rem) minmax(0, 1fr);
+}
+
+.layout-split[data-side="start"] .layout-aside {
+  order: -1;
+}
+
+.layout-main {
+  min-width: 0;
+}
+
+.layout-aside {
+  min-width: 0;
+  padding: var(--space-4);
+  background: var(--surface-container);
+  border: 1px var(--stroke-solid) var(--outline-muted);
+  border-radius: var(--shape-md);
+}
+
+/* A narrow column draws its cards one under another. */
+.layout-aside .f-block-cards[data-columns] .f-block-cards-items {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (max-width: 48rem) {
+  .layout-split[data-aside="true"],
+  .layout-split[data-aside="true"][data-side="start"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* --- the demo: the site's menu, and the bar over the open page --------- */
+
+.pages-menu {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px var(--stroke-solid) var(--outline-muted);
+}
+
+.pages-menu-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-3);
+  font: var(--type-label);
+  letter-spacing: var(--type-label-letter-spacing);
+  color: var(--on-surface-muted);
+  text-decoration: none;
+  border: 1px var(--stroke-solid) transparent;
+  border-radius: var(--shape-md);
+}
+
+/* A page under another is set in from it. */
+.pages-menu-link[data-nested]::before {
+  content: "↳";
+}
+
+.pages-menu-link:hover {
+  color: var(--on-surface);
+  background: var(--surface-container);
+}
+
+/* The page that is open, and not those it is under. */
+.pages-menu-link.router-link-exact-active {
+  color: var(--on-surface);
+  border-color: var(--outline-muted);
+  background: var(--surface-container);
+}
+
+.pages-badge {
+  padding: 0 var(--space-2);
+  font-size: 0.6875rem;
+  text-transform: uppercase;
+  color: var(--on-surface-muted);
+  border: 1px var(--stroke-solid) var(--outline-muted);
+  border-radius: var(--shape-md);
+}
+
+.pages-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.pages-trail {
+  flex: 1;
+  min-width: 12rem;
+  font: var(--type-label);
+  letter-spacing: var(--type-label-letter-spacing);
+  color: var(--on-surface-muted);
+}
+
+.pages-kinds {
+  display: inline-flex;
+  gap: var(--space-1);
+}
+
+.pages-button {
+  padding: var(--space-1) var(--space-3);
+  font: var(--type-label);
+  letter-spacing: var(--type-label-letter-spacing);
+  color: var(--on-surface);
+  background: var(--surface);
+  border: 1px var(--stroke-solid) var(--outline-muted);
+  border-radius: var(--shape-md);
+  cursor: pointer;
+}
+
+.pages-button:hover:not(:disabled) {
+  border-color: var(--primary);
+}
+
+.pages-button:disabled {
+  color: var(--on-surface-muted);
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.pages-button[aria-pressed="true"] {
+  background: var(--surface-container);
+  border-color: var(--primary);
+}
+
+.pages-button-primary:not(:disabled) {
+  color: var(--on-primary);
+  background: var(--primary);
+  border-color: var(--primary);
+}

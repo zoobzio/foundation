@@ -7,6 +7,7 @@ import type { ExplorerHooks } from "./types/explorer";
 import type { FormHooks } from "./types/form";
 import type { Logger } from "./types/log";
 import type { IconAlias } from "./types/icon";
+import type { PagesHooks } from "./types/pages";
 import type { TableHooks } from "./types/table";
 import type { TimelineHooks } from "./types/timeline";
 import type { ViewsHooks } from "./types/views";
@@ -145,6 +146,7 @@ declare module "#app" {
       EditorHooks,
       ExplorerHooks,
       FormHooks,
+      PagesHooks,
       TableHooks,
       TimelineHooks,
       ViewsHooks {}

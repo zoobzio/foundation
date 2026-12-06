@@ -93,6 +93,7 @@
     "@zoobzio/explorer": "workspace:*",
     "@zoobzio/form": "workspace:*",
     "@zoobzio/kit": "workspace:*",
+    "@zoobzio/pages": "workspace:*",
     "@zoobzio/query": "workspace:*",
     "@zoobzio/sync": "workspace:*",
     "@zoobzio/table": "workspace:*",

@@ -236,6 +236,9 @@ importers:
       '@zoobzio/nuxt':
         specifier: workspace:*
         version: link:../../integrations/nuxt
+      '@zoobzio/pages':
+        specifier: workspace:*
+        version: link:../../services/pages
       '@zoobzio/prose':
         specifier: workspace:*
         version: link:../../packages/prose
@@ -312,6 +315,9 @@ importers:
       '@zoobzio/kit':
         specifier: workspace:*
         version: link:../../packages/kit
+      '@zoobzio/pages':
+        specifier: workspace:*
+        version: link:../../services/pages
       '@zoobzio/prose':
         specifier: workspace:*
         version: link:../../packages/prose
@@ -415,6 +421,9 @@ importers:
       '@zoobzio/kit':
         specifier: workspace:*
         version: link:../../packages/kit
+      '@zoobzio/pages':
+        specifier: workspace:*
+        version: link:../../services/pages
       '@zoobzio/query':
         specifier: workspace:*
         version: link:../../services/query
@@ -739,6 +748,18 @@ importers:
       objectively:
         specifier: 'catalog:'
         version: 0.3.0
+      zod:
+        specifier: 'catalog:'
+        version: 4.6.7
+
+  services/pages:
+    dependencies:
+      '@zoobzio/blocks':
+        specifier: workspace:*
+        version: link:../blocks
+      '@zoobzio/kit':
+        specifier: workspace:*
+        version: link:../../packages/kit
       zod:
         specifier: 'catalog:'
         version: 4.6.7

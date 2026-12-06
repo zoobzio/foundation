@@ -42,11 +42,11 @@ const picker = defineSelect({
 
 ```
 src/
-  components/        — interactive components (34) plus the stateless data components: the table (table.vue and its table-* parts), the form (form.vue, form-field.vue, and form-group.vue), the browser (browser.vue and its browser-* parts), the explorer (explorer.vue, over tree.vue), the editor (editor.vue), the code editor (code.vue), the calendar (calendar.vue), the timeline (timeline.vue), the saved views (views.vue), and the blocks (blocks.vue, its block-* renderers, and block-editor.vue)
-  composables/       — usePassthrough, useForward, useModel, useContext, useSelection, useSearch, useScroller, useDrag, useKeywords, usePaginate, useServiceRefs, useServiceEmits, useSync, useEditor, useCode, useCalendar, useTimeline, useBlocks
+  components/        — interactive components (34) plus the stateless data components: the table (table.vue and its table-* parts), the form (form.vue, form-field.vue, and form-group.vue), the browser (browser.vue and its browser-* parts), the explorer (explorer.vue, over tree.vue), the editor (editor.vue), the code editor (code.vue), the calendar (calendar.vue), the timeline (timeline.vue), the saved views (views.vue), the blocks (blocks.vue, its block-* renderers, and block-editor.vue), and the page (page.vue)
+  composables/       — usePassthrough, useForward, useModel, useContext, useSelection, useSearch, useScroller, useDrag, useKeywords, usePaginate, useServiceRefs, useServiceEmits, useSync, useEditor, useCode, useCalendar, useTimeline, useBlocks, usePage
   definitions/       — define<Name>(definition | source) constructors
   types/             — common, events, passthrough (Passthrough, Rendered, PT), forward, slots, context, definition, wrap; per-component types in core/
-  utils/             — passthrough merge, forward render, part (renders a Rendered part's `as`), wrap (a component with a pt layer and slot defaults), define runtime, date, file, keywords, paginate, table, browser, explorer, sync, editor, code, calendar, timeline, blocks
+  utils/             — passthrough merge, forward render, part (renders a Rendered part's `as`), wrap (a component with a pt layer and slot defaults), define runtime, date, file, keywords, paginate, table, browser, explorer, sync, editor, code, calendar, timeline, blocks, page
   constants/         — constants by domain: date, filter, pagination, popper, scroll, selection, form, table, browser, explorer, sync, editor, code, calendar, timeline, views, blocks
 tests/               — vitest + happy-dom, mirroring src/ path-for-path
 ```
@@ -808,6 +808,76 @@ The package sets no layout: the root is a `f-block-editor` holding a
 stand side by side. A card carries `data-block`, `data-type`, and
 `data-status`, and `f-block-editor-dragging`, `f-block-editor-drop-before`,
 and `f-block-editor-drop-after` while one is dragged.
+
+`page.vue` renders a headless [`@zoobzio/pages`](../../services/pages/)
+service: the draft of the page it has open, read through its kind and
+laid out by the component the app pairs that kind with. It owns no state,
+and relays the service's events as emits. The service's state container
+must be reactive for the page to update.
+
+```ts
+import { reactive } from "vue";
+import { PagesService, createPagesState } from "@zoobzio/pages";
+import Page from "@zoobzio/vue/components/page.vue";
+
+const state = reactive(createPagesState());
+const service = new PagesService("site", { kind: "stack" }, state, {
+  kinds: { stack, split },
+  // tree, fetch, write, and the rest of the wiring
+});
+await service.open(id);
+```
+
+```vue
+<Page
+  :service="service"
+  :layouts="{ stack: Stack, split: Split }"
+  :adapters="adapters"
+/>
+```
+
+A layout is the component of one kind. It is handed the page's `config`,
+through the kind's schema, and its `regions`, the list of blocks under
+each name the kind draws, and it places a region by rendering the slot of
+the region's name. `PageLayoutProps<K>` and `PageLayoutSlots<K>`, in
+`types/components/page`, are the two for the kind under a key.
+
+```vue
+<!-- split.vue -->
+<template>
+  <div :data-side="config.side">
+    <main><slot name="main" /></main>
+    <aside v-if="regions.aside.length"><slot name="aside" /></aside>
+  </div>
+</template>
+```
+
+Each region is a list a blocks service holds, and the page makes one per
+region, under the id `page-<page id>-<region>`, over the `adapters` and a
+reactive container of its own. It keeps each service with its list as the
+draft changes: a recast keeps the services of the regions both kinds
+draw, a block new to a list is fetched, and so is one whose payload
+changed. The services are made per page, so two pages never share what
+was fetched. The blocks are fetched as the page is set up, and before a
+server sends it. `blocks` makes a region's service where the app holds
+the state, such as one a server's fetches are carried to the visitor in:
+it is handed `{ id, name, scope, blocks }`.
+
+A draft that cannot be drawn renders the `unread` slot, with
+`unread: { stage, error }` in its context: the stage is `kind` or
+`config`, as the service tells them, or `layout`, for a kind no layout
+draws. The root is a `f-page` carrying `data-kind` and `data-status`
+(`drawn`, `unread`, or `empty`, with no page open), and a region a
+`f-page-region` carrying `data-region`.
+
+The parts are `root`, `layout`, whose result is handed to the layout
+over the config and the regions, and per region `region` and `blocks`,
+the blocks component, another through `as`. The slots are `region`,
+which replaces what a region is drawn with; the blocks' own `pending`
+and `failed`; `unread`; and `empty`. The page relays every domain event
+of the service. `usePage(service, blocks)` is the view model on its own:
+the reading, the regions with their services, and `init`, which resolves
+once every block has been fetched.
 
 `views.vue` renders a headless `@zoobzio/views` service: the saved views
 of a table or a browser as a row of tabs, and the actions of the active

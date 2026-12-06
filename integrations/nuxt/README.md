@@ -421,18 +421,19 @@ const users = useUsers(() => ({
 }));
 ```
 
-| Factory          | Store            | Hooks relayed                                                                                                                                   |
-| ---------------- | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `createTable`    | `accessTable`    | `table:updated`, `table:filtered`, `table:restored`                                                                                             |
-| `createForm`     | `accessForm`     | `form:initialized`, `form:submitted`, `form:rejected`, `form:restored`, `form:reset`, `form:failed`                                             |
-| `createBrowser`  | `accessBrowser`  | `browser:updated`, `browser:navigated`, `browser:filtered`, `browser:restored`                                                                  |
-| `createExplorer` | `accessExplorer` | `explorer:updated`, `explorer:toggled`, `explorer:filtered`, `explorer:restored`                                                                |
-| `createEditor`   | `accessEditor`   | `editor:loaded`, `editor:updated`, `editor:mounted`, `editor:unmounted`                                                                         |
-| `createCode`     | `accessCode`     | `code:loaded`, `code:updated`, `code:mounted`, `code:unmounted`                                                                                 |
-| `createCalendar` | `accessCalendar` | `calendar:navigated`, `calendar:loaded`, `calendar:changed`, `calendar:selected`, `calendar:filtered`, `calendar:restored`                      |
-| `createTimeline` | `accessTimeline` | `timeline:loaded`, `timeline:appended`, `timeline:selected`, `timeline:filtered`, `timeline:restored`                                           |
-| `createViews`    | `accessViews`    | `views:initialized`, `views:selected`, `views:saved`, `views:renamed`, `views:removed`, `views:reverted`, `views:failed`                        |
-| `createBlocks`   | `accessBlocks`   | `blocks:initialized`, `blocks:loaded`, `blocks:inserted`, `blocks:moved`, `blocks:removed`, `blocks:updated`, `blocks:fetched`, `blocks:failed` |
+| Factory          | Store            | Hooks relayed                                                                                                                                                                                                                                                 |
+| ---------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `createTable`    | `accessTable`    | `table:updated`, `table:filtered`, `table:restored`                                                                                                                                                                                                           |
+| `createForm`     | `accessForm`     | `form:initialized`, `form:submitted`, `form:rejected`, `form:restored`, `form:reset`, `form:failed`                                                                                                                                                           |
+| `createBrowser`  | `accessBrowser`  | `browser:updated`, `browser:navigated`, `browser:filtered`, `browser:restored`                                                                                                                                                                                |
+| `createExplorer` | `accessExplorer` | `explorer:updated`, `explorer:toggled`, `explorer:filtered`, `explorer:restored`                                                                                                                                                                              |
+| `createEditor`   | `accessEditor`   | `editor:loaded`, `editor:updated`, `editor:mounted`, `editor:unmounted`                                                                                                                                                                                       |
+| `createCode`     | `accessCode`     | `code:loaded`, `code:updated`, `code:mounted`, `code:unmounted`                                                                                                                                                                                               |
+| `createCalendar` | `accessCalendar` | `calendar:navigated`, `calendar:loaded`, `calendar:changed`, `calendar:selected`, `calendar:filtered`, `calendar:restored`                                                                                                                                    |
+| `createTimeline` | `accessTimeline` | `timeline:loaded`, `timeline:appended`, `timeline:selected`, `timeline:filtered`, `timeline:restored`                                                                                                                                                         |
+| `createViews`    | `accessViews`    | `views:initialized`, `views:selected`, `views:saved`, `views:renamed`, `views:removed`, `views:reverted`, `views:failed`                                                                                                                                      |
+| `createBlocks`   | `accessBlocks`   | `blocks:initialized`, `blocks:loaded`, `blocks:inserted`, `blocks:moved`, `blocks:removed`, `blocks:updated`, `blocks:fetched`, `blocks:failed`                                                                                                               |
+| `createPages`    | `accessPages`    | `pages:initialized`, `pages:loaded`, `pages:opened`, `pages:closed`, `pages:edited`, `pages:reverted`, `pages:saved`, `pages:stale`, `pages:created`, `pages:updated`, `pages:moved`, `pages:removed`, `pages:published`, `pages:unpublished`, `pages:failed` |
 
 `createTable`, `createBrowser`, `createExplorer`, `createCalendar`, and `createTimeline` take a `refresh` beside the `fetch`: with
 it the service has a sync, the refresh button opens the sync menu, its
@@ -565,6 +566,55 @@ An adapter's `label` and `description` take a message of the app's
 contract and resolve as the service is built, so `roster` reads in the
 visitor's locale. An adapter also takes an `icon`, an alias of the app's
 icons, for a builder to draw beside its label.
+
+`createPages` builds a site's pages: the tree, the page that is open,
+and a draft of what it is made of, over the actions of an API. The store
+holds the tree and the open page, so `init` and `open` inside
+`useAsyncData` read as the page is built and nothing again once the
+visitor has it. A kind's `label` and `description` resolve as an
+adapter's do. A failure is logged as a warning under the service's id,
+and so is a save that found the page written since.
+
+```ts
+import { createPages } from "@zoobzio/nuxt/factories/pages";
+
+export const useSite = createPages("site", {
+  kind: "stack",
+  kinds: { stack, split },
+  tree: () => api.getPages(),
+  fetch: (id) => api.getPagesById(id),
+  write: (id, write) => api.putPagesByIdContent(id, write),
+  // create, update, publish, unpublish, move, remove
+});
+```
+
+```vue
+<script setup lang="ts">
+const site = useSite();
+await useAsyncData(`site-${path}`, async () => {
+  await site.init();
+  await site.open(site.at(path)!.id, { force: true });
+  return true;
+});
+</script>
+
+<template>
+  <Page
+    :service="site"
+    :layouts="{ stack: Stack, split: Split }"
+    :adapters="adapters"
+  />
+</template>
+```
+
+`Page` draws the draft of the open page through the layout of its kind,
+and each region through the layer's `Blocks`. A region's blocks service
+is built as `createBlocks` builds one, over the store
+`blocks-page-<page id>-<region>`: what a server fetched for a region
+comes to the visitor with the page, its events are on the hook bus under
+`page-<page id>-<region>`, and a block that fails is logged under that
+id. The blocks are fetched as `Page` is set up, with nothing for the page
+to await.
 
 The hook names and payloads are declared on `RuntimeNuxtHooks` in
 `app/app.d.ts`; the option, initial-state, and hook types live in

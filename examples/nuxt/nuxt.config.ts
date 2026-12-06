@@ -11,6 +11,7 @@ export default defineNuxtConfig({
     "~/assets/css/calendar.css",
     "~/assets/css/timeline.css",
     "~/assets/css/blocks.css",
+    "~/assets/css/pages.css",
     "~/assets/css/browser.css",
     "~/assets/css/explorer.css",
     "~/assets/css/table.css",

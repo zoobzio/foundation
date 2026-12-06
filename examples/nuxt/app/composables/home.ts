@@ -230,7 +230,13 @@ const stored: Block[] = [
   },
 ];
 
+/**
+ * The adapters of the app, by type: what answers the blocks of the page
+ * here, and those of every region of the site's pages.
+ */
+export const adapters = { welcome, article, sermons, week, recording };
+
 export const useHome = createBlocks("home", {
-  adapters: { welcome, article, sermons, week, recording },
+  adapters,
   initial: { blocks: stored },
 });

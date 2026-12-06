@@ -1,0 +1,9 @@
+---
+"@zoobzio/pages": patch
+---
+
+`@zoobzio/pages` is the headless service an admin edits the pages of a site through: the tree, the page that is open, a draft of what it is made of, and the lifecycle around them. It stores nothing: each read and write is an action of its wiring, in the shapes the endpoints of `@zoobzio/operations` answer with.
+
+A page is made as a kind. `Kinds` is the app's registry of them, extended by declaration merging, and `defineKind` makes one from a Zod schema of its config and the names of the regions it draws, each a list of blocks. `readPage` reads what a page is made of through its kind, with no service: the config through the schema, a list for each region the kind draws, and the lists it holds and does not draw. It is what a site draws a page it was handed with.
+
+The service holds a draft of the open page and says whether it has `drifted` from what was saved. `fill`, `edit` and `recast` write it, and a recast keeps every region, so one back loses nothing. `save` stores it over the revision that was read: a page written since is held as a `conflict`, settled by `save({ overwrite: true })` or by `refresh()`. `create`, `update`, `move`, `remove`, `publish` and `unpublish` change the tree.

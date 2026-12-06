@@ -59,6 +59,7 @@
     "@zoobzio/form": "workspace:*",
     "@zoobzio/icons": "workspace:*",
     "@zoobzio/kit": "workspace:*",
+    "@zoobzio/pages": "workspace:*",
     "@zoobzio/prose": "workspace:*",
     "@zoobzio/query": "workspace:*",
     "@zoobzio/sync": "workspace:*",
