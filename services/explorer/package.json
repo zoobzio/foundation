@@ -1,6 +1,6 @@
 {
   "name": "@zoobzio/explorer",
-  "version": "0.1.15",
+  "version": "0.1.16",
   "description": "Headless explorer service: a folder tree a branch at a time, expand and collapse, file sort, selection, action joins, and a query over the columns. No framework dependency.",
   "license": "MIT",
   "author": {

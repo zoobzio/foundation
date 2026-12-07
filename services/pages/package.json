@@ -1,6 +1,6 @@
 {
   "name": "@zoobzio/pages",
-  "version": "0.1.15",
+  "version": "0.1.16",
   "description": "Headless pages service: the tree of a site's pages, the page that is open, its kind and what it is made of, drift from what was saved, and the save, publish, move, and remove lifecycle. No framework dependency.",
   "license": "MIT",
   "author": {

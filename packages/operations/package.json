@@ -1,6 +1,6 @@
 {
   "name": "@zoobzio/operations",
-  "version": "0.1.15",
+  "version": "0.1.16",
   "description": "The API preset the foundation's apps share: the endpoints over the users of a site, their roles and scopes, over the saved views of its lists, and over its pages, built by @open-apiary/kit into a build an app's own API takes in.",
   "license": "MIT",
   "author": {
