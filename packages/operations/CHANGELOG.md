@@ -1,5 +1,20 @@
 # @zoobzio/operations
 
+## 0.1.17
+
+### Patch Changes
+
+- [`9a42abe`](https://github.com/zoobzio/foundation/commit/9a42abe17b98c1c3636d9e2e1ee92fb77cf319aa) Thanks [@zoobzio](https://github.com/zoobzio)! - A JSON value is one named model, `Json`, in place of a new recursive validator at each place one is held.
+
+  In `@zoobzio/schema`, the `payload` and `draw` of a block and the `payload` of a view's save share one validator, registered under the id `Json`, where each called `z.json()` for its own. A document names it once and refers to it, so the schema of a JSON value no longer recurses inline.
+
+  `@zoobzio/operations` exports the types of its OpenAPI document at `@zoobzio/operations/openapi`, and is built on `open-apiary` 0.0.8.
+
+- Updated dependencies [[`9a42abe`](https://github.com/zoobzio/foundation/commit/9a42abe17b98c1c3636d9e2e1ee92fb77cf319aa)]:
+  - @zoobzio/schema@0.1.17
+  - @zoobzio/utils@0.1.17
+  - @zoobzio/database@0.1.17
+
 ## 0.1.16
 
 ### Patch Changes

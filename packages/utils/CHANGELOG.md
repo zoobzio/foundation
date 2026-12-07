@@ -1,5 +1,12 @@
 # @zoobzio/utils
 
+## 0.1.17
+
+### Patch Changes
+
+- Updated dependencies [[`9a42abe`](https://github.com/zoobzio/foundation/commit/9a42abe17b98c1c3636d9e2e1ee92fb77cf319aa)]:
+  - @zoobzio/schema@0.1.17
+
 ## 0.1.16
 
 ### Patch Changes

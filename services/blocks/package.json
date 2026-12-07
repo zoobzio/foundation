@@ -1,6 +1,6 @@
 {
   "name": "@zoobzio/blocks",
-  "version": "0.1.16",
+  "version": "0.1.17",
   "description": "Headless blocks service: a list of block configs, each a query its adapter answers with what a renderer draws, with the fetch of them all, per-block status, draw overrides, and the edits a builder makes. No framework dependency.",
   "license": "MIT",
   "author": {

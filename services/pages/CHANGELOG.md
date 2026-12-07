@@ -1,5 +1,13 @@
 # @zoobzio/pages
 
+## 0.1.17
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @zoobzio/kit@0.1.17
+  - @zoobzio/blocks@0.1.17
+
 ## 0.1.16
 
 ### Patch Changes

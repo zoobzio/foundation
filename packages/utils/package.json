@@ -1,6 +1,6 @@
 {
   "name": "@zoobzio/utils",
-  "version": "0.1.16",
+  "version": "0.1.17",
   "description": "The transforms between the shapes of @zoobzio/schema: a row of the database into what the API answers with, what a request carries into the arguments of a query, and a record into what a form holds and back.",
   "license": "MIT",
   "author": {

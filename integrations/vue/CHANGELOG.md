@@ -1,5 +1,25 @@
 # @zoobzio/vue
 
+## 0.1.17
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @zoobzio/kit@0.1.17
+  - @zoobzio/query@0.1.17
+  - @zoobzio/sync@0.1.17
+  - @zoobzio/browser@0.1.17
+  - @zoobzio/explorer@0.1.17
+  - @zoobzio/form@0.1.17
+  - @zoobzio/table@0.1.17
+  - @zoobzio/editor@0.1.17
+  - @zoobzio/code@0.1.17
+  - @zoobzio/calendar@0.1.17
+  - @zoobzio/timeline@0.1.17
+  - @zoobzio/views@0.1.17
+  - @zoobzio/blocks@0.1.17
+  - @zoobzio/pages@0.1.17
+
 ## 0.1.16
 
 ### Patch Changes
