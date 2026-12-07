@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { json } from "./json";
+
 /** The list a view is over, as a segment of a route. */
 export const viewSurface = z
   .string()
@@ -55,6 +57,6 @@ export const views = z.array(view);
 export const viewBody = z
   .object({
     name: z.string().min(1),
-    payload: z.json(),
+    payload: json,
   })
   .meta({ description: "A save of a view: its name and its arrangement." });

@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { json } from "./json";
+
 /**
  * A block of a page, as it is stored: the config that
  * `@zoobzio/blocks` holds a list of. `type` names the adapter that answers
@@ -26,13 +28,9 @@ export const block = z
         description: "The adapter that answers the payload, by its key.",
         examples: ["sermons"],
       }),
-    payload: z.json().meta({
-      description:
-        "The query the adapter answers, or the content itself: any JSON value, held to no shape here.",
-      examples: [{ limit: 3 }],
-    }),
+    payload: json,
     draw: z
-      .record(z.string(), z.json())
+      .record(z.string(), json)
       .optional()
       .meta({
         description:

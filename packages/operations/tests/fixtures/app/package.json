@@ -28,7 +28,10 @@
       "import": "./.output/types.mjs"
     },
     "./manifest.json": "./.output/manifest.json",
-    "./openapi.json": "./.output/openapi.json"
+    "./openapi.json": "./.output/openapi.json",
+    "./openapi": {
+      "types": "./.output/openapi.d.ts"
+    }
   },
   "dependencies": {
     "@zoobzio/operations": "workspace:*"
