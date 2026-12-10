@@ -1,0 +1,94 @@
+{
+  "outline": {
+    "defaultMessage": "Outline",
+    "description": "The toolbar button of the PDF viewer that opens and shuts the panel of the document's outline, its table of contents."
+  },
+  "previous": {
+    "defaultMessage": "Previous page",
+    "description": "The toolbar button of the PDF viewer that goes to the page before."
+  },
+  "next": {
+    "defaultMessage": "Next page",
+    "description": "The toolbar button of the PDF viewer that goes to the page after."
+  },
+  "zoomOut": {
+    "defaultMessage": "Zoom out",
+    "description": "The toolbar button of the PDF viewer that makes the pages smaller."
+  },
+  "zoomIn": {
+    "defaultMessage": "Zoom in",
+    "description": "The toolbar button of the PDF viewer that makes the pages larger."
+  },
+  "fitWidth": {
+    "defaultMessage": "Fit width",
+    "description": "The toolbar button of the PDF viewer that sizes a page to the width of the view."
+  },
+  "fitPage": {
+    "defaultMessage": "Fit page",
+    "description": "The toolbar button of the PDF viewer that sizes a whole page into the view."
+  },
+  "rotate": {
+    "defaultMessage": "Rotate",
+    "description": "The toolbar button of the PDF viewer that turns the view a quarter clockwise. The document is not changed."
+  },
+  "pointer": {
+    "defaultMessage": "Select",
+    "description": "The toolbar button of the PDF viewer for the pointer that selects text and follows links."
+  },
+  "pan": {
+    "defaultMessage": "Pan",
+    "description": "The toolbar button of the PDF viewer for the pointer that drags the view."
+  },
+  "download": {
+    "defaultMessage": "Download",
+    "description": "The toolbar button of the PDF viewer that saves the document as a file."
+  },
+  "print": {
+    "defaultMessage": "Print",
+    "description": "The toolbar button of the PDF viewer that prints the document."
+  },
+  "page": {
+    "defaultMessage": "Page",
+    "description": "The accessible name of the PDF viewer's input for the number of the current page."
+  },
+  "search": {
+    "defaultMessage": "Search",
+    "description": "The accessible name and the placeholder of the PDF viewer's search input."
+  },
+  "previousHit": {
+    "defaultMessage": "Previous",
+    "description": "The button of the PDF viewer's search that moves to the hit before."
+  },
+  "nextHit": {
+    "defaultMessage": "Next",
+    "description": "The button of the PDF viewer's search that moves to the hit after."
+  },
+  "expand": {
+    "defaultMessage": "Expand",
+    "description": "The button of a row of the PDF viewer's outline that shows the rows under it."
+  },
+  "collapse": {
+    "defaultMessage": "Collapse",
+    "description": "The button of a row of the PDF viewer's outline that hides the rows under it."
+  },
+  "idle": {
+    "defaultMessage": "No document",
+    "description": "What the PDF viewer shows in place of the pages while no document is open."
+  },
+  "loading": {
+    "defaultMessage": "Loading…",
+    "description": "What the PDF viewer shows in place of the pages while a document opens."
+  },
+  "error": {
+    "defaultMessage": "The document could not be opened",
+    "description": "What the PDF viewer shows in place of the pages when a document failed to open."
+  },
+  "password": {
+    "defaultMessage": "Password",
+    "description": "The label of the field a password-protected PDF asks its password with."
+  },
+  "unlock": {
+    "defaultMessage": "Unlock",
+    "description": "The button that opens a password-protected PDF with the password typed."
+  }
+}

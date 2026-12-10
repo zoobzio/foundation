@@ -42,12 +42,12 @@ const picker = defineSelect({
 
 ```
 src/
-  components/        — interactive components (34) plus the stateless data components: the table (table.vue and its table-* parts), the form (form.vue, form-field.vue, and form-group.vue), the browser (browser.vue and its browser-* parts), the explorer (explorer.vue, over tree.vue), the editor (editor.vue), the code editor (code.vue), the calendar (calendar.vue), the timeline (timeline.vue), the saved views (views.vue), the blocks (blocks.vue, its block-* renderers, and block-editor.vue), and the page (page.vue)
-  composables/       — usePassthrough, useForward, useModel, useContext, useSelection, useSearch, useScroller, useDrag, useKeywords, usePaginate, useServiceRefs, useServiceEmits, useSync, useEditor, useCode, useCalendar, useTimeline, useBlocks, usePage
+  components/        — interactive components (34) plus the stateless data components: the table (table.vue and its table-* parts), the form (form.vue, form-field.vue, and form-group.vue), the browser (browser.vue and its browser-* parts), the explorer (explorer.vue, over tree.vue), the editor (editor.vue), the code editor (code.vue), the PDF viewer (pdf.vue), the calendar (calendar.vue), the timeline (timeline.vue), the saved views (views.vue), the blocks (blocks.vue, its block-* renderers, and block-editor.vue), and the page (page.vue)
+  composables/       — usePassthrough, useForward, useModel, useContext, useSelection, useSearch, useScroller, useDrag, useKeywords, usePaginate, useServiceRefs, useServiceEmits, useSync, useEditor, useCode, usePdf, useCalendar, useTimeline, useBlocks, usePage
   definitions/       — define<Name>(definition | source) constructors
   types/             — common, events, passthrough (Passthrough, Rendered, PT), forward, slots, context, definition, wrap; per-component types in core/
-  utils/             — passthrough merge, forward render, part (renders a Rendered part's `as`), wrap (a component with a pt layer and slot defaults), define runtime, date, file, keywords, paginate, table, browser, explorer, sync, editor, code, calendar, timeline, blocks, page
-  constants/         — constants by domain: date, filter, pagination, popper, scroll, selection, form, table, browser, explorer, sync, editor, code, calendar, timeline, views, blocks
+  utils/             — passthrough merge, forward render, part (renders a Rendered part's `as`), wrap (a component with a pt layer and slot defaults), define runtime, date, file, keywords, paginate, table, browser, explorer, sync, editor, code, pdf, calendar, timeline, blocks, page
+  constants/         — constants by domain: date, filter, pagination, popper, scroll, selection, form, table, browser, explorer, sync, editor, code, pdf, calendar, timeline, views, blocks
 tests/               — vitest + happy-dom, mirroring src/ path-for-path
 ```
 
@@ -559,6 +559,61 @@ service.load(source);
   :pt="{ status: { hidden: true } }"
   @updated="onUpdated"
 />
+```
+
+`pdf.vue` renders a headless `@zoobzio/pdf` service: a toolbar, a search,
+and the pages, drawn by [EmbedPDF](https://www.embedpdf.com)'s own Vue
+components over the service's kernel. The toolbar is grouped as a
+viewer's is: the outline's panel; the page before and after, around an
+input that reads the page and goes to the one typed; zoom out and in
+around a readout, then fit width and fit page; rotate; the pointer's two
+tools, select and pan; then download and print. The component owns no
+feature state but which panel is open: every tool is `active` and
+`disabled` as the service's state and `can` say, so the next page is off
+on the last one and print is off where no printer was lent. A feature the
+service's config turns off takes its tools, its search, or its layer with
+it.
+
+The pages are drawn only in a browser, once a document shows: the server
+renders the viewer idle, and `idle`, `loading`, `error`, and `locked` are
+the slots of what stands in for the pages meanwhile, the last a form that
+asks a locked document's password. The stage lays the pages out in the box
+it is given, so `.f-data-pdf-pages` needs a height from the consumer's
+CSS. `layers` and `overlay` add to what is drawn on each page and over
+them; both render inside EmbedPDF's stage, so the composables of
+`@embedpdf/vue` work in them, and any capability is reached through
+`service.context.kernel`. `download` saves the document's bytes under
+`name`, as the kernel gives them and not through the writer, whose form is
+the consumer's. The `loaded`, `failed`, and `closed` events relay as
+emits; `data-status` on the root says where the viewer stands.
+
+`usePdf(service, name?)` is the component's view model on its own:
+`tools` and `groups`, `outlined` with `outline()` to open and shut the
+panel (opening reads the outline), and `drawn`, whether the pages may be
+drawn. `pdfHost()` of `utils/pdf` is what a browser lends the service: its
+clock, its print dialog, and its measuring of text.
+
+```ts
+import { reactive } from "vue";
+import { PdfService, createPdfState, url } from "@zoobzio/pdf";
+import { localEngine } from "@embedpdf/engine";
+import { pdfHost } from "@zoobzio/vue/utils/pdf";
+import Pdf from "@zoobzio/vue/components/pdf.vue";
+
+const engine = localEngine(); // one for the app
+
+const state = reactive(createPdfState());
+const service = new PdfService("contract", {}, state, {
+  ...url,
+  engine,
+  host: pdfHost(),
+});
+onMounted(() => service.load("/files/contract.pdf"));
+onBeforeUnmount(() => service.destroy());
+```
+
+```vue
+<Pdf :service="service" name="contract.pdf" @failed="onFailed" />
 ```
 
 `calendar.vue` renders a headless `@zoobzio/calendar` service: a toolbar

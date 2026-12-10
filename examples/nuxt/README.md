@@ -1,7 +1,7 @@
 # examples/nuxt
 
 A fake app that extends the foundation Nuxt layer and renders a page each for
-the rich text editor, the calendar, the timeline, the blocks, the pages, the browser, the explorer, and the table, with a mock stylesheet
+the rich text editor, the calendar, the timeline, the blocks, the pages, the browser, the explorer, the table, and the PDF viewer, with a mock stylesheet
 over the layer's tokens. It is where a change to any of them is seen
 working in a real app, with real styling, before it ships.
 
@@ -82,12 +82,14 @@ app/pages/site/[[...path]].vue — the site: its menu, the open page, and its dr
 app/pages/browser.vue       — the browser and its fetch params
 app/pages/explorer.vue      — the explorer and what it holds
 app/pages/table.vue         — the table and its fetch params
+app/pages/pdf.vue           — the PDF viewer and its state
 app/composables/team.ts     — the calendar's factory and its fake backend
 app/composables/history.ts  — the timeline's factory and its fake backend
 app/composables/site.ts     — the pages' factory, its two kinds, and its fake backend
 app/components/page-*.vue   — the layouts of the two kinds
 app/composables/assets.ts   — the browser's and the explorer's factories and their one fake backend
 app/composables/orders.ts   — the table's factory and its fake backend
+app/composables/manual.ts   — the PDF viewer's factory, its engine, and the manual it writes
 app/assets/css/app.css      — the page shell, on aurora's tokens
 app/assets/css/editor.css   — the editor: toolbar, tools, separators, content
 app/assets/css/calendar.css — the calendar: toolbar, grid, agenda, occurrences
@@ -96,9 +98,10 @@ app/assets/css/pages.css    — the page, the two layouts, and the demo's menu a
 app/assets/css/browser.css  — the browser: search, sort, head, rows, checkboxes
 app/assets/css/explorer.css — the explorer: toolbar, tree rows, cells, checkboxes
 app/assets/css/table.css    — the table: search, columns, headers, rows, pagination
+app/assets/css/pdf.css      — the PDF viewer: toolbar, search, outline, and the stage's height
 nuxt.config.ts              — extends @zoobzio/nuxt, loads the stylesheets
 ```
 
 The layer ships no CSS of its own beyond a reset: every `f-*` class is a
-bare hook. `editor.css`, `calendar.css`, `timeline.css`, `browser.css`, `explorer.css`, and `table.css` are
+bare hook. `editor.css`, `calendar.css`, `timeline.css`, `browser.css`, `explorer.css`, `table.css`, and `pdf.css` are
 one way to bind them, and the shape another app would copy and change.

@@ -17,6 +17,7 @@ const demos = [
   { to: "/browser", label: "Browser" },
   { to: "/explorer", label: "Explorer" },
   { to: "/table", label: "Table" },
+  { to: "/pdf", label: "PDF" },
 ];
 </script>
 

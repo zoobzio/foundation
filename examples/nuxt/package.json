@@ -1,7 +1,7 @@
 {
   "name": "@zoobzio/example-nuxt",
   "private": true,
-  "description": "A fake app on the foundation Nuxt layer: a page each for the rich text editor, the calendar, the timeline, the blocks, the pages, the browser, the explorer, and the table, styled with the layer's tokens.",
+  "description": "A fake app on the foundation Nuxt layer: a page each for the rich text editor, the calendar, the timeline, the blocks, the pages, the browser, the explorer, the table, and the PDF viewer, styled with the layer's tokens.",
   "type": "module",
   "scripts": {
     "dev": "nuxi dev",
@@ -11,13 +11,15 @@
     "typecheck": "nuxi typecheck"
   },
   "dependencies": {
+    "@embedpdf/engine": "catalog:",
     "@zoobzio/blocks": "workspace:*",
     "@zoobzio/browser": "workspace:*",
-    "@zoobzio/explorer": "workspace:*",
     "@zoobzio/calendar": "workspace:*",
+    "@zoobzio/explorer": "workspace:*",
     "@zoobzio/icons": "workspace:*",
     "@zoobzio/nuxt": "workspace:*",
     "@zoobzio/pages": "workspace:*",
+    "@zoobzio/pdf": "workspace:*",
     "@zoobzio/prose": "workspace:*",
     "@zoobzio/table": "workspace:*",
     "@zoobzio/theme": "workspace:*",

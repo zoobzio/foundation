@@ -16,5 +16,6 @@ export default defineNuxtConfig({
     "~/assets/css/explorer.css",
     "~/assets/css/table.css",
     "~/assets/css/views.css",
+    "~/assets/css/pdf.css",
   ],
 });

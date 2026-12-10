@@ -82,6 +82,8 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@embedpdf/vue": "catalog:",
+    "@embedpdf/web": "catalog:",
     "@internationalized/date": "catalog:",
     "@prosary/vue": "catalog:",
     "@types/hast": "catalog:",
@@ -94,6 +96,7 @@
     "@zoobzio/form": "workspace:*",
     "@zoobzio/kit": "workspace:*",
     "@zoobzio/pages": "workspace:*",
+    "@zoobzio/pdf": "workspace:*",
     "@zoobzio/query": "workspace:*",
     "@zoobzio/sync": "workspace:*",
     "@zoobzio/table": "workspace:*",
@@ -105,6 +108,7 @@
     "zod": "catalog:"
   },
   "devDependencies": {
+    "@embedpdf/engine": "catalog:",
     "@vitejs/plugin-vue": "catalog:",
     "@vue/test-utils": "catalog:",
     "happy-dom": "catalog:",

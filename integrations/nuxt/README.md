@@ -149,7 +149,7 @@ names no icon of its own (the text literal, the one that opens the quote
 free text is typed in); `remove` on a tag's, a file's, and an image
 input's remove button, `image` in an image input's placeholder and
 `camera` before its pick label; `remove` also after an autocomplete chip's label; `close` on a toast's; `top` on a scroller's back-to-top; `check`
-in a checkbox, and `indeterminate` in its place while the checkbox is neither on nor off, as a table's or a browser's select-all is over some of its rows; the editor's and rich text's tools by key (`bold`,
+in a checkbox, and `indeterminate` in its place while the checkbox is neither on nor off, as a table's or a browser's select-all is over some of its rows; the PDF viewer's tools by key (`zoom-in`, `fit-width`, `rotate`, `pan`, `download`, …, see `PDF_TOOL_ICONS`), drawn as the editor's are, with `prev` and `next` on its search's two buttons and `expand` or `next` on a row of its outline that has rows under it; the editor's and rich text's tools by key (`bold`,
 `bullet-list`, `undo`, …, see `EDITOR_TOOL_ICONS`), each drawn in place
 of the button's text so the toolbar is icon-only, with the tool's label in
 the visitor's locale as the button's accessible name and its `title`, the labels of the link's and the image's prompt (see `EDITOR_FIELD_TEXT`) in that locale too, and
@@ -339,7 +339,7 @@ extension.
 ## Stores and factories
 
 The data components of `@zoobzio/vue` (`Table`, `Form`, `Browser`,
-`Explorer`, `Editor`, `Code`) render a headless service through their `service` prop and own no
+`Explorer`, `Editor`, `Code`, `Pdf`) render a headless service through their `service` prop and own no
 state of their own. The layer carries that state for Nuxt, split in two tiers:
 
 - **Stores** (`stores/`, `access<Name>`) back one service's state container
@@ -357,6 +357,10 @@ state of their own. The layer carries that state for Nuxt, split in two tiers:
   The code editor's record is the same shape with a cursor in place of the
   active marks; its component renders the text in a `pre` on the server and
   mounts the CodeMirror view in its place when the user interacts.
+  The PDF viewer's record holds where the viewer stands (its status, page,
+  zoom, search), never the document: `load` runs in the browser, in
+  `onMounted`, since the engine starts there, and the server renders the
+  viewer idle, so no `ClientOnly` is needed.
 - **Factories** (`factories/`, `create<Name>`) take an id and the options
   and return an id-scoped composable. Call the factory at module scope and
   the composable in setup: each call builds a service over the id's store
@@ -428,12 +432,28 @@ const users = useUsers(() => ({
 | `createBrowser`  | `accessBrowser`  | `browser:updated`, `browser:navigated`, `browser:filtered`, `browser:restored`                                                                                                                                                                                |
 | `createExplorer` | `accessExplorer` | `explorer:updated`, `explorer:toggled`, `explorer:filtered`, `explorer:restored`                                                                                                                                                                              |
 | `createEditor`   | `accessEditor`   | `editor:loaded`, `editor:updated`, `editor:mounted`, `editor:unmounted`                                                                                                                                                                                       |
+| `createPdf`      | `accessPdf`      | `pdf:loaded`, `pdf:failed`, `pdf:closed`                                                                                                                                                                                                                      |
 | `createCode`     | `accessCode`     | `code:loaded`, `code:updated`, `code:mounted`, `code:unmounted`                                                                                                                                                                                               |
 | `createCalendar` | `accessCalendar` | `calendar:navigated`, `calendar:loaded`, `calendar:changed`, `calendar:selected`, `calendar:filtered`, `calendar:restored`                                                                                                                                    |
 | `createTimeline` | `accessTimeline` | `timeline:loaded`, `timeline:appended`, `timeline:selected`, `timeline:filtered`, `timeline:restored`                                                                                                                                                         |
 | `createViews`    | `accessViews`    | `views:initialized`, `views:selected`, `views:saved`, `views:renamed`, `views:removed`, `views:reverted`, `views:failed`                                                                                                                                      |
 | `createBlocks`   | `accessBlocks`   | `blocks:initialized`, `blocks:loaded`, `blocks:inserted`, `blocks:moved`, `blocks:removed`, `blocks:updated`, `blocks:fetched`, `blocks:failed`                                                                                                               |
 | `createPages`    | `accessPages`    | `pages:initialized`, `pages:loaded`, `pages:opened`, `pages:closed`, `pages:edited`, `pages:reverted`, `pages:saved`, `pages:stale`, `pages:created`, `pages:updated`, `pages:moved`, `pages:removed`, `pages:published`, `pages:unpublished`, `pages:failed` |
+
+`createPdf` takes the feature set beside the reader, the writer, and the
+`engine`: `localEngine()` of `@embedpdf/engine`, which the app installs and
+creates once, at module scope. With no `host` of its own the service is
+lent the browser's (`pdfHost()`), so it prints; its kernel is taken down
+with the scope the composable was called in, and the engine stays up.
+
+```ts
+import { createPdf } from "#imports";
+import { url } from "@zoobzio/pdf";
+import { localEngine } from "@embedpdf/engine";
+
+const engine = localEngine();
+export const useContract = createPdf("contract", { ...url, engine });
+```
 
 `createTable`, `createBrowser`, `createExplorer`, `createCalendar`, and `createTimeline` take a `refresh` beside the `fetch`: with
 it the service has a sync, the refresh button opens the sync menu, its

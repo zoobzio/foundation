@@ -21,6 +21,7 @@
       "@zoobzio/table",
       "@zoobzio/editor",
       "@zoobzio/code",
+      "@zoobzio/pdf",
       "@zoobzio/calendar",
       "@zoobzio/timeline",
       "@zoobzio/views",
