@@ -14,6 +14,7 @@ catalog:
   "@codemirror/view": ^6.43.15
   "@embedpdf/core": 3.6.0
   "@embedpdf/engine": 3.6.0
+  "@embedpdf/plugin-annotation": 3.6.0
   "@embedpdf/plugin-interaction": 3.6.0
   "@embedpdf/plugin-link": 3.6.0
   "@embedpdf/plugin-outline": 3.6.0

@@ -1,7 +1,7 @@
 /*
  * The PDF viewer, bound to the layer's bare hooks: the root, the toolbar
- * with its tools, pager and zoom, the search, the outline's panel, and
- * the stage, which is EmbedPDF's element once a document shows. The stage
+ * with its tools, pager and zoom, the search, the outline's panel, the
+ * annotations' panel, which slides out from the right, and the stage, which is EmbedPDF's element once a document shows. The stage
  * needs a height: its pages are laid out in the box it is given.
  */
 
@@ -46,6 +46,7 @@
 }
 
 .f-data-pdf-tool,
+.f-data-pdf-marker,
 .f-data-pdf-hit {
   display: inline-flex;
   align-items: center;
@@ -64,6 +65,8 @@
 }
 
 .f-data-pdf-tool svg,
+.f-data-pdf-marker svg,
+.f-data-pdf-erase svg,
 .f-data-pdf-hit svg,
 .f-data-pdf-twist svg {
   width: 1rem;
@@ -71,6 +74,7 @@
 }
 
 .f-data-pdf-tool:hover,
+.f-data-pdf-marker:hover,
 .f-data-pdf-hit:hover {
   background: color-mix(
     in srgb,
@@ -80,18 +84,21 @@
 }
 
 .f-data-pdf-tool:focus-visible,
+.f-data-pdf-marker:focus-visible,
 .f-data-pdf-hit:focus-visible {
   outline: var(--border-focus);
   outline-offset: -1px;
 }
 
-.f-data-pdf-tool[aria-pressed="true"] {
+.f-data-pdf-tool[aria-pressed="true"],
+.f-data-pdf-marker[aria-pressed="true"] {
   color: var(--primary);
   background: color-mix(in srgb, var(--primary) 14%, transparent);
   border-color: color-mix(in srgb, var(--primary) 30%, transparent);
 }
 
 .f-data-pdf-tool:disabled,
+.f-data-pdf-marker:disabled,
 .f-data-pdf-hit:disabled {
   color: var(--on-surface-muted);
   opacity: 0.5;
@@ -213,6 +220,123 @@
   flex: 1;
   min-width: 0;
   background: var(--surface-dim, var(--surface-container));
+
+  /* EmbedPDF's selection chrome, in the app's accent. */
+  --epdf-annotation-accent: var(--primary);
+}
+
+/* --- annotations ----------------------------------------------------- */
+
+/* The panel slides out from the right edge, and the pages give it room. */
+.f-data-pdf-annotations {
+  --pdf-annotations-width: 18rem;
+
+  display: flex;
+  flex: 0 0 var(--pdf-annotations-width);
+  flex-direction: column;
+  gap: var(--space-2);
+  overflow: auto;
+  padding: var(--space-2);
+  background: var(--surface-container);
+  border-left: 1px var(--stroke-solid) var(--outline-muted);
+}
+
+.f-data-pdf-slide-enter-active,
+.f-data-pdf-slide-leave-active {
+  transition: margin-right var(--transition-fast, 150ms ease);
+}
+
+.f-data-pdf-slide-enter-from,
+.f-data-pdf-slide-leave-to {
+  margin-right: calc(var(--pdf-annotations-width) * -1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .f-data-pdf-slide-enter-active,
+  .f-data-pdf-slide-leave-active {
+    transition: none;
+  }
+}
+
+.f-data-pdf-markers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  padding-bottom: var(--space-2);
+  border-bottom: 1px var(--stroke-solid) var(--outline-muted);
+}
+
+.f-data-pdf-empty {
+  margin: var(--space-4) 0;
+  font: var(--type-label);
+  color: var(--on-surface-muted);
+  text-align: center;
+}
+
+.f-data-pdf-notes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.f-data-pdf-note {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  background: var(--surface);
+  border: 1px var(--stroke-solid) var(--outline-muted);
+  border-radius: var(--shape-md);
+}
+
+.f-data-pdf-note[data-selected] {
+  border-color: var(--primary);
+}
+
+.f-data-pdf-pick,
+.f-data-pdf-erase {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  font: var(--type-label);
+  letter-spacing: var(--type-label-letter-spacing);
+  color: var(--on-surface);
+  text-align: left;
+  background: transparent;
+  border: 0;
+  border-radius: var(--shape-md);
+  cursor: pointer;
+}
+
+.f-data-pdf-pick:hover,
+.f-data-pdf-erase:hover {
+  background: color-mix(
+    in srgb,
+    var(--on-surface) calc(var(--state-hover) * 100%),
+    transparent
+  );
+}
+
+.f-data-pdf-where {
+  color: var(--on-surface-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.f-data-pdf-comment {
+  grid-column: 1 / -1;
+  padding: var(--space-1) var(--space-2);
+  font: inherit;
+  color: var(--on-surface);
+  background: var(--surface);
+  border: 1px var(--stroke-solid) var(--outline-muted);
+  border-radius: var(--shape-md);
+  outline: none;
+  resize: vertical;
+}
+
+.f-data-pdf-comment:focus-visible {
+  border-color: var(--primary);
 }
 
 /* EmbedPDF's stage: the box the pages are laid out and scrolled in. */

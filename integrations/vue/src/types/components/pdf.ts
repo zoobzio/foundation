@@ -7,13 +7,14 @@ import type {
   RenderedIter,
 } from "../passthrough";
 import type { Definition } from "../definition";
-import type { Entry, Events, Service } from "@zoobzio/pdf";
+import type { Annotation, Entry, Events, Service } from "@zoobzio/pdf";
 import type { ToolbarRootProps, ToolbarSeparatorProps } from "reka-ui";
 import type {
   ButtonHTMLAttributes,
   FormHTMLAttributes,
   HTMLAttributes,
   InputHTMLAttributes,
+  TextareaHTMLAttributes,
   VNode,
 } from "vue";
 
@@ -29,9 +30,12 @@ export type PdfToolKind = "toggle" | "action";
  * The groups of the toolbar, in order: the outline's panel, the pages,
  * the zoom, the view's rotation, the pointer's tools, and the document
  * (download, print). A separator stands between one group and the next.
+ * `annotations` is no group of the toolbar: it is the group of the tools
+ * the annotations' panel holds.
  */
 export type PdfToolGroup =
   | "panels"
+  | "annotations"
   | "pages"
   | "zoom"
   | "view"
@@ -75,7 +79,14 @@ export interface PdfGroup {
  * holds the outline and the pages; `outline` is the outline's panel and
  * `entry` each of its rows, built per entry, with `twist` the button
  * that shows what is under one; `stage` is the element the pages are
- * drawn in, which the consumer's CSS gives a height; `notice` is what
+ * drawn in, which the consumer's CSS gives a height; `annotations` is
+ * the annotations' panel, at the far side of the pages from the outline,
+ * `markers` the row of its tools and `marker` each of them, built per
+ * tool as a toolbar's is, `empty` what it says with no annotation, `note`
+ * each of its rows, built per annotation, `pick` the row's button, which
+ * selects the annotation and brings it into view, `comment` the field of
+ * the text it carries, and `erase` the button that deletes it; `notice`
+ * is what
  * stands in for the pages while there are none, by status; `unlock` is
  * the form a locked document asks its password with, and `password` its
  * input.
@@ -96,6 +107,14 @@ export type PdfPassthrough = {
   entry: PassthroughIter<Entry, ButtonHTMLAttributes>;
   twist: PassthroughIter<Entry, ButtonHTMLAttributes>;
   stage: Passthrough<HTMLAttributes>;
+  annotations: Passthrough<HTMLAttributes>;
+  markers: Passthrough<HTMLAttributes>;
+  marker: RenderedIter<PdfTool, FabProps & ButtonHTMLAttributes, FabEmits>;
+  empty: Passthrough<HTMLAttributes>;
+  note: PassthroughIter<Annotation, HTMLAttributes>;
+  pick: PassthroughIter<Annotation, ButtonHTMLAttributes>;
+  comment: PassthroughIter<Annotation, TextareaHTMLAttributes>;
+  erase: PassthroughIter<Annotation, ButtonHTMLAttributes>;
   notice: Passthrough<HTMLAttributes>;
   unlock: Passthrough<FormHTMLAttributes>;
   password: Passthrough<InputHTMLAttributes>;
@@ -107,7 +126,7 @@ export type PdfDirection = "previous" | "next";
 /**
  * Props of the viewer: the headless service plus passthrough. `name` is
  * the file name a download is saved under. The viewer owns no feature
- * state but which panel is open. The service's state container must be
+ * state but which panels are open. The service's state container must be
  * reactive for the toolbar to follow the document.
  */
 export type PdfProps<I, O> = {
@@ -139,6 +158,12 @@ export type PdfContext<I, O> = {
   outlined: boolean;
   /** Opens or shuts the outline's panel; with no `open`, the other of what it is. */
   outline: (open?: boolean) => void;
+  /** Whether the annotations' panel is open. */
+  annotated: boolean;
+  /** Opens or shuts the annotations' panel; with no `open`, the other of what it is. */
+  annotate: (open?: boolean) => void;
+  /** The annotation tools the panel offers. */
+  markers: PdfTool[];
   el: HTMLDivElement | null;
   settings: PdfPassthrough;
 };
@@ -154,7 +179,11 @@ export type PdfContext<I, O> = {
  * `hitLabel` fills each of its two buttons, given the direction;
  * `outline` replaces the outline's panel, and `entry` fills a row of it,
  * given the entry, with `twistLabel` filling the button that shows what
- * is under one. `layers` adds to what is drawn on each page, above the
+ * is under one. `annotations` replaces the annotations' panel;
+ * `markerLabel` fills each of its tools, given the tool, `empty` replaces
+ * what it says with no annotation, `annotation` fills a row's button,
+ * given the annotation, and `eraseLabel` the button that deletes it.
+ * `layers` adds to what is drawn on each page, above the
  * viewer's own layers, and `overlay` to what floats over the pages; both
  * render inside EmbedPDF's stage, so its composables work in them.
  * `idle`, `loading`, `error`, and `locked` each replace what stands in
@@ -175,6 +204,15 @@ export type PdfSlots<I, O> = {
   outline?: (props: PdfContext<I, O>) => VNode[];
   entry?: (props: PdfContext<I, O> & { entry: Entry }) => VNode[];
   twistLabel?: (props: PdfContext<I, O> & { entry: Entry }) => VNode[];
+  annotations?: (props: PdfContext<I, O>) => VNode[];
+  markerLabel?: (props: PdfContext<I, O> & { tool: PdfTool }) => VNode[];
+  empty?: (props: PdfContext<I, O>) => VNode[];
+  annotation?: (
+    props: PdfContext<I, O> & { annotation: Annotation },
+  ) => VNode[];
+  eraseLabel?: (
+    props: PdfContext<I, O> & { annotation: Annotation },
+  ) => VNode[];
   layers?: (props: PdfContext<I, O>) => VNode[];
   overlay?: (props: PdfContext<I, O>) => VNode[];
   idle?: (props: PdfContext<I, O>) => VNode[];

@@ -36,6 +36,7 @@
   },
   "dependencies": {
     "@embedpdf/core": "catalog:",
+    "@embedpdf/plugin-annotation": "catalog:",
     "@embedpdf/plugin-interaction": "catalog:",
     "@embedpdf/plugin-link": "catalog:",
     "@embedpdf/plugin-outline": "catalog:",

@@ -18,6 +18,7 @@ import { RenderLayer } from "@embedpdf/vue/render";
 import { LinkLayer } from "@embedpdf/vue/link";
 import { SearchLayer } from "@embedpdf/vue/search";
 import { SelectionClipboard, SelectionLayer } from "@embedpdf/vue/selection";
+import { AnnotationLayer } from "@embedpdf/vue/annotation";
 
 import { computed, ref, useTemplateRef } from "vue";
 import { useServiceEmits } from "../composables/events";
@@ -27,19 +28,22 @@ import { usePassthrough } from "../composables/passthrough";
 import { useContext } from "../composables/context";
 import {
   PDF_COLLAPSE_LABEL,
+  PDF_COMMENT_LABEL,
+  PDF_ERASE_LABEL,
   PDF_ERROR_LABEL,
   PDF_EVENTS,
   PDF_EXPAND_LABEL,
   PDF_IDLE_LABEL,
   PDF_LOADING_LABEL,
   PDF_NEXT_HIT_LABEL,
+  PDF_NO_ANNOTATIONS_LABEL,
   PDF_PAGE_LABEL,
   PDF_PASSWORD_LABEL,
   PDF_PREVIOUS_HIT_LABEL,
   PDF_SEARCH_LABEL,
   PDF_UNLOCK_LABEL,
 } from "../constants/pdf";
-import { pdfPercent } from "../utils/pdf";
+import { pdfKind, pdfPercent } from "../utils/pdf";
 
 /** The search's two buttons, in the order they render. */
 const DIRECTIONS: readonly PdfDirection[] = ["previous", "next"];
@@ -59,14 +63,26 @@ useServiceEmits(service, PDF_EVENTS, emit);
 
 const el = useTemplateRef<HTMLDivElement>("el");
 
-const { status, error, pages, page, zoom, search, outline, document } =
-  useRefs(service);
+const {
+  status,
+  error,
+  pages,
+  page,
+  zoom,
+  search,
+  outline,
+  annotations,
+  document,
+} = useRefs(service);
 
 const {
   tools,
   groups,
   outlined,
   outline: toggle,
+  annotated,
+  annotate,
+  markers,
   drawn,
 } = usePdf(service, () => name);
 
@@ -75,6 +91,7 @@ const { config } = service;
 const searchable = config.search !== false;
 const selectable = config.selection !== false;
 const linked = config.links !== false;
+const annotatable = config.annotations !== false;
 
 /** The value of an input, where the event came from one. */
 const typed = (event: Event): string | null =>
@@ -90,6 +107,35 @@ const turn = (event: Event): void => {
   const asked = Number(value);
   if (!service.go(asked) && event.target instanceof HTMLInputElement) {
     event.target.value = String(service.page);
+  }
+};
+
+/** The text of a textarea, where the event came from one. */
+const written = (event: Event): string | null =>
+  event.target instanceof HTMLTextAreaElement ? event.target.value : null;
+
+/**
+ * The keys of the pages while annotating: Delete and Backspace delete the
+ * annotations selected, and Escape hands the pointer back and selects
+ * none. A key typed into a field, or into a text box on the page, is that
+ * field's own.
+ */
+const key = (event: KeyboardEvent): void => {
+  if (!annotatable) return;
+  const { target } = event;
+  if (
+    target instanceof HTMLElement &&
+    (target.isContentEditable ||
+      target instanceof HTMLInputElement ||
+      target instanceof HTMLTextAreaElement)
+  ) {
+    return;
+  }
+  if (event.key === "Delete" || event.key === "Backspace") {
+    void service.erase();
+  } else if (event.key === "Escape") {
+    service.use("pointer");
+    service.pick(null);
   }
 };
 
@@ -170,7 +216,41 @@ const settings = usePassthrough<PdfPassthrough>(() => ({
       "aria-label": entry.open ? PDF_COLLAPSE_LABEL : PDF_EXPAND_LABEL,
       onClick: () => service.expand(entry.key),
     }),
-    stage: {},
+    stage: { onKeydown: key },
+    annotations: {},
+    markers: { role: "toolbar" },
+    marker: (tool) => ({
+      as: Fab,
+      class: "f-data-pdf-marker",
+      "data-tool": tool.key,
+      label: tool.label,
+      type: "button",
+      "aria-pressed": tool.active,
+      disabled: tool.disabled,
+      onClick: tool.run,
+    }),
+    empty: {},
+    note: () => ({}),
+    pick: (annotation) => ({
+      type: "button",
+      "aria-pressed": annotation.selected,
+      onClick: () => service.pick(annotation.key),
+    }),
+    comment: (annotation) => ({
+      rows: 2,
+      "aria-label": PDF_COMMENT_LABEL,
+      placeholder: PDF_COMMENT_LABEL,
+      value: annotation.text,
+      onChange: (event: Event) => {
+        const value = written(event);
+        if (value !== null) void service.note(annotation.key, value);
+      },
+    }),
+    erase: (annotation) => ({
+      type: "button",
+      "aria-label": PDF_ERASE_LABEL,
+      onClick: () => service.erase(annotation.key),
+    }),
     notice: { role: "status" },
     unlock: {
       onSubmit: (event: Event) => {
@@ -200,6 +280,9 @@ const ctx = useContext<PdfContext<I, O>>("pdf", () => ({
   groups: groups.value,
   outlined: outlined.value,
   outline: toggle,
+  annotated: annotated.value,
+  annotate,
+  markers: markers.value,
   el: el.value,
   settings: settings.value,
 }));
@@ -214,6 +297,7 @@ defineSlots<PdfSlots<I, O>>();
     class="f-group f-data-pdf"
     :data-status="status"
     :data-outlined="outlined || undefined"
+    :data-annotated="annotated || undefined"
   >
     <slot name="toolbar" v-bind="ctx">
       <ToolbarRoot class="f-group f-data-pdf-toolbar" v-bind="settings.toolbar">
@@ -319,6 +403,7 @@ defineSlots<PdfSlots<I, O>>();
                 <RenderLayer />
                 <SearchLayer v-if="searchable" />
                 <SelectionLayer v-if="selectable" />
+                <AnnotationLayer v-if="annotatable" />
                 <LinkLayer v-if="linked" />
                 <slot name="layers" v-bind="ctx" />
               </template>
@@ -367,6 +452,68 @@ defineSlots<PdfSlots<I, O>>();
           </p>
         </slot>
       </div>
+      <Transition name="f-data-pdf-slide">
+        <slot v-if="annotated" name="annotations" v-bind="ctx">
+          <div
+            class="f-group f-data-pdf-annotations"
+            v-bind="settings.annotations"
+          >
+            <div class="f-group f-data-pdf-markers" v-bind="settings.markers">
+              <Primitive
+                v-for="tool in markers"
+                :key="tool.key"
+                v-bind="settings.marker(tool)"
+              >
+                <slot name="markerLabel" v-bind="{ ...ctx, tool }">
+                  <span class="f-span">{{ tool.label }}</span>
+                </slot>
+              </Primitive>
+            </div>
+            <slot v-if="annotations.length === 0" name="empty" v-bind="ctx">
+              <p class="f-p f-data-pdf-empty" v-bind="settings.empty">
+                {{ PDF_NO_ANNOTATIONS_LABEL }}
+              </p>
+            </slot>
+            <div v-else class="f-group f-data-pdf-notes" role="list">
+              <div
+                v-for="annotation in annotations"
+                :key="annotation.key"
+                class="f-group f-data-pdf-note"
+                role="listitem"
+                :data-kind="annotation.kind"
+                :data-selected="annotation.selected || undefined"
+                v-bind="settings.note(annotation)"
+              >
+                <button
+                  class="f-button f-data-pdf-pick"
+                  v-bind="settings.pick(annotation)"
+                >
+                  <slot name="annotation" v-bind="{ ...ctx, annotation }">
+                    <span class="f-span f-data-pdf-kind">{{
+                      pdfKind(annotation.kind)
+                    }}</span>
+                    <span class="f-span f-data-pdf-where"
+                      >{{ PDF_PAGE_LABEL }} {{ annotation.page }}</span
+                    >
+                  </slot>
+                </button>
+                <button
+                  class="f-button f-data-pdf-erase"
+                  v-bind="settings.erase(annotation)"
+                >
+                  <slot name="eraseLabel" v-bind="{ ...ctx, annotation }">
+                    <span class="f-span">{{ PDF_ERASE_LABEL }}</span>
+                  </slot>
+                </button>
+                <textarea
+                  class="f-textarea f-data-pdf-comment"
+                  v-bind="settings.comment(annotation)"
+                />
+              </div>
+            </div>
+          </div>
+        </slot>
+      </Transition>
     </div>
   </div>
 </template>

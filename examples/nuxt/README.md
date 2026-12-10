@@ -98,7 +98,7 @@ app/assets/css/pages.css    — the page, the two layouts, and the demo's menu a
 app/assets/css/browser.css  — the browser: search, sort, head, rows, checkboxes
 app/assets/css/explorer.css — the explorer: toolbar, tree rows, cells, checkboxes
 app/assets/css/table.css    — the table: search, columns, headers, rows, pagination
-app/assets/css/pdf.css      — the PDF viewer: toolbar, search, outline, and the stage's height
+app/assets/css/pdf.css      — the PDF viewer: toolbar, search, outline, the annotations' slide-out, and the stage's height
 nuxt.config.ts              — extends @zoobzio/nuxt, loads the stylesheets
 ```
 

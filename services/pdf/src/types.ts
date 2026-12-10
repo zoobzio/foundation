@@ -39,7 +39,9 @@ export type Bytes = Uint8Array;
  * the viewer offers. Every feature is on unless turned off. `selection`
  * is selecting the document's text; `search` is finding text in it;
  * `links` makes the document's own links work; `outline` is its table of
- * contents; `print` and `save` are taking the document out of the viewer.
+ * contents; `annotations` is marking the document up: highlighting its
+ * text, drawing and writing on it, and noting it; `print` and `save` are
+ * taking the document out of the viewer.
  * Pages, zoom, rotation, and the pointer's tools are not features: a
  * viewer without them shows nothing.
  */
@@ -48,6 +50,7 @@ export type Config = {
   search?: boolean;
   links?: boolean;
   outline?: boolean;
+  annotations?: boolean;
   print?: boolean;
   save?: boolean;
 };
@@ -114,6 +117,22 @@ export type Entry = {
 };
 
 /**
+ * One annotation of the document, in the order the document draws them:
+ * its key, the page it is on, counted from one, its kind as the document
+ * names it (`highlight`, `ink`, `free-text`, `text` for a note), the text
+ * it carries, who wrote it, and whether it is selected. A reply to one, a
+ * link, and a form's field are not among them.
+ */
+export type Annotation = {
+  key: string;
+  page: number;
+  kind: string;
+  text: string;
+  author: string;
+  selected: boolean;
+};
+
+/**
  * The box the pages are shown in, in CSS pixels.
  */
 export type Size = {
@@ -126,10 +145,10 @@ export type Size = {
  * its document and why it failed; the revision, which counts every
  * document it has shown; the page count and the current page, counted
  * from one; the zoom, its mode, and the view's rotation; the pointer's
- * tool; whether text is selected; the search; and the rows of the
- * outline. The document itself is not here: it lives in the engine, and
- * `save` reads it. The container can be a plain object or a reactive
- * proxy.
+ * tool; whether text is selected; the search; the rows of the outline;
+ * and the annotations. The document itself is not here: it lives in the
+ * engine, and `save` reads it. The container can be a plain object or a
+ * reactive proxy.
  */
 export type State = {
   status: Status;
@@ -144,6 +163,7 @@ export type State = {
   selected: boolean;
   search: Search;
   outline: Entry[];
+  annotations: Annotation[];
 };
 
 export type StateKey = keyof State;
@@ -229,6 +249,7 @@ export type Can = {
   zoomOut(): boolean;
   use(tool: string): boolean;
   find(): boolean;
+  annotate(): boolean;
   print(): boolean;
   save(): boolean;
 };
@@ -272,6 +293,7 @@ export type Service<I, O> = {
   readonly selected: boolean;
   readonly search: Search;
   readonly outline: Entry[];
+  readonly annotations: Annotation[];
 
   /** The id the kernel knows the open document by, for a view's own calls. */
   readonly document: string | null;
@@ -305,7 +327,11 @@ export type Service<I, O> = {
   zoomOut(): boolean;
   /** Turns the view a quarter, clockwise unless `-90`. */
   rotate(by?: 90 | -90): boolean;
-  /** Makes a tool the pointer's: `pointer` selects, `pan` drags the view. */
+  /**
+   * Makes a tool the pointer's: `pointer` selects, `pan` drags the view,
+   * and each of the annotation tools (`highlight`, `ink`, `note`, …) makes
+   * what it is named for where the pointer next works.
+   */
   use(tool: string): boolean;
   /** Tells the stage the box it is shown in. A view's stage does this itself. */
   resize(size: Size): boolean;
@@ -326,6 +352,19 @@ export type Service<I, O> = {
   expand(key: string, open?: boolean): boolean;
   /** Goes where an entry of the outline points. */
   follow(key: string): boolean;
+
+  /**
+   * Selects an annotation and brings it into view; `null` selects none.
+   * Refused for a key the document does not have.
+   */
+  pick(key: string | null): boolean;
+  /** Sets the text an annotation carries. `false` where it may not be changed. */
+  note(key: string, text: string): Promise<boolean>;
+  /**
+   * Deletes an annotation, with its replies; with no key, the ones
+   * selected. `false` where there is none, or it may not be deleted.
+   */
+  erase(key?: string): Promise<boolean>;
 
   destroy(): Promise<void>;
 

@@ -2,12 +2,24 @@ import type { IconAlias } from "../types/icon";
 import type { AppMessage } from "../types/text";
 
 /**
- * The icon of each tool of the PDF viewer, by the tool's key. The viewer
- * wrapper draws these as each button's content, in place of the label
- * text.
+ * The icon of each tool of the PDF viewer, by the tool's key: the
+ * toolbar's, and the annotation tools of the annotations' panel. The
+ * viewer wrapper draws these as each button's content, in place of the
+ * label text.
  */
 export const PDF_TOOL_ICONS: Readonly<Record<string, IconAlias>> = {
   outline: "outline",
+  annotations: "annotate",
+  highlight: "highlight",
+  underline: "underline",
+  strikeout: "strike",
+  squiggly: "squiggly",
+  ink: "draw",
+  "free-text": "text-box",
+  note: "note",
+  square: "square",
+  circle: "circle",
+  line: "line",
   previous: "prev",
   next: "next",
   zoomOut: "zoom-out",
@@ -27,6 +39,17 @@ export const PDF_TOOL_ICONS: Readonly<Record<string, IconAlias>> = {
  */
 export const PDF_TOOL_TEXT: Readonly<Record<string, AppMessage>> = {
   outline: "pdf.outline",
+  annotations: "pdf.annotations",
+  highlight: "pdf.highlight",
+  underline: "pdf.underline",
+  strikeout: "pdf.strikeout",
+  squiggly: "pdf.squiggly",
+  ink: "pdf.ink",
+  "free-text": "pdf.freeText",
+  note: "pdf.note",
+  square: "pdf.square",
+  circle: "pdf.circle",
+  line: "pdf.line",
   previous: "pdf.previous",
   next: "pdf.next",
   zoomOut: "pdf.zoomOut",
@@ -38,6 +61,23 @@ export const PDF_TOOL_TEXT: Readonly<Record<string, AppMessage>> = {
   pan: "pdf.pan",
   download: "pdf.download",
   print: "pdf.print",
+};
+
+/**
+ * The message of each kind of annotation, by the kind as the document
+ * names it. A kind the layer does not name reads as it is.
+ */
+export const PDF_KIND_TEXT: Readonly<Record<string, AppMessage>> = {
+  highlight: "pdf.highlight",
+  underline: "pdf.underline",
+  strikeout: "pdf.strikeout",
+  squiggly: "pdf.squiggly",
+  ink: "pdf.drawing",
+  "free-text": "pdf.freeText",
+  text: "pdf.note",
+  square: "pdf.square",
+  circle: "pdf.circle",
+  line: "pdf.line",
 };
 
 /** The icon of each of the search's two buttons, by direction. */

@@ -17,6 +17,7 @@ describe("createPdfState", () => {
       selected: false,
       search: { query: "", status: "idle", hits: 0, hit: 0 },
       outline: [],
+      annotations: [],
     });
   });
 
@@ -32,8 +33,17 @@ describe("createPdfState", () => {
       open: false,
       current: false,
     });
+    a.annotations.push({
+      key: "9",
+      page: 1,
+      kind: "highlight",
+      text: "",
+      author: "",
+      selected: false,
+    });
     expect(b.search.query).toBe("");
     expect(b.outline).toEqual([]);
+    expect(b.annotations).toEqual([]);
     expect(PDF_NO_SEARCH.query).toBe("");
   });
 

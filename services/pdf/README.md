@@ -5,7 +5,7 @@ built on [EmbedPDF](https://www.embedpdf.com) and PDFium.
 
 Owns: one document, the feature set it is viewed with, the commands, and
 the snapshot a view reads (status, pages, page, zoom, rotation, tool,
-search, outline). Delegates: the document's form (`read` and `write`), the
+search, outline, annotations). Delegates: the document's form (`read` and `write`), the
 engine, what the place it runs in lends it (`host`), any EmbedPDF plugins
 beyond the feature set (`plugins`), and state storage (the container). The
 viewer builds and runs with no DOM: it opens, walks, searches, and saves a
@@ -37,6 +37,10 @@ await viewer.find("indemnity", { word: true }); // the number of hits
 viewer.hit("next"); // moves to it and brings it into view
 await viewer.contents(); // reads the outline into `outline`
 viewer.follow(viewer.outline[0].key);
+viewer.use("highlight"); // an annotation tool: the pointer now makes one
+viewer.pick(viewer.annotations[0].key); // selects it and brings it into view
+await viewer.note(viewer.annotations[0].key, "Check this"); // its text
+await viewer.erase(); // the ones selected, or one by key
 viewer.can.next(); // false on the last page
 const file = await viewer.save(); // bytes, through the writer
 await viewer.close();
@@ -56,14 +60,15 @@ borrows the engine and never destroys it, so one serves every viewer.
 Pure data: which features the viewer offers. Every feature is on unless
 turned off.
 
-| Key         | Off removes                                         |
-| ----------- | --------------------------------------------------- |
-| `selection` | selecting the document's text                       |
-| `search`    | search; `find()` answers zero                       |
-| `links`     | the document's own links                            |
-| `outline`   | the table of contents; `contents()` answers `false` |
-| `print`     | printing; `print()` is refused                      |
-| `save`      | taking the document out; `save()` rejects           |
+| Key           | Off removes                                         |
+| ------------- | --------------------------------------------------- |
+| `selection`   | selecting the document's text                       |
+| `search`      | search; `find()` answers zero                       |
+| `links`       | the document's own links                            |
+| `outline`     | the table of contents; `contents()` answers `false` |
+| `annotations` | the annotation tools and the list of annotations    |
+| `print`       | printing; `print()` is refused                      |
+| `save`        | taking the document out; `save()` rejects           |
 
 Pages, zoom, rotation, and the pointer's tools are not features: they are
 the viewer.
@@ -115,6 +120,35 @@ The viewer holds one document. A `load` closes the one that was open, and
 a `load` or a `close` made while another `load` is out overtakes it: the
 last one asked for is the one that shows.
 
+## Annotations
+
+The annotation tools are tools of the pointer, beside `pointer` and `pan`:
+`use("highlight")`, `underline`, `strikeout`, and `squiggly` mark the text
+that is then selected (they need `selection`); `ink` draws freehand;
+`free-text` puts a box of text on the page; `note` pins a note; `square`,
+`circle`, and `line` draw shapes; and EmbedPDF's other tools (`polygon`,
+`stamp`, `redact`, …) answer to their ids the same way. `can.use(tool)`
+says whether one applies, and `can.annotate()` whether the document may be
+annotated at all. A view draws them, and takes the pointer, with
+`AnnotationLayer` of `@embedpdf/vue/annotation`.
+
+`annotations` lists what the document holds, the file's own and the ones
+made here, in drawing order: each with its `key`, its `page` counted from
+one, its `kind` as the document names it (`highlight`, `ink`, `free-text`,
+`text` for a note), the `text` it carries, its `author`, and whether it is
+`selected`. Replies, links, and a form's fields are left out.
+`pick(key)` selects one and brings it into view, and `pick(null)` selects
+none; `note(key, text)` sets its text; `erase(key)` deletes it with its
+replies, and `erase()` the ones selected. Annotations are written into the
+document, so `save()` and a download carry them.
+
+Anything further (styles, replies, review states, undo with
+`@embedpdf/plugin-history`) is EmbedPDF's own API, reached through
+`context.kernel` with `AnnotationToken` of `@embedpdf/plugin-annotation`.
+To configure the plugin, turn `annotations` off and pass
+`annotationPlugin(config)` in `plugins`; the service's commands then
+answer `false`, and the kernel's capability is the consumer's to drive.
+
 ## The host
 
 `host` is what the place the viewer runs in lends it: the clock its motion
@@ -134,12 +168,13 @@ The service reads and writes the `state` container: `status` and `error`;
 the `revision`, which counts every document shown; `pages` and the current
 `page`, counted from one; `zoom`, its `mode`, and the view's `rotation`;
 the pointer's `tool`; `selected`, whether text is; the `search` (its
-query, status, hits, and the active hit, counted from one); and the rows
-of the `outline`. The document is not in it. The kernel says when anything
+query, status, hits, and the active hit, counted from one); the rows of
+the `outline`; and the `annotations`. The document is not in it. The kernel says when anything
 of its own changed, and the service writes each field that then differs,
 so a change that moved nothing a view reads writes nothing. `can` mirrors
 the commands by name (`can.next`, `can.previous`, `can.zoomIn`,
-`can.zoomOut`, `can.use`, `can.find`, `can.print`, `can.save`), each
+`can.zoomOut`, `can.use`, `can.find`, `can.annotate`, `can.print`,
+`can.save`), each
 reading the fields its answer follows first, so a toolbar bound to a
 reactive container disables a tool as the document moves.
 

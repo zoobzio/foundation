@@ -4,6 +4,7 @@ import type { Bytes, Service } from "@zoobzio/pdf";
 
 import { afterAll, afterEach, describe, expect, it } from "vitest";
 import { flushPromises, mount } from "@vue/test-utils";
+import { AnnotationToken } from "@embedpdf/plugin-annotation";
 import Pdf from "../../../app/components/pdf";
 import { createPdf } from "../../../app/factories/pdf";
 import { makeEngine, passthrough, pdf } from "#test/data/pdf";
@@ -86,5 +87,46 @@ describe("pdf wrapper", () => {
     expect(wrapper.get(".f-data-pdf-twist").attributes("aria-label")).toBe(
       "Collapse",
     );
+  });
+
+  it("draws the annotations' panel with icons, named in the visitor's locale", async () => {
+    const { service, wrapper } = mountPdf("annotations");
+    await service.load(pdf(2));
+    await flushPromises();
+    const toggle = wrapper.get('[data-tool="annotations"]');
+    expect(toggle.attributes("aria-label")).toBe("Annotations");
+    expect(toggle.find("svg").exists()).toBe(true);
+    await toggle.trigger("click");
+    expect(wrapper.get(".f-data-pdf-empty").text()).toBe("No annotations");
+    const markers = wrapper.findAll(".f-data-pdf-marker");
+    expect(markers).toHaveLength(10);
+    for (const marker of markers) {
+      expect(marker.find("svg").exists()).toBe(true);
+    }
+    expect(
+      wrapper.get('.f-data-pdf-marker[data-tool="ink"]').attributes("title"),
+    ).toBe("Draw");
+
+    await service.context.kernel
+      .capability(AnnotationToken, service.document!)
+      .create(1, {
+        subtype: "ink",
+        inkList: [
+          [
+            { x: 100, y: 100 },
+            { x: 140, y: 130 },
+          ],
+        ],
+      });
+    await flushPromises();
+    const row = wrapper.get(".f-data-pdf-note");
+    expect(row.get(".f-data-pdf-kind").text()).toBe("Drawing");
+    expect(row.get(".f-data-pdf-where").text()).toBe("Page 2");
+    expect(row.get(".f-data-pdf-comment").attributes("placeholder")).toBe(
+      "Comment",
+    );
+    const erase = row.get(".f-data-pdf-erase");
+    expect(erase.attributes("aria-label")).toBe("Delete");
+    expect(erase.find("svg").exists()).toBe(true);
   });
 });

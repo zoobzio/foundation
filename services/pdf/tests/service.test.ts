@@ -5,6 +5,7 @@
 // (seam calls, events).
 import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
 import { definePlugin, createCapabilityToken } from "@embedpdf/core";
+import { AnnotationToken } from "@embedpdf/plugin-annotation";
 import { PdfService } from "../src/service";
 import { createPdfState } from "../src/state";
 import type {
@@ -107,6 +108,7 @@ describe("config", () => {
       "search",
       "link",
       "outline",
+      "annotation",
     ]);
   });
 
@@ -367,6 +369,7 @@ describe("pages", () => {
     expect(service.deselect()).toBe(false);
     expect(service.expand("1")).toBe(false);
     expect(service.follow("1")).toBe(false);
+    expect(service.pick(null)).toBe(false);
     expect(service.can).toMatchObject({});
     for (const check of [
       service.can.next,
@@ -374,6 +377,7 @@ describe("pages", () => {
       service.can.zoomIn,
       service.can.zoomOut,
       service.can.find,
+      service.can.annotate,
       service.can.print,
       service.can.save,
     ]) {
@@ -582,6 +586,120 @@ describe("selection", () => {
     const { service, state } = await makeLoaded(1);
     expect(state.selected).toBe(false);
     expect(service.deselect()).toBe(false);
+  });
+});
+
+describe("annotations", () => {
+  /** Draws a square on a page, counted from one, as a view's tool would. */
+  const draw = async (
+    service: PdfService<Bytes, Bytes>,
+    page: number,
+    contents: string | null = null,
+  ) => {
+    const annotator = service.context.kernel.capability(
+      AnnotationToken,
+      service.document!,
+    );
+    const { annotation } = await annotator.create(page - 1, {
+      subtype: "square",
+      rect: { x: 100, y: 100, width: 80, height: 50 },
+      contents,
+    });
+    return { annotator, annotation };
+  };
+
+  it("holds none in a document with none, then each one made", async () => {
+    const { service, state, change } = await makeLoaded(3);
+    expect(state.annotations).toEqual([]);
+    expect(service.can.annotate()).toBe(true);
+    await draw(service, 2, "Check this");
+    expect(state.annotations).toEqual([
+      {
+        key: expect.any(String),
+        page: 2,
+        kind: "square",
+        text: "Check this",
+        author: "",
+        selected: false,
+      },
+    ]);
+    expect(fields(change)).toContain("annotations");
+    const saved = new TextDecoder().decode(await service.save());
+    expect(saved).toContain("/Square");
+  });
+
+  it("takes an annotation tool as the pointer's", async () => {
+    const { service, state } = await makeLoaded(1);
+    expect(service.can.use("highlight")).toBe(true);
+    expect(service.use("highlight")).toBe(true);
+    expect(state.tool).toBe("highlight");
+    expect(service.use("ink")).toBe(true);
+    expect(state.tool).toBe("ink");
+  });
+
+  it("leaves a reply out of the list", async () => {
+    const { service, state } = await makeLoaded(1);
+    const { annotator, annotation } = await draw(service, 1);
+    await annotator.comments.reply(annotation.ref, "Agreed");
+    expect(state.annotations).toHaveLength(1);
+  });
+
+  it("picks one, bringing it into view, and then none", async () => {
+    const { service, state } = await makeLoaded(4);
+    await draw(service, 3);
+    const key = state.annotations[0]!.key;
+    expect(state.page).toBe(1);
+    expect(service.pick(key)).toBe(true);
+    expect(state.annotations[0]?.selected).toBe(true);
+    expect(state.page).toBe(3);
+    expect(service.pick(null)).toBe(true);
+    expect(state.annotations[0]?.selected).toBe(false);
+    expect(service.pick("nope")).toBe(false);
+  });
+
+  it("sets the text one carries", async () => {
+    const { service, state } = await makeLoaded(1);
+    await draw(service, 1, "First");
+    const key = state.annotations[0]!.key;
+    expect(await service.note(key, "Second")).toBe(true);
+    expect(state.annotations[0]?.text).toBe("Second");
+    expect(await service.note("nope", "Third")).toBe(false);
+  });
+
+  it("erases the one named, or the ones selected", async () => {
+    const { service, state } = await makeLoaded(1);
+    await draw(service, 1);
+    await draw(service, 1);
+    const [first, second] = state.annotations.map(({ key }) => key);
+    expect(await service.erase("nope")).toBe(false);
+    expect(await service.erase()).toBe(false);
+    expect(await service.erase(first)).toBe(true);
+    expect(state.annotations.map(({ key }) => key)).toEqual([second]);
+    service.pick(second!);
+    expect(await service.erase()).toBe(true);
+    expect(state.annotations).toEqual([]);
+  });
+
+  it("a new document starts with none", async () => {
+    const { service, state } = await makeLoaded(1);
+    await draw(service, 1);
+    await service.load(pdf(1));
+    expect(state.annotations).toEqual([]);
+    expect(service.pick("14")).toBe(false);
+  });
+
+  it("is refused where annotations are off", async () => {
+    const { service, state } = await makeLoaded(1, {
+      config: { annotations: false },
+    });
+    expect(service.can.annotate()).toBe(false);
+    expect(service.can.use("highlight")).toBe(false);
+    expect(service.use("highlight")).toBe(false);
+    expect(service.pick(null)).toBe(false);
+    expect(await service.note("1", "text")).toBe(false);
+    expect(await service.erase()).toBe(false);
+    expect(await service.erase("1")).toBe(false);
+    expect(state.annotations).toEqual([]);
   });
 });
 

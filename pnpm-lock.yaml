@@ -36,6 +36,9 @@ catalogs:
     '@embedpdf/engine':
       specifier: 3.6.0
       version: 3.6.0
+    '@embedpdf/plugin-annotation':
+      specifier: 3.6.0
+      version: 3.6.0
     '@embedpdf/plugin-interaction':
       specifier: 3.6.0
       version: 3.6.0
@@ -404,6 +407,9 @@ importers:
         specifier: 'catalog:'
         version: 6.7.6
       '@embedpdf/engine':
+        specifier: 'catalog:'
+        version: 3.6.0
+      '@embedpdf/plugin-annotation':
         specifier: 'catalog:'
         version: 3.6.0
       '@prosary/vue':
@@ -824,6 +830,9 @@ importers:
   services/pdf:
     dependencies:
       '@embedpdf/core':
+        specifier: 'catalog:'
+        version: 3.6.0
+      '@embedpdf/plugin-annotation':
         specifier: 'catalog:'
         version: 3.6.0
       '@embedpdf/plugin-interaction':

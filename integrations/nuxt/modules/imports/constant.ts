@@ -197,6 +197,7 @@ export const LAYER = {
     "PDF_TOOL_TEXT",
     "PDF_HIT_ICONS",
     "PDF_HIT_TEXT",
+    "PDF_KIND_TEXT",
   ],
   "constants/error": [
     "ERROR_DEFAULT_STATUS_CODE",

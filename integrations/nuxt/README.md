@@ -149,7 +149,7 @@ names no icon of its own (the text literal, the one that opens the quote
 free text is typed in); `remove` on a tag's, a file's, and an image
 input's remove button, `image` in an image input's placeholder and
 `camera` before its pick label; `remove` also after an autocomplete chip's label; `close` on a toast's; `top` on a scroller's back-to-top; `check`
-in a checkbox, and `indeterminate` in its place while the checkbox is neither on nor off, as a table's or a browser's select-all is over some of its rows; the PDF viewer's tools by key (`zoom-in`, `fit-width`, `rotate`, `pan`, `download`, …, see `PDF_TOOL_ICONS`), drawn as the editor's are, with `prev` and `next` on its search's two buttons and `expand` or `next` on a row of its outline that has rows under it; the editor's and rich text's tools by key (`bold`,
+in a checkbox, and `indeterminate` in its place while the checkbox is neither on nor off, as a table's or a browser's select-all is over some of its rows; the PDF viewer's tools by key (`zoom-in`, `fit-width`, `rotate`, `pan`, `download`, …, see `PDF_TOOL_ICONS`), drawn as the editor's are, with `prev` and `next` on its search's two buttons, `expand` or `next` on a row of its outline that has rows under it, `annotate` on the tool of its annotations' panel, the panel's tools by key (`highlight`, `underline`, `strike`, `squiggly`, `draw`, `text-box`, `note`, `square`, `circle`, `line`), and `remove` on a row's delete; the editor's and rich text's tools by key (`bold`,
 `bullet-list`, `undo`, …, see `EDITOR_TOOL_ICONS`), each drawn in place
 of the button's text so the toolbar is icon-only, with the tool's label in
 the visitor's locale as the button's accessible name and its `title`, the labels of the link's and the image's prompt (see `EDITOR_FIELD_TEXT`) in that locale too, and
@@ -358,7 +358,7 @@ state of their own. The layer carries that state for Nuxt, split in two tiers:
   active marks; its component renders the text in a `pre` on the server and
   mounts the CodeMirror view in its place when the user interacts.
   The PDF viewer's record holds where the viewer stands (its status, page,
-  zoom, search), never the document: `load` runs in the browser, in
+  zoom, search, annotations), never the document: `load` runs in the browser, in
   `onMounted`, since the engine starts there, and the server renders the
   viewer idle, so no `ClientOnly` is needed.
 - **Factories** (`factories/`, `create<Name>`) take an id and the options

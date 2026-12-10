@@ -1,5 +1,5 @@
 import type { PdfProps } from "../../src/types/components/pdf";
-import type { Bytes } from "@zoobzio/pdf";
+import type { Bytes, Service } from "@zoobzio/pdf";
 
 import { afterAll, afterEach, describe, expect, it } from "vitest";
 import { flushPromises, mount } from "@vue/test-utils";
@@ -7,9 +7,24 @@ import { nextTick } from "vue";
 import Pdf from "../../src/components/pdf.vue";
 import { makePdf } from "#test/mount/pdf";
 import { box, makeEngine, pdf } from "#test/data/pdf";
+import { AnnotationToken } from "@embedpdf/vue/annotation";
 
 const engine = makeEngine();
 const cleanup: (() => unknown)[] = [];
+
+/** Draws a square on a page, counted from one, as a tool would. */
+const draw = (
+  service: Service<Bytes, Bytes>,
+  page: number,
+  contents: string | null = null,
+) =>
+  service.context.kernel
+    .capability(AnnotationToken, service.document!)
+    .create(page - 1, {
+      subtype: "square",
+      rect: { x: 100, y: 100, width: 80, height: 50 },
+      contents,
+    });
 
 const mountPdf = (
   props: PdfProps<Bytes, Bytes>,
@@ -58,7 +73,7 @@ describe("pdf", () => {
     expect(wrapper.get(".f-data-pdf").attributes("data-status")).toBe("idle");
     expect(wrapper.get(".f-data-pdf-notice").text()).toBe("No document");
     const tools = wrapper.findAll(".f-data-pdf-tool");
-    expect(tools).toHaveLength(12);
+    expect(tools).toHaveLength(13);
     expect(tools.every((tool) => tool.attributes("disabled") === "")).toBe(
       true,
     );
@@ -194,9 +209,88 @@ describe("pdf", () => {
     expect(wrapper.find(".f-data-pdf-outline").exists()).toBe(false);
   });
 
+  it("the annotations' tool opens their panel at the far side of the pages", async () => {
+    const { service, wrapper } = await shown();
+    expect(wrapper.find(".f-data-pdf-annotations").exists()).toBe(false);
+    await wrapper.get('[data-tool="annotations"]').trigger("click");
+    expect(wrapper.get(".f-data-pdf").attributes("data-annotated")).toBe(
+      "true",
+    );
+    const panel = wrapper.get(".f-data-pdf-body .f-data-pdf-annotations");
+    expect(
+      wrapper
+        .get(".f-data-pdf-stage")
+        .element.compareDocumentPosition(panel.element) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(wrapper.get(".f-data-pdf-empty").text()).toBe("No annotations");
+    expect(wrapper.findAll(".f-data-pdf-marker")).toHaveLength(10);
+
+    const ink = wrapper.get('.f-data-pdf-marker[data-tool="ink"]');
+    expect(ink.attributes("aria-label")).toBe("Draw");
+    await ink.trigger("click");
+    expect(service.tool).toBe("ink");
+    expect(ink.attributes("aria-pressed")).toBe("true");
+    await ink.trigger("click");
+    expect(service.tool).toBe("pointer");
+
+    await wrapper.get('[data-tool="annotations"]').trigger("click");
+    expect(wrapper.find(".f-data-pdf-annotations").exists()).toBe(false);
+  });
+
+  it("lists the annotations, each picked, noted, and erased from its row", async () => {
+    const { service, wrapper } = await shown(3);
+    await wrapper.get('[data-tool="annotations"]').trigger("click");
+    await draw(service, 3, "Check this");
+    await flushPromises();
+    const row = wrapper.get(".f-data-pdf-note");
+    expect(row.attributes("data-kind")).toBe("square");
+    expect(row.get(".f-data-pdf-kind").text()).toBe("Rectangle");
+    expect(row.get(".f-data-pdf-where").text()).toBe("Page 3");
+    const comment = row.get<HTMLTextAreaElement>(".f-data-pdf-comment");
+    expect(comment.element.value).toBe("Check this");
+
+    await row.get(".f-data-pdf-pick").trigger("click");
+    expect(service.page).toBe(3);
+    expect(row.attributes("data-selected")).toBe("true");
+    expect(row.get(".f-data-pdf-pick").attributes("aria-pressed")).toBe("true");
+
+    await comment.setValue("Checked");
+    await comment.trigger("change");
+    await flushPromises();
+    expect(service.annotations[0]?.text).toBe("Checked");
+
+    await row.get(".f-data-pdf-erase").trigger("click");
+    await flushPromises();
+    expect(service.annotations).toEqual([]);
+    expect(wrapper.find(".f-data-pdf-note").exists()).toBe(false);
+  });
+
+  it("the keys of the pages erase the selection and hand the pointer back", async () => {
+    const { service, wrapper } = await shown(1);
+    await draw(service, 1);
+    await draw(service, 1);
+    const stage = wrapper.get(".f-data-pdf-stage");
+    service.use("ink");
+    service.pick(service.annotations[0]!.key);
+    await stage.trigger("keydown", { key: "Escape" });
+    expect(service.tool).toBe("pointer");
+    expect(service.annotations.some(({ selected }) => selected)).toBe(false);
+    service.pick(service.annotations[0]!.key);
+    await stage.trigger("keydown", { key: "Delete" });
+    await flushPromises();
+    expect(service.annotations).toHaveLength(1);
+  });
+
   it("leaves out what the feature set turns off", () => {
-    const { service } = make({ search: false, outline: false, print: false });
+    const { service } = make({
+      search: false,
+      outline: false,
+      annotations: false,
+      print: false,
+    });
     const wrapper = mountPdf({ service });
+    expect(wrapper.find('[data-tool="annotations"]').exists()).toBe(false);
     expect(wrapper.find(".f-data-pdf-search").exists()).toBe(false);
     expect(wrapper.find('[data-tool="outline"]').exists()).toBe(false);
     expect(wrapper.find('[data-tool="print"]').exists()).toBe(false);

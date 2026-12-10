@@ -78,6 +78,7 @@
   "devDependencies": {
     "@codemirror/state": "catalog:",
     "@embedpdf/engine": "catalog:",
+    "@embedpdf/plugin-annotation": "catalog:",
     "@prosary/vue": "catalog:",
     "@vitejs/plugin-vue": "catalog:",
     "@vue/test-utils": "catalog:",

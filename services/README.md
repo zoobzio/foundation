@@ -5,22 +5,22 @@ data loading and state storage to the caller; the mechanisms they share (the
 event emitter, the state container proxy, and their types) live in
 [`@zoobzio/kit`](../packages/kit/).
 
-| Package                            | Description                                                                                           |
-| ---------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| [`@zoobzio/query`](./query/)       | Query service: committed text and field filters over a field schema, plus a draft that composes them  |
-| [`@zoobzio/sync`](./sync/)         | Sync service: a polling interval a visitor sets, the mark of the last sync, the loop that polls since |
-| [`@zoobzio/browser`](./browser/)   | Browser service: folder trail navigation, file sort, selection, search, action joins                  |
-| [`@zoobzio/explorer`](./explorer/) | Explorer service: a folder tree a branch at a time, expand and collapse, sort, selection, search      |
-| [`@zoobzio/form`](./form/)         | Form service: payload, per-key validation, touched tracking, submit lifecycle                         |
-| [`@zoobzio/table`](./table/)       | Table service: a TanStack Table over a state container, server paging and sort, search filters        |
-| [`@zoobzio/editor`](./editor/)     | Editor service: one rich text document over tiptap, a feature set, commands, json/html/hast codecs    |
-| [`@zoobzio/code`](./code/)         | Code service: one text document over CodeMirror, history, the consumer's extensions, text codec       |
-| [`@zoobzio/pdf`](./pdf/)           | PDF service: one document over EmbedPDF, pages, zoom, rotation, search, outline, bytes/url codecs     |
-| [`@zoobzio/calendar`](./calendar/) | Calendar service: JSCalendar entries over a range, recurrence, occurrences, scoped changes            |
-| [`@zoobzio/timeline`](./timeline/) | Timeline service: records in the order of their time, a batch at a time by cursor, grouped by day     |
-| [`@zoobzio/views`](./views/)       | Views service: saved payloads over a Zod schema, the active view, drift from it, save and delete      |
-| [`@zoobzio/blocks`](./blocks/)     | Blocks service: a list of block configs, each a query its adapter answers with what a renderer draws  |
-| [`@zoobzio/pages`](./pages/)       | Pages service: the tree of a site's pages, the open page, its kind and regions, drift, save and move  |
+| Package                            | Description                                                                                                    |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| [`@zoobzio/query`](./query/)       | Query service: committed text and field filters over a field schema, plus a draft that composes them           |
+| [`@zoobzio/sync`](./sync/)         | Sync service: a polling interval a visitor sets, the mark of the last sync, the loop that polls since          |
+| [`@zoobzio/browser`](./browser/)   | Browser service: folder trail navigation, file sort, selection, search, action joins                           |
+| [`@zoobzio/explorer`](./explorer/) | Explorer service: a folder tree a branch at a time, expand and collapse, sort, selection, search               |
+| [`@zoobzio/form`](./form/)         | Form service: payload, per-key validation, touched tracking, submit lifecycle                                  |
+| [`@zoobzio/table`](./table/)       | Table service: a TanStack Table over a state container, server paging and sort, search filters                 |
+| [`@zoobzio/editor`](./editor/)     | Editor service: one rich text document over tiptap, a feature set, commands, json/html/hast codecs             |
+| [`@zoobzio/code`](./code/)         | Code service: one text document over CodeMirror, history, the consumer's extensions, text codec                |
+| [`@zoobzio/pdf`](./pdf/)           | PDF service: one document over EmbedPDF, pages, zoom, rotation, search, outline, annotations, bytes/url codecs |
+| [`@zoobzio/calendar`](./calendar/) | Calendar service: JSCalendar entries over a range, recurrence, occurrences, scoped changes                     |
+| [`@zoobzio/timeline`](./timeline/) | Timeline service: records in the order of their time, a batch at a time by cursor, grouped by day              |
+| [`@zoobzio/views`](./views/)       | Views service: saved payloads over a Zod schema, the active view, drift from it, save and delete               |
+| [`@zoobzio/blocks`](./blocks/)     | Blocks service: a list of block configs, each a query its adapter answers with what a renderer draws           |
+| [`@zoobzio/pages`](./pages/)       | Pages service: the tree of a site's pages, the open page, its kind and regions, drift, save and move           |
 
 Each service has its own README with usage, the state container contract,
 middleware, and events. The editor, the code service, and the pdf service

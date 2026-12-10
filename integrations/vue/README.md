@@ -564,15 +564,30 @@ service.load(source);
 `pdf.vue` renders a headless `@zoobzio/pdf` service: a toolbar, a search,
 and the pages, drawn by [EmbedPDF](https://www.embedpdf.com)'s own Vue
 components over the service's kernel. The toolbar is grouped as a
-viewer's is: the outline's panel; the page before and after, around an
+viewer's is: the outline's panel and the annotations'; the page before and after, around an
 input that reads the page and goes to the one typed; zoom out and in
 around a readout, then fit width and fit page; rotate; the pointer's two
 tools, select and pan; then download and print. The component owns no
-feature state but which panel is open: every tool is `active` and
+feature state but which panels are open: every tool is `active` and
 `disabled` as the service's state and `can` say, so the next page is off
 on the last one and print is off where no printer was lent. A feature the
 service's config turns off takes its tools, its search, or its layer with
 it.
+
+The annotations' tool opens a panel that slides out at the far side of
+the pages from the outline. It holds the annotation tools (highlight,
+underline, strikethrough, squiggly, draw, text, note, rectangle, ellipse,
+line; `PDF_MARKERS`), each a toggle that makes its tool the pointer's and
+hands the pointer back when pressed again, and under them the document's
+annotations: each row selects its annotation and brings it into view,
+holds the text it carries in a field, and deletes it. On the pages,
+EmbedPDF's `AnnotationLayer` draws the annotations and their handles;
+Delete and Backspace delete the ones selected, and Escape hands the
+pointer back and selects none. The panel renders inside a `Transition`
+named `f-data-pdf-slide`, so the consumer's CSS decides how it slides;
+`data-annotated` on the root says it is open. The `annotations` slot
+replaces the panel, and `markerLabel`, `empty`, `annotation`, and
+`eraseLabel` fill its parts.
 
 The pages are drawn only in a browser, once a document shows: the server
 renders the viewer idle, and `idle`, `loading`, `error`, and `locked` are
@@ -589,8 +604,11 @@ emits; `data-status` on the root says where the viewer stands.
 
 `usePdf(service, name?)` is the component's view model on its own:
 `tools` and `groups`, `outlined` with `outline()` to open and shut the
-panel (opening reads the outline), and `drawn`, whether the pages may be
-drawn. `pdfHost()` of `utils/pdf` is what a browser lends the service: its
+panel (opening reads the outline), `annotated` with `annotate()` to open
+and shut the annotations' panel and the `markers` it offers, and `drawn`,
+whether the pages may be drawn. `pdfMarkers(service)` and `pdfKind(kind)`
+of `utils/pdf` are the panel's tools and an annotation's kind as a view
+reads it. `pdfHost()` of `utils/pdf` is what a browser lends the service: its
 clock, its print dialog, and its measuring of text.
 
 ```ts

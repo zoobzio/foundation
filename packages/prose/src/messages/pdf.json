@@ -3,6 +3,10 @@
     "defaultMessage": "Outline",
     "description": "The toolbar button of the PDF viewer that opens and shuts the panel of the document's outline, its table of contents."
   },
+  "annotations": {
+    "defaultMessage": "Annotations",
+    "description": "The toolbar button of the PDF viewer that opens and shuts the panel of the document's annotations and the tools that make them."
+  },
   "previous": {
     "defaultMessage": "Previous page",
     "description": "The toolbar button of the PDF viewer that goes to the page before."
@@ -90,5 +94,65 @@
   "unlock": {
     "defaultMessage": "Unlock",
     "description": "The button that opens a password-protected PDF with the password typed."
+  },
+  "highlight": {
+    "defaultMessage": "Highlight",
+    "description": "The tool of the PDF viewer's annotations panel that highlights the text selected, and the name of an annotation it made."
+  },
+  "underline": {
+    "defaultMessage": "Underline",
+    "description": "The tool of the PDF viewer's annotations panel that underlines the text selected, and the name of an annotation it made."
+  },
+  "strikeout": {
+    "defaultMessage": "Strikethrough",
+    "description": "The tool of the PDF viewer's annotations panel that strikes through the text selected, and the name of an annotation it made."
+  },
+  "squiggly": {
+    "defaultMessage": "Squiggly",
+    "description": "The tool of the PDF viewer's annotations panel that draws a wavy line under the text selected, and the name of an annotation it made."
+  },
+  "ink": {
+    "defaultMessage": "Draw",
+    "description": "The tool of the PDF viewer's annotations panel that draws freehand on a page."
+  },
+  "drawing": {
+    "defaultMessage": "Drawing",
+    "description": "The name of a freehand drawing in the list of the PDF viewer's annotations."
+  },
+  "freeText": {
+    "defaultMessage": "Text",
+    "description": "The tool of the PDF viewer's annotations panel that puts a box of text on a page, and the name of an annotation it made."
+  },
+  "note": {
+    "defaultMessage": "Note",
+    "description": "The tool of the PDF viewer's annotations panel that pins a note to a page, and the name of an annotation it made."
+  },
+  "square": {
+    "defaultMessage": "Rectangle",
+    "description": "The tool of the PDF viewer's annotations panel that draws a rectangle, and the name of an annotation it made."
+  },
+  "circle": {
+    "defaultMessage": "Ellipse",
+    "description": "The tool of the PDF viewer's annotations panel that draws an ellipse, and the name of an annotation it made."
+  },
+  "line": {
+    "defaultMessage": "Line",
+    "description": "The tool of the PDF viewer's annotations panel that draws a straight line, and the name of an annotation it made."
+  },
+  "noAnnotations": {
+    "defaultMessage": "No annotations",
+    "description": "What the PDF viewer's annotations panel shows while the document has no annotation."
+  },
+  "where": {
+    "defaultMessage": "Page {page}",
+    "description": "Where an annotation is, in a row of the PDF viewer's annotations panel. {page} is the number of its page."
+  },
+  "comment": {
+    "defaultMessage": "Comment",
+    "description": "The accessible name and the placeholder of the field that holds the text of an annotation, in a row of the PDF viewer's annotations panel."
+  },
+  "erase": {
+    "defaultMessage": "Delete",
+    "description": "The button of a row of the PDF viewer's annotations panel that deletes the annotation."
   }
 }

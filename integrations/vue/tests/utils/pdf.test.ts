@@ -1,5 +1,12 @@
 import { afterAll, afterEach, describe, expect, it } from "vitest";
-import { pdfGroups, pdfHost, pdfPercent, pdfTools } from "../../src/utils/pdf";
+import {
+  pdfGroups,
+  pdfHost,
+  pdfKind,
+  pdfMarkers,
+  pdfPercent,
+  pdfTools,
+} from "../../src/utils/pdf";
 import { makePdf } from "#test/mount/pdf";
 import { box, makeEngine, pdf } from "#test/data/pdf";
 
@@ -22,7 +29,13 @@ afterAll(async () => {
   await engine.destroy();
 });
 
-const options = { outlined: false, outline: () => {}, name: "a.pdf" };
+const options = {
+  outlined: false,
+  outline: () => {},
+  annotated: false,
+  annotate: () => {},
+  name: "a.pdf",
+};
 
 describe("pdfHost", () => {
   it("lends a browser's clock, printer, and measurer", () => {
@@ -47,6 +60,7 @@ describe("pdfTools", () => {
     const tools = pdfTools(service, options);
     expect(tools.map((tool) => tool.key)).toEqual([
       "outline",
+      "annotations",
       "previous",
       "next",
       "zoomOut",
@@ -70,10 +84,16 @@ describe("pdfTools", () => {
   });
 
   it("leaves out the tools of a feature that is off", () => {
-    const { service } = make({ outline: false, save: false, print: false });
+    const { service } = make({
+      outline: false,
+      annotations: false,
+      save: false,
+      print: false,
+    });
     const tools = pdfTools(service, options);
     const keys = tools.map((tool) => tool.key);
     expect(keys).not.toContain("outline");
+    expect(keys).not.toContain("annotations");
     expect(keys).not.toContain("download");
     expect(keys).not.toContain("print");
     expect(pdfGroups(tools).map((group) => group.name)).toEqual([
@@ -142,5 +162,70 @@ describe("pdfTools", () => {
     });
     tool?.run();
     expect(toggled).toBe(1);
+  });
+});
+
+describe("the annotations' tools", () => {
+  it("the panel's tool reports the panel and runs its toggle", async () => {
+    const { service } = make();
+    await service.load(pdf(1));
+    let toggled = 0;
+    const tool = pdfTools(service, {
+      ...options,
+      annotated: true,
+      annotate: () => {
+        toggled += 1;
+      },
+    }).find((entry) => entry.key === "annotations");
+    expect(tool).toMatchObject({
+      kind: "toggle",
+      group: "panels",
+      active: true,
+      disabled: false,
+    });
+    tool?.run();
+    expect(toggled).toBe(1);
+  });
+
+  it("offers each marker, disabled with no document", () => {
+    const { service } = make();
+    const markers = pdfMarkers(service);
+    expect(markers.map((tool) => tool.key)).toEqual([
+      "highlight",
+      "underline",
+      "strikeout",
+      "squiggly",
+      "ink",
+      "free-text",
+      "note",
+      "square",
+      "circle",
+      "line",
+    ]);
+    expect(markers.every((tool) => tool.disabled)).toBe(true);
+    expect(markers.every((tool) => tool.group === "annotations")).toBe(true);
+  });
+
+  it("a marker takes the pointer, and hands it back when pressed again", async () => {
+    const { service } = make();
+    await service.load(pdf(1));
+    const ink = () => pdfMarkers(service).find((tool) => tool.key === "ink");
+    expect(ink()).toMatchObject({ active: false, disabled: false });
+    ink()?.run();
+    expect(service.tool).toBe("ink");
+    expect(ink()?.active).toBe(true);
+    ink()?.run();
+    expect(service.tool).toBe("pointer");
+  });
+
+  it("offers no marker where annotations are off", () => {
+    const { service } = make({ annotations: false });
+    expect(pdfMarkers(service)).toEqual([]);
+  });
+
+  it("reads a kind by its label, or as it is", () => {
+    expect(pdfKind("text")).toBe("Note");
+    expect(pdfKind("free-text")).toBe("Text");
+    expect(pdfKind("stamp")).toBe("stamp");
   });
 });

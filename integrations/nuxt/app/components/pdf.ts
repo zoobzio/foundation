@@ -2,8 +2,8 @@
 // of its label, and the label, in the visitor's locale, stays the button's
 // accessible name and its tooltip. A tool the layer has no icon for keeps
 // its label as text. The page's input, the search, the outline's rows, the
-// notices that stand in for the pages, and the form of a locked document
-// read theirs in the visitor's locale too.
+// annotations' panel, the notices that stand in for the pages, and the form
+// of a locked document read theirs in the visitor's locale too.
 import type {
   PdfPassthrough,
   PdfTool,
@@ -20,6 +20,7 @@ import { text, textIn, textSlot } from "./text";
 import {
   PDF_HIT_ICONS,
   PDF_HIT_TEXT,
+  PDF_KIND_TEXT,
   PDF_TOOL_ICONS,
   PDF_TOOL_TEXT,
 } from "../constants/pdf";
@@ -63,6 +64,18 @@ export default wrap(Core, {
       twist: (entry) => ({
         "aria-label": text(entry.open ? "pdf.collapse" : "pdf.expand"),
       }),
+      marker: (tool) => {
+        const label = labelOf(tool);
+        return { label, title: label };
+      },
+      comment: () => {
+        const label = text("pdf.comment");
+        return { "aria-label": label, placeholder: label };
+      },
+      erase: () => {
+        const label = text("pdf.erase");
+        return { "aria-label": label, title: label };
+      },
     }),
   slots: {
     toolLabel: ({ tool }) => {
@@ -73,6 +86,32 @@ export default wrap(Core, {
     },
     hitLabel: ({ direction }) => iconOf(PDF_HIT_ICONS[direction]),
     twistLabel: ({ entry }) => [icon(entry.open ? "expand" : "next")],
+    markerLabel: ({ tool }) => {
+      const name = PDF_TOOL_ICONS[tool.key];
+      return name
+        ? iconOf(name)
+        : textSlot(PDF_TOOL_TEXT[tool.key] ?? tool.label);
+    },
+    empty: ({ settings }) => [
+      h(
+        "p",
+        { class: "f-p f-data-pdf-empty", ...settings.empty },
+        text("pdf.noAnnotations"),
+      ),
+    ],
+    annotation: ({ annotation }) => [
+      h(
+        "span",
+        { class: "f-span f-data-pdf-kind" },
+        text(PDF_KIND_TEXT[annotation.kind] ?? annotation.kind),
+      ),
+      h(
+        "span",
+        { class: "f-span f-data-pdf-where" },
+        text("pdf.where", { page: annotation.page }),
+      ),
+    ],
+    eraseLabel: () => [icon("remove")],
     idle: ({ settings }) => notice(settings, "pdf.idle"),
     loading: ({ settings }) => notice(settings, "pdf.loading"),
     error: ({ settings, pdf }) =>

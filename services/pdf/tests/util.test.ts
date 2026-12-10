@@ -1,15 +1,20 @@
 import { describe, expect, it } from "vitest";
 import { PluginError } from "@embedpdf/core";
 import {
+  annotations,
   entries,
   failure,
   features,
+  listed,
+  mark,
   query,
+  sameAnnotations,
   sameEntries,
   sameSearch,
   search,
 } from "../src/util";
-import type { Entry, Search } from "../src/types";
+import type { Annotation, Entry, Search } from "../src/types";
+import type { Annotation as AnnotationRecord } from "@embedpdf/plugin-annotation";
 import type { OutlineState } from "@embedpdf/plugin-outline";
 import type { SearchState } from "@embedpdf/plugin-search";
 
@@ -25,6 +30,7 @@ describe("features", () => {
       "search",
       "link",
       "outline",
+      "annotation",
     ]);
   });
 
@@ -36,13 +42,14 @@ describe("features", () => {
           search: false,
           links: false,
           outline: false,
+          annotations: false,
         }),
       ),
     ).toEqual(["stage", "render", "interaction"]);
   });
 
   it("print and save add no plugin", () => {
-    expect(ids(features({ print: false, save: false }))).toHaveLength(7);
+    expect(ids(features({ print: false, save: false }))).toHaveLength(8);
   });
 });
 
@@ -179,5 +186,84 @@ describe("entries", () => {
     for (const field of fields) {
       expect(sameEntries(a, [{ ...a[0]!, ...field }, a[1]!])).toBe(false);
     }
+  });
+});
+
+describe("annotations", () => {
+  const page = { kind: "objectNumber", objectNumber: 4 } as const;
+  const record = (over: Record<string, unknown>) =>
+    ({
+      ref: { kind: "objectNumber", page, objectNumber: 12 },
+      page,
+      subtype: "highlight",
+      contents: null,
+      author: null,
+      reply: null,
+      ...over,
+    }) as unknown as AnnotationRecord;
+
+  it("keys one by its object number, or by its page and its place there", () => {
+    expect(mark({ kind: "objectNumber", page, objectNumber: 12 })).toBe("12");
+    expect(mark({ kind: "baseIndex", page, baseIndex: 2 })).toBe("4.2");
+  });
+
+  it("lists what stands on its own: no reply, link, field, or popup", () => {
+    expect(listed(record({}))).toBe(true);
+    expect(listed(record({ subtype: "text" }))).toBe(true);
+    expect(listed(record({ subtype: "text", reply: { type: "reply" } }))).toBe(
+      false,
+    );
+    expect(listed(record({ subtype: "link" }))).toBe(false);
+    expect(listed(record({ subtype: "widget" }))).toBe(false);
+    expect(listed(record({ subtype: "popup" }))).toBe(false);
+  });
+
+  it("reads each record as the container holds it", () => {
+    const records = [
+      record({}),
+      record({
+        ref: { kind: "objectNumber", page, objectNumber: 13 },
+        subtype: "text",
+        contents: "Check this",
+        author: "Ada",
+      }),
+    ];
+    expect(annotations(records, () => 2, new Set(["13"]))).toEqual([
+      {
+        key: "12",
+        page: 2,
+        kind: "highlight",
+        text: "",
+        author: "",
+        selected: false,
+      },
+      {
+        key: "13",
+        page: 2,
+        kind: "text",
+        text: "Check this",
+        author: "Ada",
+        selected: true,
+      },
+    ]);
+  });
+
+  it("sameAnnotations compares one for one, field for field", () => {
+    const a: Annotation = {
+      key: "12",
+      page: 1,
+      kind: "highlight",
+      text: "",
+      author: "",
+      selected: false,
+    };
+    expect(sameAnnotations([a], [{ ...a }])).toBe(true);
+    expect(sameAnnotations([a], [])).toBe(false);
+    expect(sameAnnotations([a], [{ ...a, key: "13" }])).toBe(false);
+    expect(sameAnnotations([a], [{ ...a, page: 2 }])).toBe(false);
+    expect(sameAnnotations([a], [{ ...a, kind: "ink" }])).toBe(false);
+    expect(sameAnnotations([a], [{ ...a, text: "b" }])).toBe(false);
+    expect(sameAnnotations([a], [{ ...a, author: "b" }])).toBe(false);
+    expect(sameAnnotations([a], [{ ...a, selected: true }])).toBe(false);
   });
 });

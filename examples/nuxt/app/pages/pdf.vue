@@ -35,6 +35,7 @@ const held = computed(() => ({
   tool: viewer.tool,
   selected: viewer.selected,
   search: viewer.search,
+  annotations: viewer.annotations,
 }));
 </script>
 
@@ -46,7 +47,8 @@ const held = computed(() => ({
         <p class="page-lead">
           The PDF viewer of the foundation layer over a manual the demo writes
           itself: turn its pages, zoom and rotate, select its text, search it
-          (try "viewer"), follow its outline, and download or print it.
+          (try "viewer"), follow its outline, annotate it from the panel that
+          slides out on the right, and download or print it.
         </p>
       </div>
       <label class="detail-add pdf-open">

@@ -82,6 +82,23 @@ describe("usePdf", () => {
     expect(model.outlined.value).toBe(true);
   });
 
+  it("opens and shuts the annotations' panel, whose markers follow the tool", async () => {
+    const { service, model } = use();
+    await service.load(pdf(1));
+    const tool = () =>
+      model.tools.value.find((entry) => entry.key === "annotations");
+    expect(model.annotated.value).toBe(false);
+    expect(tool()?.active).toBe(false);
+    tool()?.run();
+    expect(model.annotated.value).toBe(true);
+    expect(tool()?.active).toBe(true);
+    const ink = () => model.markers.value.find((entry) => entry.key === "ink");
+    ink()?.run();
+    expect(ink()?.active).toBe(true);
+    model.annotate(false);
+    expect(model.annotated.value).toBe(false);
+  });
+
   it("stops following the service with the scope", async () => {
     const { service, model, wrapper } = use();
     model.outline(true);

@@ -17,6 +17,7 @@ export const PDF_STATE_FIELDS: Record<StateKey, null> = {
   selected: null,
   search: null,
   outline: null,
+  annotations: null,
 };
 
 /** The search of a viewer that was asked nothing. */
@@ -32,6 +33,16 @@ export const PDF_POINTER_TOOL = "pointer";
 
 /** The tool that drags the view. */
 export const PDF_PAN_TOOL = "pan";
+
+/**
+ * The kinds of annotation the viewer does not list: a link and a form's
+ * field are the document's own, and a popup is the window of another.
+ */
+export const PDF_UNLISTED_KINDS: readonly string[] = [
+  "link",
+  "widget",
+  "popup",
+];
 
 /** The code of a failure that is not EmbedPDF's own. */
 export const PDF_UNKNOWN_FAILURE = "unknown";

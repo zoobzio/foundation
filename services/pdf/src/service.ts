@@ -1,5 +1,6 @@
 import type {
   Actions,
+  Annotation,
   Can,
   Config,
   Context,
@@ -20,9 +21,11 @@ import type {
 } from "./types";
 import type { Emitter } from "@zoobzio/kit";
 import type { AnyPlugin, Kernel } from "@embedpdf/core";
+import type { AnnotationRef } from "@embedpdf/plugin-annotation";
 import type { OutlineItemRef } from "@embedpdf/plugin-outline";
 
 import { createKernel } from "@embedpdf/core";
+import { AnnotationToken, annotationState } from "@embedpdf/plugin-annotation";
 import { InteractionToken } from "@embedpdf/plugin-interaction";
 import { OutlineToken, outlineState } from "@embedpdf/plugin-outline";
 import { SearchToken, searchState } from "@embedpdf/plugin-search";
@@ -33,10 +36,14 @@ import { makeEmitter, makeProxy } from "@zoobzio/kit";
 import { PDF_NO_SEARCH, PDF_STATE_FIELDS } from "./constants";
 import { createPdfState } from "./state";
 import {
+  annotations,
   entries,
   failure,
   features,
+  listed,
+  mark,
   query,
+  sameAnnotations,
   sameEntries,
   sameSearch,
   search,
@@ -80,6 +87,8 @@ export class PdfService<I, O> implements Service<I, O> {
   };
   /** The outline's entries by key, as the last sync read them. */
   private readonly refs = new Map<string, OutlineItemRef>();
+  /** The annotations by key, as the last sync read them. */
+  private readonly marks = new Map<string, AnnotationRef>();
 
   constructor(
     public readonly id: string,
@@ -162,6 +171,9 @@ export class PdfService<I, O> implements Service<I, O> {
   get outline(): Entry[] {
     return this.state.outline;
   }
+  get annotations(): Annotation[] {
+    return this.state.annotations;
+  }
 
   /** Tied to the revision, so a reactive container follows a new document. */
   get document(): string | null {
@@ -205,6 +217,12 @@ export class PdfService<I, O> implements Service<I, O> {
     return this.kernel.tryCapability(OutlineToken, id);
   }
 
+  private get annotator() {
+    const id = this.shown;
+    if (!id || this.config.annotations === false) return null;
+    return this.kernel.tryCapability(AnnotationToken, id);
+  }
+
   /** Writes a field where it differs from the one held. */
   private put<K extends keyof State>(
     field: K,
@@ -246,12 +264,40 @@ export class PdfService<I, O> implements Service<I, O> {
       this.refs.set(String(row.item.ref.objectNumber), row.item.ref);
     }
     this.put("outline", outline ? entries(outline) : [], sameEntries);
+    this.list();
+  }
+
+  /**
+   * Reads the annotations into the container, the ones the viewer lists,
+   * and keeps the ref of each by its key.
+   */
+  private list(): void {
+    const id = this.shown;
+    const annotator = this.annotator;
+    const records = id && annotator ? annotator.list().filter(listed) : [];
+    const selected = new Set(
+      annotator
+        ? annotationState.read(annotator).selected.map(({ ref }) => mark(ref))
+        : [],
+    );
+    this.marks.clear();
+    for (const record of records) this.marks.set(mark(record.ref), record.ref);
+    this.put(
+      "annotations",
+      annotations(
+        records,
+        (record) => this.kernel.documents.getPageIndex(record.page, id!) + 1,
+        selected,
+      ),
+      sameAnnotations,
+    );
   }
 
   /** Puts every field but the revision back where a fresh container has it. */
   private reset(status: Status, error: Failure | null = null): void {
     const fresh = createPdfState();
     this.refs.clear();
+    this.marks.clear();
     this.put("status", status);
     this.put("error", error);
     this.put("pages", fresh.pages);
@@ -263,6 +309,7 @@ export class PdfService<I, O> implements Service<I, O> {
     this.put("selected", fresh.selected);
     this.put("search", fresh.search, sameSearch);
     this.put("outline", fresh.outline, sameEntries);
+    this.put("annotations", fresh.annotations, sameAnnotations);
   }
 
   /** Closes a document of the kernel. A document already gone is no failure. */
@@ -403,6 +450,7 @@ export class PdfService<I, O> implements Service<I, O> {
         return this.tools?.canUseTool(tool) ?? false;
       },
       find: () => this.searcher?.canSearch() ?? false,
+      annotate: () => this.annotator?.canCreate() ?? false,
       print: () => {
         const id = this.shown;
         if (!id || this.config.print === false) return false;
@@ -545,6 +593,61 @@ export class PdfService<I, O> implements Service<I, O> {
     const ref = this.refs.get(key);
     if (!contents || !ref) return false;
     contents.activate(ref);
+    return true;
+  }
+
+  // --- annotations -----------------------------------------------------
+
+  /** Refused where annotations are off, and for a key the document lacks. */
+  pick(key: string | null): boolean {
+    const annotator = this.annotator;
+    if (!annotator) return false;
+    if (key === null) {
+      annotator.selection.clear();
+      return true;
+    }
+    const ref = this.marks.get(key);
+    const record = ref ? annotator.get(ref) : null;
+    if (!ref || !record) return false;
+    annotator.selection.select([ref]);
+    this.stage?.reveal(record.page, { rect: record.rect });
+    return true;
+  }
+
+  /** Resolves `false` for a key the document lacks, and where it is locked. */
+  async note(key: string, text: string): Promise<boolean> {
+    const annotator = this.annotator;
+    const ref = this.marks.get(key);
+    if (!annotator || !ref || !annotator.canUpdate(ref)) return false;
+    try {
+      await annotator.update(ref, { contents: text });
+    } catch {
+      return false;
+    }
+    this.sync();
+    return true;
+  }
+
+  /**
+   * Resolves `false` with nothing to delete, and where what was named may
+   * not be deleted.
+   */
+  async erase(key?: string): Promise<boolean> {
+    const annotator = this.annotator;
+    if (!annotator) return false;
+    try {
+      if (key === undefined) {
+        if (annotator.selection.getSelected().length === 0) return false;
+        await annotator.selection.delete();
+      } else {
+        const ref = this.marks.get(key);
+        if (!ref || !annotator.canDelete(ref)) return false;
+        await annotator.delete(ref);
+      }
+    } catch {
+      return false;
+    }
+    this.sync();
     return true;
   }
 

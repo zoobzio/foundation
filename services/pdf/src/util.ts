@@ -1,10 +1,22 @@
-import type { Config, Entry, Failure, Match, Search } from "./types";
+import type {
+  Annotation,
+  Config,
+  Entry,
+  Failure,
+  Match,
+  Search,
+} from "./types";
 import type { AnyPlugin } from "@embedpdf/core";
+import type {
+  Annotation as AnnotationRecord,
+  AnnotationRef,
+} from "@embedpdf/plugin-annotation";
 import type { OutlineState } from "@embedpdf/plugin-outline";
 import type { SearchQuery, SearchState } from "@embedpdf/plugin-search";
 import type { StageConfig } from "@embedpdf/plugin-stage";
 
 import { isPluginError, toPluginErrorInfo } from "@embedpdf/core";
+import { annotationPlugin } from "@embedpdf/plugin-annotation";
 import { interactionPlugin } from "@embedpdf/plugin-interaction";
 import { linkPlugin } from "@embedpdf/plugin-link";
 import { outlinePlugin } from "@embedpdf/plugin-outline";
@@ -12,7 +24,7 @@ import { renderPlugin } from "@embedpdf/plugin-render";
 import { searchPlugin } from "@embedpdf/plugin-search";
 import { selectionPlugin } from "@embedpdf/plugin-selection";
 import { stagePlugin } from "@embedpdf/plugin-stage";
-import { PDF_UNKNOWN_FAILURE } from "./constants";
+import { PDF_UNKNOWN_FAILURE, PDF_UNLISTED_KINDS } from "./constants";
 
 /**
  * The feature set as EmbedPDF plugins. The stage, the renderer, and the
@@ -30,6 +42,7 @@ export const features = (config: Config, stage?: StageConfig): AnyPlugin[] => {
   if (config.search !== false) plugins.push(searchPlugin());
   if (config.links !== false) plugins.push(linkPlugin());
   if (config.outline !== false) plugins.push(outlinePlugin());
+  if (config.annotations !== false) plugins.push(annotationPlugin());
   return plugins;
 };
 
@@ -104,5 +117,60 @@ export const sameEntries = (a: Entry[], b: Entry[]): boolean =>
       entry.parent === other.parent &&
       entry.open === other.open &&
       entry.current === other.current
+    );
+  });
+
+/**
+ * The key of an annotation: its object number, which the document never
+ * uses twice, or, for one the file holds inside its page, the page's
+ * number and its place there.
+ */
+export const mark = (ref: AnnotationRef): string =>
+  ref.kind === "objectNumber"
+    ? String(ref.objectNumber)
+    : `${ref.page.objectNumber}.${ref.baseIndex}`;
+
+/**
+ * Whether the viewer lists an annotation: one of its own standing, not a
+ * reply to another, a link, a form's field, or a popup.
+ */
+export const listed = (record: AnnotationRecord): boolean =>
+  record.reply === null && !PDF_UNLISTED_KINDS.includes(record.subtype);
+
+/**
+ * EmbedPDF's annotations as the container holds them. `page` answers the
+ * page a record is on, counted from one; `selected` holds the keys of the
+ * ones selected.
+ */
+export const annotations = (
+  records: readonly AnnotationRecord[],
+  page: (record: AnnotationRecord) => number,
+  selected: ReadonlySet<string>,
+): Annotation[] =>
+  records.map((record) => {
+    const key = mark(record.ref);
+    return {
+      key,
+      page: page(record),
+      kind: record.subtype,
+      text: record.contents ?? "",
+      author: record.author ?? "",
+      selected: selected.has(key),
+    };
+  });
+
+/** Whether two lists of annotations agree, one for one. */
+export const sameAnnotations = (a: Annotation[], b: Annotation[]): boolean =>
+  a.length === b.length &&
+  a.every((annotation, index) => {
+    const other = b[index];
+    return (
+      other !== undefined &&
+      annotation.key === other.key &&
+      annotation.page === other.page &&
+      annotation.kind === other.kind &&
+      annotation.text === other.text &&
+      annotation.author === other.author &&
+      annotation.selected === other.selected
     );
   });
