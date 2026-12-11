@@ -60,6 +60,7 @@ export const COMPONENTS = [
   "timeline",
   "toast",
   "toaster",
+  "toc",
   "tooltip",
   "tree",
   "views",
@@ -120,6 +121,7 @@ export const WRAPPED = [
   "tags-input",
   "timeline",
   "toast",
+  "toc",
   "tree",
   "views",
 ] as const satisfies readonly (typeof COMPONENTS)[number][];
@@ -170,6 +172,7 @@ export const DEFINITIONS = [
   "timeline",
   "toast",
   "toaster",
+  "toc",
   "tooltip",
   "tree",
   "views",
@@ -920,6 +923,14 @@ export const VUE_TYPES = {
     "ToasterContext",
     "ToasterSlots",
     "ToasterDefinition",
+  ],
+  "components/toc": [
+    "TocPassthrough",
+    "TocProps",
+    "TocContext",
+    "TocEntryContext",
+    "TocSlots",
+    "TocDefinition",
   ],
   "components/tooltip": [
     "TooltipPassthrough",

@@ -1,5 +1,7 @@
 import type { DeepPartial } from "@zoobzio/blocks";
 import type { Components } from "@prosary/vue";
+import type { TocProps } from "./toc";
+import type { TocLink } from "../common";
 import type { Root } from "hast";
 import type { Passthrough, PT, Rendered } from "../passthrough";
 import type { HTMLAttributes, VNode } from "vue";
@@ -14,10 +16,13 @@ export type BlockProseContent = {
 
 /**
  * Every setting of the prose block. `width` is the measure the text runs
- * to, carried as `data-width` for a stylesheet to read.
+ * to, carried as `data-width` for a stylesheet to read. `toc` draws a
+ * table of contents of the text's headings before it, for a stylesheet
+ * to set beside it; the block carries `data-toc` while it draws one.
  */
 export type BlockProseDraw = {
   width: "narrow" | "normal" | "wide";
+  toc: boolean;
 };
 
 /**
@@ -33,11 +38,14 @@ export type BlockProseDocumentProps = {
  * The parts of the prose block that accept passthrough. `root` is the
  * block's element. `document` renders the tree: prosary's document by
  * default, whose `components` a `pt` names, or another component through
+ * `as`. `toc` renders the table of contents: the package's by default,
+ * over the entries of the tree's headings, or another component through
  * `as`.
  */
 export type BlockProsePassthrough = {
   root: Passthrough<HTMLAttributes>;
   document: Rendered<BlockProseDocumentProps>;
+  toc: Rendered<TocProps>;
 };
 
 /**
@@ -51,17 +59,22 @@ export type BlockProseProps = BlockProseContent & {
 
 /**
  * The prose block view model, served to `defineExpose` and the slots.
+ * `entries` is the table of contents the block draws: one entry per
+ * heading of the tree, and none where the draw has no `toc`.
  */
 export type BlockProseContext = {
   tree: Root;
   draw: BlockProseDraw;
+  entries: TocLink[];
   el: HTMLElement | null;
   settings: BlockProsePassthrough;
 };
 
 /**
- * Slots of the prose block. `document` replaces what renders the tree.
+ * Slots of the prose block. `document` replaces what renders the tree,
+ * and `toc` what renders the table of contents.
  */
 export type BlockProseSlots = {
   document?: (props: BlockProseContext) => VNode[];
+  toc?: (props: BlockProseContext) => VNode[];
 };

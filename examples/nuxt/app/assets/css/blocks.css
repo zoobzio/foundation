@@ -201,6 +201,121 @@
   line-height: 1.7;
 }
 
+.f-block-prose h2 {
+  margin: var(--space-5) 0 var(--space-3);
+  font-size: 1.25rem;
+  scroll-margin-top: var(--space-4);
+}
+
+/* With its contents: the contents to the left, kept in view beside the text. */
+.f-block-prose[data-toc] {
+  display: grid;
+  grid-template-columns: 14rem minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-6);
+  max-width: none;
+}
+
+.f-block-prose-toc {
+  position: sticky;
+  top: var(--space-4);
+  max-height: calc(100dvh - var(--space-4));
+  overflow-y: auto;
+}
+
+.f-block-prose[data-toc][data-width="narrow"] .f-block-prose-body {
+  max-width: 40rem;
+}
+
+.f-block-prose[data-toc][data-width="normal"] .f-block-prose-body {
+  max-width: 52rem;
+}
+
+@media (max-width: 48rem) {
+  .f-block-prose[data-toc] {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+  }
+
+  .f-block-prose-toc {
+    position: static;
+    max-height: none;
+  }
+}
+
+/* --- table of contents ------------------------------------------------ */
+
+.f-toc-title {
+  margin: 0 0 var(--space-3);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--primary);
+}
+
+/* The rule the entries hang from, and the marker that runs along it. */
+.f-toc-track {
+  position: relative;
+  padding-left: var(--space-4);
+}
+
+.f-toc-track::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 1px;
+  background: var(--outline-muted);
+}
+
+.f-toc-marker {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 2px;
+  height: 0;
+  background: var(--primary);
+  opacity: 0;
+  transition:
+    transform 200ms ease,
+    height 200ms ease,
+    opacity 200ms ease;
+}
+
+.f-toc-marker[data-active] {
+  opacity: 1;
+}
+
+.f-toc-list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.f-toc-item {
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+.f-toc-item[data-depth="2"] {
+  padding-left: var(--space-3);
+}
+
+.f-toc-item[data-depth="3"] {
+  padding-left: var(--space-5);
+}
+
+.f-toc-link {
+  color: var(--on-surface-muted);
+  text-decoration: none;
+}
+
+.f-toc-link:hover,
+.f-toc-item[data-active] .f-toc-link {
+  color: var(--primary);
+}
+
 /* --- hero ------------------------------------------------------------- */
 
 .f-block-hero {

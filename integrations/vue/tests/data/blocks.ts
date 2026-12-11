@@ -34,6 +34,33 @@ export const tree: Root = {
   ],
 };
 
+const element = (
+  tagName: string,
+  value: string,
+  id?: string,
+): Root["children"][number] => ({
+  type: "element",
+  tagName,
+  properties: id ? { id } : {},
+  children: [{ type: "text", value }],
+});
+
+/**
+ * A tree with headings: three a table of contents lists, one too deep for
+ * it, and one with no id to link to.
+ */
+export const headed: Root = {
+  type: "root",
+  children: [
+    element("h1", "Who we are", "who-we-are"),
+    element("p", "Grace and peace."),
+    element("h2", "Our story", "our-story"),
+    element("h2", "Unnamed"),
+    element("h3", "The early years", "the-early-years"),
+    element("h4", "A footnote", "a-footnote"),
+  ],
+};
+
 export const article = defineAdapter({
   renderer: "prose",
   schema: z.object({ text: z.string() }),

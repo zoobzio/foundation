@@ -568,7 +568,10 @@ await useAsyncData("home-blocks", () => blocks.init());
 hero, a card, or a list entry is a NuxtLink, the label of a call to action
 reads in the visitor's locale, and rich text renders through the `Prose`
 `@prosary/nuxt` registers, so the components under the app's
-`components/prose/` stand in for the elements they are named for. The
+`components/prose/` stand in for the elements they are named for. A prose
+block with `toc` in its `draw` lists its headings through the layer's
+`Toc`, whose entries are NuxtLinks under a label in the visitor's locale
+(`toc.label`). The
 renderers are `BlockProse`, `BlockHero`, `BlockCards`, `BlockList`, and
 `BlockEmbed`, each usable on its own. A block that fails is logged as a
 warning under the service's id.

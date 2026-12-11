@@ -87,15 +87,28 @@ const latest = async (limit: number): Promise<Sermon[]> => {
   return structuredClone(SERMONS.slice(0, limit));
 };
 
-/** Paragraphs of text as rich text: the tree a prose block draws. */
+/**
+ * Lines of text as rich text, the tree a prose block draws: a paragraph
+ * to a line, and a heading to a line that starts with `# `, under an id
+ * made of its words, which is what the block's table of contents links
+ * to.
+ */
 const paragraphs = (texts: string[]): Root => ({
   type: "root",
-  children: texts.map((value) => ({
-    type: "element",
-    tagName: "p",
-    properties: {},
-    children: [{ type: "text", value }],
-  })),
+  children: texts.map((line) => {
+    const heading = line.startsWith("# ");
+    const value = heading ? line.slice(2).trim() : line;
+    const id = value
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "");
+    return {
+      type: "element",
+      tagName: heading ? "h2" : "p",
+      properties: heading ? { id } : {},
+      children: [{ type: "text", value }],
+    };
+  }),
 });
 
 /**
@@ -120,10 +133,10 @@ const welcome = defineAdapter({
   }),
 });
 
-/** Words written in the builder, a paragraph to a line. */
+/** Words written in the builder, a paragraph or a `# ` heading to a line. */
 const article = defineAdapter({
   label: "Article",
-  description: "Words, a paragraph to a line",
+  description: "Words, a paragraph to a line, a heading after “# ”",
   renderer: "prose",
   schema: z.object({ text: z.string() }),
   draw: { width: "narrow" },

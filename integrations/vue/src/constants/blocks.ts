@@ -61,6 +61,7 @@ export const BLOCK_EDITOR_GROUP_LABELS = {
 /** The prose block's settings where neither an adapter nor a block names one. */
 export const BLOCK_PROSE_DRAW: BlockProseDraw = {
   width: "normal",
+  toc: false,
 };
 
 /** The hero block's settings where neither an adapter nor a block names one. */
@@ -107,6 +108,7 @@ const TIME_STYLE = z.enum(["full", "long", "medium", "short", "none"]);
  */
 export const BLOCK_PROSE_DRAW_SCHEMA = z.object({
   width: z.enum(["narrow", "normal", "wide"]).optional(),
+  toc: z.boolean().optional(),
 }) satisfies ZodType<DeepPartial<BlockProseDraw>>;
 
 /** The schema of a hero block's `draw` as a block stores it. */

@@ -1,0 +1,6 @@
+{
+  "label": {
+    "defaultMessage": "Contents",
+    "description": "The title and accessible name of a table of contents: the list of links to the sections of the text beside it."
+  }
+}

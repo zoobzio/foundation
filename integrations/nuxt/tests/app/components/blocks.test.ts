@@ -107,6 +107,31 @@ describe("block wrappers", () => {
     expect(wrapper.attributes("data-width")).toBe("normal");
   });
 
+  it("the prose block lists its headings through the layer's table of contents", () => {
+    const headed = {
+      type: "root" as const,
+      children: [
+        {
+          type: "element" as const,
+          tagName: "h2",
+          properties: { id: "our-story" },
+          children: [{ type: "text" as const, value: "Our story" }],
+        },
+        ...tree.children,
+      ],
+    };
+    const wrapper = mount(BlockProse, {
+      props: { tree: headed, draw: { toc: true } },
+    });
+    expect(wrapper.attributes("data-toc")).toBe("");
+    const link = wrapper.get(".f-block-prose-toc a[data-nuxt]");
+    expect(link.attributes("href")).toBe("#our-story");
+    expect(link.text()).toBe("Our story");
+    expect(wrapper.get(".f-block-prose-body [data-prose] h2").text()).toBe(
+      "Our story",
+    );
+  });
+
   it("the hero block renders its action through NuxtLink", () => {
     const wrapper = mount(BlockHero, {
       props: {

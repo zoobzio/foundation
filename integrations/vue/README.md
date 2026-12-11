@@ -42,12 +42,12 @@ const picker = defineSelect({
 
 ```
 src/
-  components/        — interactive components (34) plus the stateless data components: the table (table.vue and its table-* parts), the form (form.vue, form-field.vue, and form-group.vue), the browser (browser.vue and its browser-* parts), the explorer (explorer.vue, over tree.vue), the editor (editor.vue), the code editor (code.vue), the PDF viewer (pdf.vue), the calendar (calendar.vue), the timeline (timeline.vue), the saved views (views.vue), the blocks (blocks.vue, its block-* renderers, and block-editor.vue), and the page (page.vue)
-  composables/       — usePassthrough, useForward, useModel, useContext, useSelection, useSearch, useScroller, useDrag, useKeywords, usePaginate, useServiceRefs, useServiceEmits, useSync, useEditor, useCode, usePdf, useCalendar, useTimeline, useBlocks, usePage
+  components/        — interactive components (35) plus the stateless data components: the table (table.vue and its table-* parts), the form (form.vue, form-field.vue, and form-group.vue), the browser (browser.vue and its browser-* parts), the explorer (explorer.vue, over tree.vue), the editor (editor.vue), the code editor (code.vue), the PDF viewer (pdf.vue), the calendar (calendar.vue), the timeline (timeline.vue), the saved views (views.vue), the blocks (blocks.vue, its block-* renderers, and block-editor.vue), and the page (page.vue)
+  composables/       — usePassthrough, useForward, useModel, useContext, useSelection, useSearch, useScroller, useTocSpy, useDrag, useKeywords, usePaginate, useServiceRefs, useServiceEmits, useSync, useEditor, useCode, usePdf, useCalendar, useTimeline, useBlocks, usePage
   definitions/       — define<Name>(definition | source) constructors
   types/             — common, events, passthrough (Passthrough, Rendered, PT), forward, slots, context, definition, wrap; per-component types in core/
-  utils/             — passthrough merge, forward render, part (renders a Rendered part's `as`), wrap (a component with a pt layer and slot defaults), define runtime, date, file, keywords, paginate, table, browser, explorer, sync, editor, code, pdf, calendar, timeline, blocks, page
-  constants/         — constants by domain: date, filter, pagination, popper, scroll, selection, form, table, browser, explorer, sync, editor, code, pdf, calendar, timeline, views, blocks
+  utils/             — passthrough merge, forward render, part (renders a Rendered part's `as`), wrap (a component with a pt layer and slot defaults), define runtime, date, file, keywords, paginate, table, browser, explorer, sync, editor, code, pdf, calendar, timeline, blocks, toc, page
+  constants/         — constants by domain: date, filter, pagination, popper, scroll, selection, form, table, browser, explorer, sync, editor, code, pdf, calendar, timeline, views, blocks, toc
 tests/               — vitest + happy-dom, mirroring src/ path-for-path
 ```
 
@@ -796,7 +796,7 @@ and a block's `draw` are checked against them:
 
 | Key     | Component         | Draws                                                                         | Settings (`draw`)                            |
 | ------- | ----------------- | ----------------------------------------------------------------------------- | -------------------------------------------- |
-| `prose` | `block-prose.vue` | `{ tree }`: rich text as a hast tree, through `@prosary/vue`                  | `width`                                      |
+| `prose` | `block-prose.vue` | `{ tree }`: rich text as a hast tree, through `@prosary/vue`                  | `width`, `toc`                               |
 | `hero`  | `block-hero.vue`  | `{ tagline, taglineHighlight, description, action, media }`, over `hero.vue`  | `align`, `media`                             |
 | `cards` | `block-cards.vue` | `{ heading, items, action }`: a card per item                                 | `columns`, `media`                           |
 | `list`  | `block-list.vue`  | `{ heading, items, action }`: an entry per row, each with a time              | `ordered`, `time` (locale, zone, date, time) |
@@ -808,6 +808,26 @@ onto: `media` (a card) or `time` (an entry), `eyebrow`, `title`,
 Only the title is required. A `body` is plain text or a hast tree. Each
 region is a slot of the same name, given the `item`, and `card` (or
 `item`) replaces the whole.
+
+With `toc` in its `draw`, the prose block draws a table of contents of
+its text before it: an `aside` (`f-block-prose-toc`) holding `toc.vue`,
+then the text in a `div` (`f-block-prose-body`), and `data-toc` on the
+block, for a stylesheet to set the two side by side. The entries are the
+headings at the top level of the tree, `h1` to `h3`, that have an `id`
+(`tocEntries`, in `utils/toc`); the ids are the tree's own, so whoever
+builds the tree gives its headings theirs, and a text with none to list
+draws as it does without the setting. `pt.toc` reaches the table of
+contents (`label`, `offset`, its own `pt`, or another component through
+`as`), and the `toc` slot replaces it.
+
+`toc.vue` stands on its own too: `entries` (`TocLink`: `id`, `text`,
+`depth`) listed flat, each an anchor to `#id` through its `link` part and
+carrying `data-depth`, under a `label` that is its title and its
+accessible name. It follows the page as it scrolls (`useTocSpy`): an
+entry whose section is on screen carries `data-active`, and a marker
+(`f-toc-marker`) is sized and moved to run beside them. `offset` is how
+many pixels of the top of the page a fixed header covers; left out, it
+is the document's `scroll-padding-top`.
 
 A renderer is a component handed what the adapter fetched as its props,
 and the block's `draw`: the block's own settings over the adapter's. Each
