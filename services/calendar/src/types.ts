@@ -7,7 +7,12 @@ import type {
   Service as Query,
   Suggest,
 } from "@zoobzio/query";
-import type { Field as SearchField, Index, Words } from "@zoobzio/search";
+import type {
+  Bundle as BaseBundle,
+  Field as BaseField,
+  Label,
+  Searching,
+} from "@zoobzio/dataset";
 import type {
   Config as SyncConfig,
   Service as Sync,
@@ -23,7 +28,6 @@ import type {
   Middleware as KitMiddleware,
   Options as KitOptions,
   Step,
-  Text,
 } from "@zoobzio/kit";
 
 /**
@@ -360,19 +364,12 @@ export type Service<I, O> = {
 
 /**
  * A field of a dataset: a field of the query, and how a search reads it
- * off an entry, as `@zoobzio/search` defines a field: its `read`, the
- * `match` that gives its operators their meaning, `text` without one, and
- * the `operators` it offers. `read` runs as the dataset is built, never
- * in a browser.
- *
- * `values` is what the value stage suggests. By default a `text` field
- * suggests every value the entries hold, and a `date` field days; `false`
- * leaves the value free entry, and a list is suggested as given.
+ * off an entry, as `@zoobzio/dataset` defines a field: its `label`, its
+ * `read`, the `match` that gives its operators their meaning, the
+ * `operators` it offers, and the `values` its value stage suggests.
+ * `read` runs as the dataset is built, never in a browser.
  */
-export type DatasetField = SearchField<JSCalendar.Entry> & {
-  label: Text;
-  values?: boolean | readonly string[];
-};
+export type DatasetField = BaseField<JSCalendar.Entry>;
 
 /**
  * The part of the calendar's config a dataset fixes for every calendar
@@ -398,13 +395,11 @@ export type DatasetConfig = Pick<
  *   and none for another; `false` leaves none out.
  * - `fields`: the fields the query filters on.
  */
-export type DatasetDefinition<I> = DatasetConfig & {
-  load: (context: Context) => I | Promise<I>;
-  read: Reader<I>;
-  search?: false | Words<JSCalendar.Entry>;
-  stopWords?: readonly string[] | false;
-  fields?: Record<string, DatasetField>;
-};
+export type DatasetDefinition<I> = DatasetConfig &
+  Searching<JSCalendar.Entry> & {
+    load: (context: Context) => I | Promise<I>;
+    read: Reader<I>;
+  };
 
 /**
  * A calendar dataset as it is defined: the definition, under the kind a
@@ -412,34 +407,22 @@ export type DatasetDefinition<I> = DatasetConfig & {
  */
 export type Dataset<I = Doc> = DatasetDefinition<I> & { kind: "calendar" };
 
-/**
- * What a bundle holds of a field beside the index: what it is called,
- * and what its value stage suggests where the definition said: a list,
- * or, as `free`, nothing.
- */
-export type DatasetBundleField = {
-  label: Text;
-  values?: string[];
-  free?: boolean;
-};
+/** What a bundle holds of a field beside the index: `@zoobzio/dataset`'s. */
+export type DatasetBundleField = Label;
 
 /**
  * A dataset as it is built: plain JSON, a file an app serves beside its
- * pages. The entries; beside each, in the same order, the instants it
- * starts and ends at, `null` for an entry that recurs or has no time; and
- * the index a search of them is answered from, `@zoobzio/search`'s, built
- * over the entries in their order.
+ * pages. What every dataset holds, as `@zoobzio/dataset` builds it: its
+ * kind, its version, the instant it was built at, what the query calls
+ * each field, and the index a search is answered from, built over the
+ * entries in their order. And the calendar's own: the config, the
+ * entries, and beside each, in the same order, the instants it starts
+ * and ends at, `null` for an entry that recurs or has no time.
  */
-export type DatasetBundle = {
-  kind: "calendar";
-  version: number;
-  /** The instant the dataset was built at. */
-  built: string;
+export type DatasetBundle = BaseBundle<"calendar"> & {
   config: DatasetConfig;
-  fields: Record<string, DatasetBundleField>;
   entries: JSCalendar.Entry[];
   spans: ([start: string, end: string] | null)[];
-  index: Index;
 };
 
 /** What opening a dataset may be told: the clock a date field reads today from. */

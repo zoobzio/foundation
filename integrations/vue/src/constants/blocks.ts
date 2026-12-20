@@ -4,6 +4,7 @@ import type { BlockEmbedDraw } from "../types/components/block-embed";
 import type { BlockHeroDraw } from "../types/components/block-hero";
 import type { BlockListDraw } from "../types/components/block-list";
 import type { BlockProseDraw } from "../types/components/block-prose";
+import type { BlockTimelineDraw } from "../types/components/block-timeline";
 import type { BlockEditorEmits } from "../types/components/block-editor";
 import type { BlocksEmits } from "../types/components/blocks";
 import type { DeepPartial } from "@zoobzio/blocks";
@@ -108,6 +109,15 @@ export const BLOCK_CALENDAR_DRAW: BlockCalendarDraw = {
   search: true,
 };
 
+/**
+ * The timeline block's settings where neither an adapter nor a block
+ * names one: its dataset's own grouping, with its search.
+ */
+export const BLOCK_TIMELINE_DRAW: BlockTimelineDraw = {
+  group: "default",
+  search: true,
+};
+
 /** How much of a date or a time a list block writes. */
 const TIME_STYLE = z.enum(["full", "long", "medium", "short", "none"]);
 
@@ -162,6 +172,12 @@ export const BLOCK_CALENDAR_DRAW_SCHEMA = z.object({
   view: z.literal(["default", "month", "week", "day", "agenda"]).optional(),
   search: z.boolean().optional(),
 }) satisfies ZodType<DeepPartial<BlockCalendarDraw>>;
+
+/** The schema of a timeline block's `draw` as a block stores it. */
+export const BLOCK_TIMELINE_DRAW_SCHEMA = z.object({
+  group: z.literal(["default", "day", "month", "year", "none"]).optional(),
+  search: z.boolean().optional(),
+}) satisfies ZodType<DeepPartial<BlockTimelineDraw>>;
 
 /** The protocols a frame may load an address of. */
 export const BLOCK_EMBED_PROTOCOLS: readonly string[] = ["http:", "https:"];

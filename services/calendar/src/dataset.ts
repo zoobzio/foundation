@@ -2,7 +2,6 @@ import type {
   Config,
   Dataset,
   DatasetBundle,
-  DatasetBundleField,
   DatasetDefinition,
   DatasetOptions,
   Doc,
@@ -10,12 +9,10 @@ import type {
   OpenDataset,
   Reader,
 } from "./types";
-import type { Field } from "@zoobzio/query";
 import type { JSCalendar } from "@zoobzio/time";
 
-import { dateValues } from "@zoobzio/query";
-import { buildIndex, openIndex } from "@zoobzio/search";
-import { expand, recurs, stamp } from "@zoobzio/time";
+import { buildDataset, openDataset } from "@zoobzio/dataset";
+import { expand, recurs } from "@zoobzio/time";
 import {
   CALENDAR_DATASET_KIND,
   CALENDAR_DATASET_VERSION,
@@ -80,36 +77,20 @@ export const buildCalendarDataset = async <I>(
   dataset: Dataset<I>,
   options: DatasetOptions = {},
 ): Promise<DatasetBundle> => {
-  const { timeZone, locale, firstDayOfWeek, views, view, search, stopWords } =
-    dataset;
+  const { timeZone, locale, firstDayOfWeek, views, view } = dataset;
   const zone = timeZone ?? CALENDAR_DEFAULT_TIME_ZONE;
   const context = { timeZone: zone, locale: locale ?? CALENDAR_DEFAULT_LOCALE };
-  const definitions = Object.entries(dataset.fields ?? {});
 
   const entries = dataset.read(await dataset.load(context), context);
 
-  const index = buildIndex(entries, {
-    ...(search !== false && { text: search ?? words }),
-    ...(stopWords !== undefined && { stopWords }),
-    fields: Object.fromEntries(
-      definitions.map(([key, { read, match, operators, defaultOperator }]) => [
-        key,
-        {
-          read,
-          ...(match !== undefined && { match }),
-          ...(operators !== undefined && { operators }),
-          ...(defaultOperator !== undefined && { defaultOperator }),
-        },
-      ]),
-    ),
-    timeZone: zone,
-    locale: context.locale,
-  });
-
   return {
-    kind: CALENDAR_DATASET_KIND,
-    version: CALENDAR_DATASET_VERSION,
-    built: stamp((options.now ?? (() => new Date()))()),
+    ...buildDataset(entries, dataset, {
+      kind: CALENDAR_DATASET_KIND,
+      version: CALENDAR_DATASET_VERSION,
+      words,
+      ...context,
+      ...(options.now && { now: options.now }),
+    }),
     config: {
       ...(timeZone !== undefined && { timeZone }),
       ...(locale !== undefined && { locale }),
@@ -117,25 +98,12 @@ export const buildCalendarDataset = async <I>(
       ...(views !== undefined && { views }),
       ...(view !== undefined && { view }),
     },
-    fields: Object.fromEntries(
-      definitions.map(
-        ([key, { label, values }]): [string, DatasetBundleField] => [
-          key,
-          {
-            label,
-            ...(Array.isArray(values) && { values: [...values] }),
-            ...(values === false && { free: true }),
-          },
-        ],
-      ),
-    ),
     entries,
     spans: entries.map((entry) => {
       if (recurs(entry)) return null;
       const occurrence = expand([entry], ALWAYS, zone)[0]?.occurrence;
       return occurrence ? [occurrence.start, occurrence.end] : null;
     }),
-    index,
   };
 };
 
@@ -153,42 +121,12 @@ export const openCalendarDataset = (
   bundle: DatasetBundle,
   options: DatasetOptions = {},
 ): OpenDataset => {
-  if (bundle.kind !== CALENDAR_DATASET_KIND)
-    throw new Error(`Not a calendar dataset: ${String(bundle.kind)}`);
-  if (bundle.version !== CALENDAR_DATASET_VERSION)
-    throw new Error(
-      `A calendar dataset of version ${String(bundle.version)} is not read: rebuild it for version ${CALENDAR_DATASET_VERSION}`,
-    );
-
-  const zone = bundle.config.timeZone ?? CALENDAR_DEFAULT_TIME_ZONE;
-  const index = openIndex(bundle.index);
-  const keys = Object.keys(bundle.fields);
-
-  const fields: Record<string, Field> = Object.fromEntries(
-    Object.entries(bundle.fields).map(([key, { label, values, free }]) => {
-      const { match, operators, defaultOperator } = index.fields[key] ?? {};
-      // What the definition said, or what the matcher has to suggest:
-      // the values the entries hold, or days.
-      const suggested =
-        values ??
-        (free
-          ? undefined
-          : match === "date"
-            ? dateValues(zone, options.now)
-            : match === "text"
-              ? index.values(key).map(String)
-              : undefined);
-      return [
-        key,
-        {
-          label,
-          ...(operators && { operators }),
-          ...(defaultOperator !== undefined && { defaultOperator }),
-          ...(suggested && { values: suggested }),
-        },
-      ];
-    }),
-  );
+  const { index, query } = openDataset(bundle, {
+    kind: CALENDAR_DATASET_KIND,
+    version: CALENDAR_DATASET_VERSION,
+    timeZone: bundle.config.timeZone ?? CALENDAR_DEFAULT_TIME_ZONE,
+    ...(options.now && { now: options.now }),
+  });
 
   const search = ({ range, query, filters }: FetchParams): Entry[] =>
     index.search({ text: query, filters }).flatMap((at) => {
@@ -203,14 +141,7 @@ export const openCalendarDataset = (
       return [entry];
     });
 
-  const config: Config = {
-    ...bundle.config,
-    ...(keys.length > 0 && { fields }),
-    // With no free text the query takes no literal, and a calendar with
-    // no field either has no search to draw.
-    ...(!index.text && { literals: {} }),
-    searchable: index.text || keys.length > 0,
-  };
+  const config: Config = { ...bundle.config, ...query };
 
   return {
     bundle,

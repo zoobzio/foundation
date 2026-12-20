@@ -37,3 +37,9 @@ export const TIMELINE_STATE_FIELDS: Record<StateKey, null> = {
   since: null,
   syncing: null,
 };
+
+/** The kind a build tells a timeline dataset by. */
+export const TIMELINE_DATASET_KIND = "timeline";
+
+/** The version of the bundle's form. A bundle of another is not opened. */
+export const TIMELINE_DATASET_VERSION = 1;

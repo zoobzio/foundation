@@ -35,9 +35,9 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@zoobzio/dataset": "workspace:*",
     "@zoobzio/kit": "workspace:*",
     "@zoobzio/query": "workspace:*",
-    "@zoobzio/search": "workspace:*",
     "@zoobzio/sync": "workspace:*",
     "@zoobzio/time": "workspace:*",
     "temporal-polyfill": "catalog:"

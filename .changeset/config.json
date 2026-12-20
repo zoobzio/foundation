@@ -15,6 +15,7 @@
       "@zoobzio/time",
       "@zoobzio/search",
       "@zoobzio/query",
+      "@zoobzio/dataset",
       "@zoobzio/sync",
       "@zoobzio/browser",
       "@zoobzio/explorer",

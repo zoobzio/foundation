@@ -5,18 +5,27 @@ import type { Clause } from "@zoobzio/query";
 /** The name of a dataset of the app: the name of the file that defines it. */
 export type DatasetName = keyof Datasets & string;
 
-/** The names of the app's datasets that are calendars. */
-type CalendarDatasets = {
-  [K in DatasetName]: Datasets[K] extends { kind: "calendar" } ? K : never;
+/** The names of the app's datasets of one kind. */
+type DatasetsOf<Kind extends string> = {
+  [K in DatasetName]: Datasets[K] extends { kind: Kind } ? K : never;
 }[DatasetName];
+
+/** The names of one kind, or any name where the app defines none of it. */
+type NameOf<Kind extends string> = [DatasetsOf<Kind>] extends [never]
+  ? string
+  : DatasetsOf<Kind>;
 
 /**
  * The name of a calendar dataset of the app. Any name where the app
  * defines none, as in the layer itself.
  */
-export type CalendarDatasetName = [CalendarDatasets] extends [never]
-  ? string
-  : CalendarDatasets;
+export type CalendarDatasetName = NameOf<"calendar">;
+
+/**
+ * The name of a timeline dataset of the app. Any name where the app
+ * defines none, as in the layer itself.
+ */
+export type TimelineDatasetName = NameOf<"timeline">;
 
 /**
  * What `defineCalendarBlock` takes, each optional: what a builder lists
@@ -27,5 +36,17 @@ export type CalendarDatasetName = [CalendarDatasets] extends [never]
 export type CalendarBlockOptions = AdapterMeta & {
   draw?: DeepPartial<DrawOf<"calendar">>;
   datasets?: readonly CalendarDatasetName[];
+  clauses?: Clause[];
+};
+
+/**
+ * What `defineTimelineBlock` takes, each optional: what a builder lists
+ * the block by, the adapter's settings over the renderer's, the datasets
+ * a block of the type may name, all of the app's timelines without them,
+ * and the clauses every such block's search starts from.
+ */
+export type TimelineBlockOptions = AdapterMeta & {
+  draw?: DeepPartial<DrawOf<"timeline">>;
+  datasets?: readonly TimelineDatasetName[];
   clauses?: Clause[];
 };

@@ -3,11 +3,15 @@
 // and stand a `fetch` in for the app's own server.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { buildCalendarDataset, defineCalendarDataset } from "@zoobzio/calendar";
+import { buildTimelineDataset, defineTimelineDataset } from "@zoobzio/timeline";
 import { datasets } from "#datasets";
 import {
   calendarDatasets,
   defineCalendarBlock,
+  defineTimelineBlock,
   loadCalendarDataset,
+  loadTimelineDataset,
+  timelineDatasets,
 } from "../../../app/utils/datasets";
 
 const bundle = () =>
@@ -150,5 +154,85 @@ describe("defineCalendarBlock", () => {
       dataset: "events",
       clauses,
     });
+  });
+});
+
+const posts = () =>
+  buildTimelineDataset(
+    defineTimelineDataset({
+      load: () => [
+        { id: "a", title: "First light", at: "2026-03-01T09:00:00Z" },
+        { id: "b", title: "Second wind", at: "2026-03-02T09:00:00Z" },
+      ],
+      label: "title",
+    }),
+  );
+
+describe("timelineDatasets", () => {
+  it("names the datasets that are timelines", () => {
+    datasets.events = { kind: "calendar", path: "/a.json" };
+    datasets.news = { kind: "timeline", path: "/b.json" };
+    expect(timelineDatasets()).toEqual(["news"]);
+    expect(calendarDatasets()).toEqual(["events"]);
+  });
+});
+
+describe("loadTimelineDataset", () => {
+  it("fetches the file the dataset was built into, once, and opens it", async () => {
+    datasets.news = { kind: "timeline", path: "/_datasets/news.1.json" };
+    const fetch = vi.fn(
+      async () => new Response(JSON.stringify(await posts())),
+    );
+    vi.stubGlobal("fetch", fetch);
+    const [one, two] = await Promise.all([
+      loadTimelineDataset("news"),
+      loadTimelineDataset("news"),
+    ]);
+    expect(one).toBe(two);
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(fetch).toHaveBeenCalledWith("/_datasets/news.1.json");
+    expect(one.bundle.records).toHaveLength(2);
+    expect(one.config.label).toBe("title");
+  });
+
+  it("rejects a dataset that is no timeline, and one the app has none of", async () => {
+    name();
+    await expect(loadTimelineDataset("events")).rejects.toThrow(
+      /no timeline: it is a calendar/,
+    );
+    await expect(loadTimelineDataset("news")).rejects.toThrow(
+      /no dataset "news"/,
+    );
+  });
+});
+
+describe("defineTimelineBlock", () => {
+  it("is drawn by the timeline renderer, and takes only a timeline the app has", async () => {
+    name();
+    datasets.news = { kind: "timeline", path: "/b.json" };
+    const clauses = [
+      { kind: "filter" as const, key: "topic", value: "Notice" },
+    ];
+    const adapter = defineTimelineBlock({
+      label: "News",
+      clauses,
+      draw: { group: "month" },
+    });
+    expect(adapter.renderer).toBe("timeline");
+    expect(adapter.draw).toEqual({ group: "month" });
+    expect(adapter.schema.safeParse({ dataset: "events" }).success).toBe(false);
+    const payload = adapter.schema.parse({ dataset: "news", heading: "News" });
+    expect(await adapter.fetch(payload)).toEqual({
+      dataset: "news",
+      heading: "News",
+      clauses,
+    });
+  });
+
+  it("takes only the datasets it is told to offer", () => {
+    datasets.news = { kind: "timeline", path: "/b.json" };
+    const { schema } = defineTimelineBlock({ datasets: ["notices"] });
+    expect(schema.safeParse({ dataset: "notices" }).success).toBe(true);
+    expect(schema.safeParse({ dataset: "news" }).success).toBe(false);
   });
 });

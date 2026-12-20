@@ -121,6 +121,82 @@ text no meaning, and reads none of them off its records. A change to the
 query's clauses fetches the records anew, from the first batch, and emits
 `filtered`.
 
+## Datasets
+
+A timeline with no backend behind it reads a **dataset**: its records,
+built once into a file an app serves beside its pages, in the order the
+timeline runs, with what a search asks of each read off it ahead. A
+dataset is defined, built, and opened:
+
+```ts
+import {
+  buildTimelineDataset,
+  defineTimelineDataset,
+  openTimelineDataset,
+} from "@zoobzio/timeline";
+
+// As the app is built.
+const posts = defineTimelineDataset<Post>({
+  load: () => api.posts(),
+  key: "slug",
+  at: "published",
+  label: "title",
+  fields: {
+    author: { label: "Author", read: (post) => post.author },
+    published: {
+      label: "Published",
+      match: "date",
+      read: (post) => post.published,
+    },
+  },
+});
+const bundle = await buildTimelineDataset(posts); // plain JSON
+
+// In a browser.
+const dataset = openTimelineDataset(bundle);
+const news = new TimelineService(
+  "news",
+  dataset.config,
+  createTimelineState(dataset.config),
+  dataset.actions,
+);
+```
+
+The definition is how the records are had, and all of it runs in the
+build: `load` fetches every one of them, in any order, and the dataset
+fixes the `key`, the `at`, the `label`, the `order`, the `group`, the
+`limit`, the `timeZone`, and the `locale` of every timeline over it. The
+build puts the records in the order the timeline runs, by their time,
+records of one time as they were loaded, and a record whose time does not
+read as one after the rest. The bundle holds none of the definition's
+functions, only what they gave. The records are served as JSON, so a time
+that was a `Date` reaches a browser as the text of one.
+
+Over a backend the fetch gives a field and an operator their meaning.
+Here the dataset does, through [`@zoobzio/search`](../../packages/search/),
+which indexes the records as the dataset is built and answers the search
+in a browser. What every kind of dataset has in common, its fields
+and the form of its bundle, is
+[`@zoobzio/dataset`'s](../../packages/dataset/). `search` names the words of a record the free text is
+looked for in, its name by default, and `false` leaves the dataset with
+none; `stopWords` are the words left out of it, English's by default for
+an English locale. Each of `fields` is a field of the query, its `label`,
+and how the index reads it off a record: `read` gives one value, many, or none, `match` names the matcher
+its operators belong to, and `values` what its value stage suggests.
+
+An open dataset answers a fetch from its index, a batch at a time: the
+records the free text and the filters leave, in the order the timeline
+runs, from the cursor on, as many as the `limit`. The cursor is how many
+came before. What a search found is kept until another is asked, so
+`loadMore` cuts the next batch from the same answer.
+`dataset.search(params)` is the same answer, at once.
+
+The bundle is `{ kind, version, built, config, fields, records, index }`.
+
+Open a dataset once and hand it to each timeline over it: each has a
+container of its own, and all of them read one copy of the records. A
+dataset has no `refresh`, so a timeline over one has no sync.
+
 ## Views
 
 `snapshot()` is the timeline as a visitor arranged it,

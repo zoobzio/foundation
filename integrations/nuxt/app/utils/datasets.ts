@@ -1,36 +1,73 @@
 import type {
   CalendarBlockOptions,
   CalendarDatasetName,
+  TimelineBlockOptions,
+  TimelineDatasetName,
 } from "../types/datasets";
-import type { OpenDataset } from "@zoobzio/calendar";
+import type { OpenDataset as OpenCalendar } from "@zoobzio/calendar";
+import type {
+  DatasetBundle as TimelineBundle,
+  OpenDataset as OpenTimeline,
+} from "@zoobzio/timeline";
 
 import { datasets } from "#datasets";
 import { defineAdapter } from "@zoobzio/blocks";
 import { openCalendarDataset } from "@zoobzio/calendar";
+import { openTimelineDataset } from "@zoobzio/timeline";
 import { z } from "zod";
 
-/**
- * The datasets opened, by the address each is served at: an address
- * carries the hash of what it serves, so one that was built again is
- * read again.
- */
-const opened = new Map<string, Promise<OpenDataset>>();
-
-/** The names of the app's calendar datasets, in the order of their names. */
-export const calendarDatasets = (): CalendarDatasetName[] =>
+/** The names of the app's datasets of one kind, in the order of their names. */
+const named = <Name extends string>(kind: string): Name[] =>
   Object.keys(datasets).filter(
-    (name): name is CalendarDatasetName => datasets[name]?.kind === "calendar",
+    (name): name is Name => datasets[name]?.kind === kind,
   );
 
-/** Reads a calendar dataset off the file the app serves it as, and opens it. */
-const read = async (name: string, path: string): Promise<OpenDataset> => {
-  const response = await fetch(path);
-  if (!response.ok)
-    throw new Error(
-      `The dataset "${name}" was not served: ${response.status} at ${path}`,
-    );
-  return openCalendarDataset(await response.json());
+/**
+ * What opens the app's datasets of one kind by name: fetches the file a
+ * dataset was built into, once, and answers every later call with the
+ * same open dataset. The datasets opened are held by the address each is
+ * served at: an address carries the hash of what it serves, so one that
+ * was built again is read again. A dataset that failed to open is asked
+ * for again by the next call.
+ */
+const loader = <Bundle, Opened>(
+  kind: string,
+  open: (bundle: Bundle) => Opened,
+) => {
+  const opened = new Map<string, Promise<Opened>>();
+
+  const read = async (name: string, path: string): Promise<Opened> => {
+    const response = await fetch(path);
+    if (!response.ok)
+      throw new Error(
+        `The dataset "${name}" was not served: ${response.status} at ${path}`,
+      );
+    const bundle: Bundle = await response.json();
+    return open(bundle);
+  };
+
+  return (name: string): Promise<Opened> => {
+    const entry = datasets[name];
+    if (!entry)
+      return Promise.reject(new Error(`The app has no dataset "${name}"`));
+    if (entry.kind !== kind)
+      return Promise.reject(
+        new Error(`The dataset "${name}" is no ${kind}: it is a ${entry.kind}`),
+      );
+    const held = opened.get(entry.path);
+    if (held) return held;
+    const reading = read(name, entry.path);
+    opened.set(entry.path, reading);
+    reading.catch(() => opened.delete(entry.path));
+    return reading;
+  };
 };
+
+/** The names of the app's calendar datasets, in the order of their names. */
+export const calendarDatasets = (): CalendarDatasetName[] => named("calendar");
+
+/** The names of the app's timeline datasets, in the order of their names. */
+export const timelineDatasets = (): TimelineDatasetName[] => named("timeline");
 
 /**
  * Opens a calendar dataset of the app by its name: fetches the file it
@@ -40,21 +77,16 @@ const read = async (name: string, path: string): Promise<OpenDataset> => {
  * is not served; a dataset that failed to open is asked for again by the
  * next call.
  */
-export const loadCalendarDataset = (name: string): Promise<OpenDataset> => {
-  const entry = datasets[name];
-  if (!entry)
-    return Promise.reject(new Error(`The app has no dataset "${name}"`));
-  if (entry.kind !== "calendar")
-    return Promise.reject(
-      new Error(`The dataset "${name}" is no calendar: it is a ${entry.kind}`),
-    );
-  const held = opened.get(entry.path);
-  if (held) return held;
-  const reading = read(name, entry.path);
-  opened.set(entry.path, reading);
-  reading.catch(() => opened.delete(entry.path));
-  return reading;
-};
+export const loadCalendarDataset: (name: string) => Promise<OpenCalendar> =
+  loader("calendar", openCalendarDataset);
+
+/**
+ * Opens a timeline dataset of the app by its name, as
+ * `loadCalendarDataset` opens a calendar's: once, so any number of
+ * timelines read one copy of its records.
+ */
+export const loadTimelineDataset: (name: string) => Promise<OpenTimeline> =
+  loader("timeline", (bundle: TimelineBundle) => openTimelineDataset(bundle));
 
 /**
  * Defines the adapter of a calendar block: a block that names one of the
@@ -83,6 +115,41 @@ export const defineCalendarBlock = ({
     renderer: "calendar",
     schema: z.object({
       dataset: z.enum(offered ?? calendarDatasets()),
+      heading: z.string().optional(),
+    }),
+    ...rest,
+    fetch: ({ dataset, heading }) => ({
+      dataset,
+      ...(heading && { heading }),
+      ...(clauses?.length && { clauses }),
+    }),
+  });
+
+/**
+ * Defines the adapter of a timeline block: a block that names one of the
+ * app's timeline datasets, drawn by the `timeline` renderer, as
+ * `defineCalendarBlock` defines a calendar's. None of the dataset's
+ * records are in the page.
+ *
+ * ```ts
+ * const news = defineTimelineBlock({ label: "News" });
+ * const notices = defineTimelineBlock({
+ *   label: "Notices",
+ *   datasets: ["news"],
+ *   clauses: [{ kind: "filter", key: "topic", value: "Notice" }],
+ *   draw: { group: "month" },
+ * });
+ * ```
+ */
+export const defineTimelineBlock = ({
+  datasets: offered,
+  clauses,
+  ...rest
+}: TimelineBlockOptions = {}) =>
+  defineAdapter({
+    renderer: "timeline",
+    schema: z.object({
+      dataset: z.enum(offered ?? timelineDatasets()),
       heading: z.string().optional(),
     }),
     ...rest,

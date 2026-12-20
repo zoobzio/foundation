@@ -7,6 +7,11 @@ import type {
   Suggest,
 } from "@zoobzio/query";
 import type {
+  Bundle as BaseBundle,
+  Field as BaseField,
+  Searching,
+} from "@zoobzio/dataset";
+import type {
   Config as SyncConfig,
   Service as Sync,
   State as SyncState,
@@ -352,4 +357,91 @@ export type Service<T extends RecordData> = {
   restore(snapshot: Snapshot): void;
 
   on<E extends Event<T>>(event: E, listener: Listener<T, E>): () => void;
+};
+
+/**
+ * A field of a dataset: a field of the query, and how a search reads it
+ * off a record, as `@zoobzio/dataset` defines a field: its `label`, its
+ * `read`, the `match` that gives its operators their meaning, the
+ * `operators` it offers, and the `values` its value stage suggests.
+ * `read` runs as the dataset is built, never in a browser.
+ */
+export type DatasetField<T extends RecordData> = BaseField<T>;
+
+/**
+ * The part of the timeline's config a dataset fixes for every timeline
+ * that reads it: the properties its records are read by, the way they
+ * run, what they are grouped under, the size of a batch, and the zone
+ * and the locale they are read in.
+ */
+export type DatasetConfig<T extends RecordData> = Pick<
+  Config<T>,
+  "key" | "at" | "label" | "order" | "group" | "limit" | "timeZone" | "locale"
+>;
+
+/**
+ * How an app builds a timeline dataset: where its records come from, and
+ * how a search reads them. All of it runs as the app is built.
+ *
+ * - `load`: fetches the records, every one of them, in any order. They
+ *   are served as JSON, so a time that is a `Date` reaches a browser as
+ *   the text of one.
+ * - `search`: the words of a record the free text is looked for in. By
+ *   default its name, the `label` property; `false` leaves the dataset
+ *   with no free text.
+ * - `stopWords`: the words too common to tell one record from another,
+ *   left out of the search: English's for an English locale, by default,
+ *   and none for another; `false` leaves none out.
+ * - `fields`: the fields the query filters on.
+ */
+export type DatasetDefinition<T extends RecordData> = DatasetConfig<T> &
+  Searching<T> & {
+    load: (context: Context) => T[] | Promise<T[]>;
+  };
+
+/**
+ * A timeline dataset as it is defined: the definition, under the kind a
+ * build tells its datasets apart by.
+ */
+export type Dataset<T extends RecordData = RecordData> =
+  DatasetDefinition<T> & { kind: "timeline" };
+
+/**
+ * A dataset as it is built: plain JSON, a file an app serves beside its
+ * pages. What every dataset holds, as `@zoobzio/dataset` builds it: its
+ * kind, its version, the instant it was built at, what the query calls
+ * each field, and the index a search is answered from, built over the
+ * records in their order. And the timeline's own: the config, and the
+ * records, in the order the timeline runs, a record with no time after
+ * the rest.
+ */
+export type DatasetBundle<T extends RecordData = RecordData> =
+  BaseBundle<"timeline"> & {
+    config: DatasetConfig<T>;
+    records: T[];
+  };
+
+/**
+ * What building or opening a dataset may be told: the clock it is
+ * stamped by, and a date field reads today from.
+ */
+export type DatasetOptions = {
+  now?: () => Date;
+};
+
+/**
+ * A dataset opened in a browser: the config and the actions of a
+ * timeline over it. One dataset opened once serves any number of
+ * timelines, each with a container of its own.
+ *
+ * - `config`: the dataset's own, and the query's fields over it. A
+ *   timeline lays its own settings over it.
+ * - `actions`: a `fetch` answered from the bundle, a batch at a time.
+ * - `search`: the batch a fetch answers with.
+ */
+export type OpenDataset<T extends RecordData = RecordData> = {
+  bundle: DatasetBundle<T>;
+  config: Config<T>;
+  actions: Pick<Actions<T>, "fetch">;
+  search(params: FetchParams): FetchResult<T>;
 };

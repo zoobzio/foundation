@@ -9,7 +9,10 @@ import type { Root } from "hast";
 import { defineAdapter } from "@zoobzio/blocks";
 import { FORM_FIELD_REGISTRY } from "@zoobzio/form";
 import { createBlocks } from "@zoobzio/nuxt/factories/blocks";
-import { defineCalendarBlock } from "@zoobzio/nuxt/utils/datasets";
+import {
+  defineCalendarBlock,
+  defineTimelineBlock,
+} from "@zoobzio/nuxt/utils/datasets";
 import { fromHtml } from "hast-util-from-html";
 import { z } from "zod";
 
@@ -24,6 +27,8 @@ declare module "@zoobzio/blocks" {
     recording: typeof recording;
     calendar: typeof calendar;
     youth: typeof youth;
+    news: typeof news;
+    notices: typeof notices;
   }
 }
 
@@ -247,6 +252,24 @@ const youth = defineCalendarBlock({
   clauses: [{ kind: "filter", key: "group", op: "is", value: "Youth" }],
 });
 
+/**
+ * A timeline over one of the app's datasets, by the dataset's name: the
+ * news, the latest first, read a batch at a time in the visitor's
+ * browser.
+ */
+const news = defineTimelineBlock({
+  label: "News",
+  description: "A timeline over a dataset the app was built with",
+});
+
+/** The same dataset, as a second type of block: the notices, by month. */
+const notices = defineTimelineBlock({
+  label: "Notices",
+  description: "The notices of the news, a month to a group",
+  draw: { group: "month", search: false },
+  clauses: [{ kind: "filter", key: "topic", op: "is", value: "Notice" }],
+});
+
 /** The page as stored: what a row of a database would hold. */
 const stored: Block[] = [
   {
@@ -288,6 +311,16 @@ const stored: Block[] = [
     type: "youth",
     payload: { dataset: "events", heading: "Youth" },
   },
+  {
+    id: "news",
+    type: "news",
+    payload: { dataset: "news", heading: "News" },
+  },
+  {
+    id: "notices",
+    type: "notices",
+    payload: { dataset: "news", heading: "Notices" },
+  },
 ];
 
 /**
@@ -302,6 +335,8 @@ export const adapters = {
   recording,
   calendar,
   youth,
+  news,
+  notices,
 };
 
 export const useHome = createBlocks("home", {

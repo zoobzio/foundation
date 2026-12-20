@@ -8,8 +8,9 @@ opened in a browser to answer the free text and the field filters a
 
 The query gives a field and an operator no meaning, and a backend usually
 does. Here the index does. A service that reads a dataset built ahead,
-[`@zoobzio/calendar`](../../services/calendar/#datasets) the first, builds
-its index with this and answers its fetch from it.
+[`@zoobzio/calendar`](../../services/calendar/#datasets) and
+[`@zoobzio/timeline`](../../services/timeline/#datasets), builds its
+index with this and answers its fetch from it.
 
 ## Usage
 

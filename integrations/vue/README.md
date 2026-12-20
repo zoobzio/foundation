@@ -802,6 +802,7 @@ and a block's `draw` are checked against them:
 | `list`     | `block-list.vue`     | `{ heading, items, action }`: an entry per row, each with a time              | `ordered`, `time` (locale, zone, date, time) |
 | `embed`    | `block-embed.vue`    | `{ src, title }`: a frame, for an `http`, `https`, or same-site address alone | `ratio`, `loading`, `fullscreen`             |
 | `calendar` | `block-calendar.vue` | `{ dataset, heading, clauses }`: a calendar over a dataset, by its name       | `view`, `search`                             |
+| `timeline` | `block-timeline.vue` | `{ dataset, heading, clauses }`: a timeline over a dataset, by its name       | `group`, `search`                            |
 
 The calendar block draws a calendar over a
 [dataset](../../services/calendar/#datasets) of `@zoobzio/calendar`, and
@@ -817,6 +818,15 @@ The root carries `data-status`: `pending`, `ready`, or `failed`, each of
 the last two a slot. `useBlockCalendar` is the same over a consumer's own
 component. A `load` reaches the block through the blocks' `pt.renderer`,
 or from a layer's wrapper, as `@zoobzio/nuxt`'s does.
+
+The timeline block is the same over a
+[dataset](../../services/timeline/#datasets) of `@zoobzio/timeline`: the
+dataset's name alone, a `load` asked once the block is mounted, a
+timeline service and a container to a block, and `data-status` on the
+root. The records are read a batch at a time, the latest first unless the
+dataset says otherwise. `group` is what the records are grouped under
+(`default` is the dataset's), and `useBlockTimeline` is the same over a
+consumer's own component.
 
 A card and a list entry are named regions an adapter maps what it has
 onto: `media` (a card) or `time` (an entry), `eyebrow`, `title`,

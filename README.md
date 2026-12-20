@@ -64,6 +64,7 @@ packages/
   kit/            — @zoobzio/kit: the emitter, state proxy, and types the services share
   time/           — @zoobzio/time: JSCalendar entries, their patch, their recurrence over a range, and zone arithmetic on Temporal
   search/         — @zoobzio/search: records indexed as an app is built, searched in a browser by a query's free text and field filters
+  dataset/        — @zoobzio/dataset: what the services share of a dataset built ahead: its fields, the form of its bundle, and the query's config over it
   prose/          — @zoobzio/prose: the text the components render by default, built by @prosary/kit (generated from message files)
   icons/          — @zoobzio/icons: the icon contract the Nuxt layer draws by default, built by icon-sheets (generated, no source)
   theme/          — @zoobzio/theme: the foundation theme over the aurora preset of untheme, the Nuxt layer's default (generated from a palette and a roles file)

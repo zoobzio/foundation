@@ -9,6 +9,7 @@ export const COMPONENTS = [
   "block-hero",
   "block-list",
   "block-prose",
+  "block-timeline",
   "blocks",
   "breadcrumb",
   "browser",
@@ -81,6 +82,7 @@ export const WRAPPED = [
   "block-hero",
   "block-list",
   "block-prose",
+  "block-timeline",
   "blocks",
   "breadcrumb",
   "browser",
@@ -243,7 +245,10 @@ export const LAYER = {
   "utils/datasets": [
     "calendarDatasets",
     "defineCalendarBlock",
+    "defineTimelineBlock",
     "loadCalendarDataset",
+    "loadTimelineDataset",
+    "timelineDatasets",
   ],
   "utils/text": ["resolveText", "resolveTexts"],
 } as const satisfies Record<string, readonly string[]>;
@@ -282,6 +287,8 @@ export const LAYER_TYPES = {
     "DatasetName",
     "CalendarDatasetName",
     "CalendarBlockOptions",
+    "TimelineDatasetName",
+    "TimelineBlockOptions",
   ],
   "types/editor": ["EditorOptions", "EditorHooks", "UseEditor"],
   "types/explorer": [
@@ -461,6 +468,16 @@ export const VUE_TYPES = {
     "BlockProseProps",
     "BlockProseContext",
     "BlockProseSlots",
+  ],
+  "components/block-timeline": [
+    "BlockTimelineContent",
+    "BlockTimelineDraw",
+    "BlockTimelineLoad",
+    "BlockTimelineStatus",
+    "BlockTimelinePassthrough",
+    "BlockTimelineProps",
+    "BlockTimelineContext",
+    "BlockTimelineSlots",
   ],
   "components/blocks": [
     "BlockMedia",

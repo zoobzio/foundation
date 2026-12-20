@@ -225,7 +225,9 @@ The bundle holds none of the definition's functions, only what they gave.
 The query gives a field and an operator no meaning, and a backend usually
 does. Here the dataset does, through [`@zoobzio/search`](../../packages/search/),
 which indexes the entries as the dataset is built and answers the search
-in a browser. `search` names the words of an entry the free text is
+in a browser. What every kind of dataset has in common, its fields
+and the form of its bundle, is
+[`@zoobzio/dataset`'s](../../packages/dataset/). `search` names the words of an entry the free text is
 looked for in, its title and its description by default, and `false`
 leaves the dataset with none; `stopWords` are the words left out of it,
 English's by default for an English locale. Each of `fields` is a field of the query,

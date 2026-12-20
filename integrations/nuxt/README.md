@@ -573,7 +573,7 @@ block with `toc` in its `draw` lists its headings through the layer's
 `Toc`, whose entries are NuxtLinks under a label in the visitor's locale
 (`toc.label`). The
 renderers are `BlockProse`, `BlockHero`, `BlockCards`, `BlockList`,
-`BlockEmbed`, and `BlockCalendar`, each usable on its own. A block that fails is logged as a
+`BlockEmbed`, `BlockCalendar`, and `BlockTimeline`, each usable on its own. A block that fails is logged as a
 warning under the service's id.
 
 `BlockEditor` edits the list in place: the vue block editor over the
@@ -646,8 +646,8 @@ The hook names and payloads are declared on `RuntimeNuxtHooks` in
 
 ## Datasets
 
-A site built ahead has no API for a calendar to ask. A **dataset** is the
-entries an interactive block reads, fetched once as the app is built and
+A site built ahead has no API for a calendar or a timeline to ask. A
+**dataset** is the records an interactive block reads, fetched once as the app is built and
 served as a file of the app's own. The layer's `datasets` module builds
 them: every file of the app's `datasets/` folder defines one, named as
 the file is.
@@ -669,7 +669,10 @@ export default defineCalendarDataset({
 ```
 
 What a definition takes, and what a search over it answers, is
-[`@zoobzio/calendar`'s](../../services/calendar/#datasets). The module
+[`@zoobzio/calendar`'s](../../services/calendar/#datasets). A file whose
+default export is a `defineTimelineDataset` defines
+[a timeline's](../../services/timeline/#datasets) the same way, and the
+module tells the two by what defined them. The module
 runs each `load` as the app is built, in a build and in a dev server, and
 writes what it answers to `/_datasets/<name>.<hash>.json`. A load that
 fails fails the build. In a dev server a change to a definition builds
@@ -715,8 +718,22 @@ the first block on screen, and each block has a calendar of its own over
 it. A page carries the name alone, so its payload holds no entries, and a
 page built ahead draws the block as pending until a browser opens it.
 
-`loadCalendarDataset(name)` opens a dataset outside a block, and
-`calendarDatasets()` names the ones the app has. A file is served under
+A timeline block reads a timeline dataset the same way, through
+`defineTimelineBlock`: the same options, with the `timeline` renderer's
+`draw`.
+
+```ts
+const news = defineTimelineBlock({ label: "News" });
+const notices = defineTimelineBlock({
+  label: "Notices",
+  draw: { group: "month", search: false },
+  clauses: [{ kind: "filter", key: "topic", value: "Notice" }],
+});
+```
+
+`loadCalendarDataset(name)` and `loadTimelineDataset(name)` open a
+dataset outside a block, and `calendarDatasets()` and
+`timelineDatasets()` name the ones the app has. A file is served under
 the app's `baseURL` as the build knew it.
 
 ## Logging
