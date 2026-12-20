@@ -1,10 +1,10 @@
 // The vue block editor with the layer's parts behind its own: the
-// layer's Blocks in the preview, so a block is drawn there as the site
-// draws it, its Dialog for the picker and for a block's form, and its
-// Form, whose fields and groups read in the visitor's locale. Its own
-// text, the buttons, the dialogs, and the names of a form's two groups,
-// reads in the visitor's locale too. A card's grip draws the `drag` icon,
-// and an adapter on offer its own `icon` before its label.
+// layer's Blocks, so a block is edited as the site draws it, its Dialog
+// for the picker and for a block's form, and its Form, whose fields and
+// groups read in the visitor's locale. Its own text, the buttons, the
+// dialogs, and the names of a form's two groups, reads in the visitor's
+// locale too. The grip of a block's bar draws the `drag` icon, and an
+// adapter on offer its own `icon` before its label.
 import Core from "@zoobzio/vue/components/block-editor.vue";
 
 import { h } from "vue";

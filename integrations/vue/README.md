@@ -857,23 +857,28 @@ draws its chrome; `pending` and `failed`, both empty by default; and
 `empty`. `useBlocks(service, renderers)` is the view model on its own,
 with the watch.
 
-`block-editor.vue` edits the list of a blocks service: a panel that lists
-a card per block, beside the blocks themselves, drawn from the list as it
-stands. It owns no list and stores nothing: every edit is a call of the
-service, and the app saves `service.blocks`.
+`blocks.vue` takes `editing`: the root then carries `data-editing`, for a
+stylesheet to make room for a builder's chrome, and the blocks draw as
+they do otherwise.
+
+`block-editor.vue` edits the list of a blocks service in place: the
+blocks themselves, drawn from the list as it stands and as being edited,
+with a bar of actions over each. It owns no list and stores nothing:
+every edit is a call of the service, and the app saves `service.blocks`.
 
 ```vue
 <BlockEditor :service="service" />
 ```
 
-- The button over the cards opens a dialog that lists `service.roster`,
+- A block's bar holds its grip, what it is called (its adapter's `label`,
+  or else its type), its `edit` button, which opens the form of the
+  block, and its `remove` button, which takes the block out. A block
+  whose type names no adapter can be removed and not edited.
+- A block is dragged by its grip to another place, through `useDrag`, and
+  the service's `move`.
+- The button under the blocks opens a dialog that lists `service.roster`,
   each adapter by its `label` and `description`. Picking one opens the
   form of a new block of its type.
-- A card's `edit` button opens the form of its block, and its `remove`
-  button takes the block out. A block whose type names no adapter can be
-  removed and not edited.
-- A card is dragged by its grip to another place, through `useDrag`, and
-  the service's `move`.
 
 A block's form is derived, by `createFormConfig` of `@zoobzio/form`, from
 two schemas: its adapter's, as a group over the block's `payload`, and its
@@ -881,26 +886,28 @@ renderer's `draw` schema, as a group over the block's `draw`. What the
 form holds is nested as the block is, so what it yields is what is stored.
 Nothing is stored until the form is saved: the form validates against
 both schemas, the block is inserted or updated, and it is fetched for its
-new payload, so the preview draws it whether it is watched or not. A
-`draw` whose settings were all emptied is stored as an empty one. Where no
-form derives, the dialog says why.
+new payload, so it is drawn anew whether it is watched or not. A `draw`
+whose settings were all emptied is stored as an empty one. Where no form
+derives, the dialog says why.
 
-The `renderers` prop is the blocks' own, handed to the preview and read
-for the `draw` schemas. `labels` names the form's two groups, "Content"
-and "Appearance" by default. The parts are `root`, `panel`, `add`,
-`cards`, `card`, `edit`, `remove`, `preview`, `blocks` (the blocks
-component of the preview), `picker` and `offer`, `dialog`, and `form`.
-The slots are `header` and `addLabel`; per card `card`, `handle`,
-`cardLabel`, `editLabel`, and `removeLabel`; `empty`; `offer`;
-`cancelLabel`, `saveLabel`, and `underivable`; and the preview's `pending`
-and `failed`. The editor relays the service's `inserted`, `moved`,
-`removed`, `updated`, `fetched`, and `failed`.
+The `renderers` prop is the blocks' own, handed to them and read for the
+`draw` schemas. `labels` names the form's two groups, "Content" and
+"Appearance" by default. The parts are `root`, `blocks` (the blocks
+component, whose own `pt` is laid over the editor's rows), per block
+`row`, `bar`, `edit`, and `remove`, `add`, `picker` and `offer`,
+`dialog`, and `form`. The slots are, per block, `bar`, `handle`,
+`cardLabel`, `editLabel`, and `removeLabel`; `footer` and `addLabel`;
+`empty`; `offer`; `cancelLabel`, `saveLabel`, and `underivable`; and the
+blocks' `pending` and `failed`. The editor relays the service's
+`inserted`, `moved`, `removed`, `updated`, `fetched`, and `failed`.
 
-The package sets no layout: the root is a `f-block-editor` holding a
-`f-block-editor-panel` and a `f-block-editor-preview`, for a stylesheet to
-stand side by side. A card carries `data-block`, `data-type`, and
+The package sets no layout: each row of the blocks is a
+`f-block-editor-row` whose first child is its `f-block-editor-bar`, a
+`toolbar` named for the block, for a stylesheet to float over the row's
+corner. A row carries the blocks' `data-block`, `data-type`, and
 `data-status`, and `f-block-editor-dragging`, `f-block-editor-drop-before`,
-and `f-block-editor-drop-after` while one is dragged.
+and `f-block-editor-drop-after` while one is dragged. The add button
+stands in a `f-block-editor-footer`.
 
 `page.vue` renders a headless [`@zoobzio/pages`](../../services/pages/)
 service: the draft of the page it has open, read through its kind and

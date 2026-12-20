@@ -576,10 +576,11 @@ renderers are `BlockProse`, `BlockHero`, `BlockCards`, `BlockList`, and
 `BlockEmbed`, each usable on its own. A block that fails is logged as a
 warning under the service's id.
 
-`BlockEditor` edits the list: the vue block editor with the layer's
-`Blocks` in its preview, its `Dialog` and `Form` behind the picker and a
-block's form, and its own text in the visitor's locale. A card's grip
-draws the `drag` icon, and an adapter on offer its own `icon`.
+`BlockEditor` edits the list in place: the vue block editor over the
+layer's `Blocks`, so a block is edited as the site draws it, with its
+`Dialog` and `Form` behind the picker and a block's form, and its own
+text in the visitor's locale. The grip of a block's bar draws the `drag`
+icon, and an adapter on offer its own `icon`.
 
 ```vue
 <BlockEditor :service="blocks" />

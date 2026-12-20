@@ -42,6 +42,14 @@ const mountBlocks = (
 };
 
 describe("blocks", () => {
+  it("carries that it is being edited, and nothing where it is not", () => {
+    expect(mountBlocks().wrapper.attributes("data-editing")).toBeUndefined();
+    const { wrapper } = mountBlocks(fakeBlocks(), {
+      props: { editing: true },
+    });
+    expect(wrapper.attributes("data-editing")).toBe("true");
+  });
+
   it("draws a row for each block, in order, with where it stands", () => {
     const { wrapper } = mountBlocks();
     const rows = wrapper.findAll(".f-blocks-block");

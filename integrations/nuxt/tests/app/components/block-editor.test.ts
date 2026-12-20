@@ -52,11 +52,10 @@ describe("block editor wrapper", () => {
     expect(wrapper.get(".f-block-editor-empty").text()).toBe("No blocks yet.");
   });
 
-  it("draws the preview through the layer's blocks", async () => {
+  it("draws the blocks through the layer's blocks", async () => {
     const { wrapper } = await mountEditor();
-    const preview = wrapper.get(".f-block-editor-preview");
     expect(
-      preview.get('[data-block="hero"] a[data-nuxt]').attributes("href"),
+      wrapper.get('[data-block="hero"] a[data-nuxt]').attributes("href"),
     ).toBe("/visit");
   });
 

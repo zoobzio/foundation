@@ -42,43 +42,28 @@
   border-color: var(--primary);
 }
 
-/* --- the editor: a panel of cards beside the page they draw ----------- */
+/* --- the editor: the page itself, a bar of actions over each block ---- */
 
 .f-block-editor {
   display: grid;
-  grid-template-columns: minmax(14rem, 18rem) minmax(0, 1fr);
-  gap: var(--space-6);
-  align-items: start;
+  gap: var(--space-5);
 }
 
-.f-block-editor-panel {
-  position: sticky;
-  top: var(--space-5);
-  display: grid;
-  gap: var(--space-3);
-}
-
-.f-block-editor-cards {
-  display: grid;
-  gap: var(--space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.f-block-editor-card {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--space-3);
-  font: var(--type-label);
-  background: var(--surface);
-  border: 1px var(--stroke-solid) var(--outline-muted);
+/* A row is what its bar floats over, and what is dragged and dropped on. */
+.f-block-editor-row {
+  position: relative;
   border-radius: var(--shape-md);
+  outline: 1px var(--stroke-solid) transparent;
+  outline-offset: var(--space-2);
 }
 
-.f-block-editor-card[data-status="failed"] {
-  border-color: var(--error, currentColor);
+.f-block-editor-row:hover,
+.f-block-editor-row:focus-within {
+  outline-color: var(--outline-muted);
+}
+
+.f-block-editor-row[data-status="failed"] {
+  outline-color: var(--error, currentColor);
 }
 
 .f-block-editor-dragging {
@@ -86,11 +71,35 @@
 }
 
 .f-block-editor-drop-before {
-  box-shadow: 0 -2px 0 var(--primary);
+  box-shadow: 0 calc(-1 * var(--space-3)) 0 -1px var(--primary);
 }
 
 .f-block-editor-drop-after {
-  box-shadow: 0 2px 0 var(--primary);
+  box-shadow: 0 var(--space-3) 0 -1px var(--primary);
+}
+
+/* The bar stands at the row's top corner, shown while the row is in hand. */
+.f-block-editor-bar {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  font: var(--type-label);
+  background: var(--surface);
+  border: 1px var(--stroke-solid) var(--outline-muted);
+  border-radius: var(--shape-md);
+  opacity: 0;
+  transition: opacity 0.1s;
+}
+
+.f-block-editor-row:hover > .f-block-editor-bar,
+.f-block-editor-row:focus-within > .f-block-editor-bar,
+.f-block-editor-row[data-status="failed"] > .f-block-editor-bar {
+  opacity: 1;
 }
 
 .f-block-editor-handle {
@@ -100,11 +109,13 @@
 }
 
 .f-block-editor-label {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  color: var(--on-surface-muted);
   white-space: nowrap;
+}
+
+.f-block-editor-footer {
+  display: flex;
+  justify-content: center;
 }
 
 .f-block-editor-add,
@@ -174,16 +185,6 @@
 .f-block-editor-error {
   margin: 0;
   white-space: pre-wrap;
-}
-
-@media (max-width: 48rem) {
-  .f-block-editor {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .f-block-editor-panel {
-    position: static;
-  }
 }
 
 /* --- prose ------------------------------------------------------------ */

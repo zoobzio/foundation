@@ -92,12 +92,19 @@ export type BlocksPassthrough = {
 
 /**
  * Props of the blocks: the headless service, the renderers over the
- * package's own, and passthrough. The blocks own no state. The service's
- * state container must be reactive for the blocks to update.
+ * package's own, whether the blocks are being edited, and passthrough.
+ * The blocks own no state. The service's state container must be reactive
+ * for the blocks to update.
  */
 export type BlocksProps = {
   service: Service;
   renderers?: BlockRenderers;
+  /**
+   * Whether the blocks are drawn to be edited: the root carries
+   * `data-editing`, for a stylesheet to make room for a builder's chrome.
+   * The blocks draw as they do otherwise.
+   */
+  editing?: boolean;
   pt?: PT<BlocksPassthrough>;
 };
 

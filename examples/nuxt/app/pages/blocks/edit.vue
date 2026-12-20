@@ -16,11 +16,11 @@ await useAsyncData("home-blocks", () => home.init());
       <div>
         <h1 class="page-title">Edit blocks</h1>
         <p class="page-lead">
-          The editor of the page at <code>/blocks</code>, over the same list.
-          The panel lists the blocks: add one from the adapters on offer, edit
-          one through the form its adapter's schema derives, drag one by its
-          grip to move it. The page beside it is drawn from the list as it
-          stands.
+          The editor of the page at <code>/blocks</code>, over the same list:
+          the page as it is drawn, with a bar over each block. Edit a block
+          through the form its adapter's schema derives, remove it, or drag it
+          by its grip to move it, and add one from the adapters on offer under
+          the page.
         </p>
       </div>
       <NuxtLink to="/blocks" class="blocks-link">View the page</NuxtLink>

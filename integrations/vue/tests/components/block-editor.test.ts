@@ -1,6 +1,7 @@
-// The block editor: the blocks as cards beside a preview of them, a
-// dialog that adds or edits one through the form of its adapter's schema
-// and its renderer's, and the list edited by its buttons and by drag.
+// The block editor: the blocks as they are drawn, each under a bar of its
+// actions, a dialog that adds or edits one through the form of its
+// adapter's schema and its renderer's, and the list edited by the bars'
+// buttons and by drag.
 import type { Block, Registry, State } from "@zoobzio/blocks";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -65,10 +66,10 @@ const save = async () => {
 };
 
 const cardsOf = (wrapper: Awaited<ReturnType<typeof mountEditor>>["wrapper"]) =>
-  wrapper.findAll(".f-block-editor-card");
+  wrapper.findAll(".f-block-editor-row");
 
-describe("the panel", () => {
-  it("lists a card per block, in order, by its adapter's label or its type", async () => {
+describe("the blocks", () => {
+  it("draws a bar over each block, in order, by its adapter's label or its type", async () => {
     const { wrapper } = await mountEditor();
     expect(
       cardsOf(wrapper).map((card) => [
@@ -82,11 +83,17 @@ describe("the panel", () => {
     ]);
   });
 
-  it("draws the blocks beside the cards", async () => {
+  it("draws each block in its row, under its bar, as being edited", async () => {
     const { wrapper } = await mountEditor();
-    const preview = wrapper.get(".f-block-editor-preview");
-    expect(preview.findAll(".f-blocks-block")).toHaveLength(3);
-    expect(preview.text()).toContain("Welcome home");
+    expect(wrapper.get(".f-blocks").attributes("data-editing")).toBe("true");
+    const rows = wrapper.findAll(".f-blocks-block");
+    expect(rows).toHaveLength(3);
+    expect(rows.every((row) => row.classes("f-block-editor-row"))).toBe(true);
+    const [bar, block] = rows[0]?.element.children ?? [];
+    expect(bar?.className).toContain("f-block-editor-bar");
+    expect(bar?.getAttribute("role")).toBe("toolbar");
+    expect(bar?.getAttribute("aria-label")).toBe("welcome");
+    expect(block?.textContent).toContain("Welcome home");
   });
 
   it("says so where there is no block", async () => {
@@ -94,7 +101,7 @@ describe("the panel", () => {
     expect(wrapper.get(".f-block-editor-empty").text()).toBe("No blocks yet.");
   });
 
-  it("removes a block by its card", async () => {
+  it("removes a block by its bar", async () => {
     const { wrapper, service } = await mountEditor();
     await cardsOf(wrapper)[1]?.get(".f-block-editor-remove").trigger("click");
     expect(service.blocks.map((block) => block.id)).toEqual(["hero", "recent"]);
@@ -117,7 +124,7 @@ describe("the panel", () => {
 });
 
 describe("reordering", () => {
-  it("moves a card dragged by its handle to where it is dropped", async () => {
+  it("moves a block dragged by its handle to where it is dropped", async () => {
     const { wrapper, service } = await mountEditor();
     const [first, , third] = cardsOf(wrapper);
     expect(first?.attributes("draggable")).toBe("false");
@@ -159,15 +166,11 @@ describe("editing a block", () => {
     await flushPromises();
     await type("tagline", "Come and see");
     expect(service.find("hero")?.payload).toEqual({ tagline: "Welcome home" });
-    expect(wrapper.get(".f-block-editor-preview").text()).toContain(
-      "Welcome home",
-    );
+    expect(wrapper.get(".f-blocks").text()).toContain("Welcome home");
     await save();
     expect(service.find("hero")?.payload).toEqual({ tagline: "Come and see" });
     expect(dialog()).toBeNull();
-    expect(wrapper.get(".f-block-editor-preview").text()).toContain(
-      "Come and see",
-    );
+    expect(wrapper.get(".f-blocks").text()).toContain("Come and see");
     expect(wrapper.emitted("updated")).toHaveLength(1);
   });
 
@@ -273,9 +276,7 @@ describe("adding a block", () => {
       type: "article",
       payload: { text: "A new word" },
     });
-    expect(wrapper.get(".f-block-editor-preview").text()).toContain(
-      "A new word",
-    );
+    expect(wrapper.get(".f-blocks").text()).toContain("A new word");
     expect(wrapper.emitted("inserted")).toHaveLength(1);
   });
 });
@@ -328,11 +329,38 @@ describe("the slots and the parts", () => {
       props: {
         pt: {
           root: { id: "editor" },
-          card: (card: { id: string }) => ({ title: card.id }),
+          row: (card: { id: string }) => ({ title: card.id, class: "mine" }),
+          bar: (card: { label: string }) => ({ "data-label": card.label }),
+          blocks: {
+            pt: { block: (block: { id: string }) => ({ lang: block.id }) },
+          },
         },
       },
     });
     expect(wrapper.attributes("id")).toBe("editor");
-    expect(cardsOf(wrapper)[0]?.attributes("title")).toBe("hero");
+    const [row] = cardsOf(wrapper);
+    expect(row?.attributes("title")).toBe("hero");
+    expect(row?.attributes("lang")).toBe("hero");
+    expect(row?.classes()).toEqual(
+      expect.arrayContaining(["f-blocks-block", "f-block-editor-row", "mine"]),
+    );
+    expect(row?.get(".f-block-editor-bar").attributes("data-label")).toBe(
+      "welcome",
+    );
+  });
+
+  it("replaces what a bar holds, and what stands under the blocks", async () => {
+    const { wrapper } = await mountEditor(fakeBlocks(), {
+      slots: {
+        bar: '<template #bar="{ card }"><i class="own">{{ card.id }}</i></template>',
+        footer: '<b class="foot">Add here</b>',
+      },
+    });
+    expect(
+      wrapper.findAll(".f-block-editor-bar .own").map((own) => own.text()),
+    ).toEqual(["hero", "body", "recent"]);
+    expect(wrapper.find(".f-block-editor-edit").exists()).toBe(false);
+    expect(wrapper.find(".f-block-editor-add").exists()).toBe(false);
+    expect(wrapper.get(".foot").text()).toBe("Add here");
   });
 });

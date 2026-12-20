@@ -40,7 +40,7 @@ const CATALOGUE: BlockRenderers = {
 </script>
 
 <script setup lang="ts">
-const { service, renderers, pt } = defineProps<BlocksProps>();
+const { service, renderers, editing, pt } = defineProps<BlocksProps>();
 
 const emit = defineEmits<BlocksEmits>();
 
@@ -77,6 +77,7 @@ defineSlots<BlocksSlots>();
     ref="el"
     class="f-group f-blocks"
     :data-loading="service.loading || undefined"
+    :data-editing="editing || undefined"
     v-bind="settings.root"
   >
     <div

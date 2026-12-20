@@ -9,7 +9,10 @@ import type {
   BlockEditorProps,
   BlockEditorSlots,
 } from "../types/components/block-editor";
-import type { BlockRenderers } from "../types/components/blocks";
+import type {
+  BlockRenderers,
+  BlocksPassthrough,
+} from "../types/components/blocks";
 import type { Offer } from "@zoobzio/blocks";
 
 import Blocks from "./blocks.vue";
@@ -25,6 +28,7 @@ import { useContext } from "../composables/context";
 import { useDrag } from "../composables/drag";
 import { useServiceEmits } from "../composables/events";
 import { usePassthrough } from "../composables/passthrough";
+import { layer } from "../utils/passthrough";
 import {
   BLOCK_CARDS_DRAW_SCHEMA,
   BLOCK_EDITOR_ADD_LABEL,
@@ -94,6 +98,10 @@ const cards = computed<BlockEditorCard[]>(() =>
   }),
 );
 
+/** The card of a block, by its id: one, or none, for a `v-for` to bind. */
+const cardOf = (id: string): BlockEditorCard[] =>
+  cards.value.filter((card) => card.id === id);
+
 const drag = useDrag(
   () => service.blocks.map((block) => block.id),
   (id, to) => {
@@ -114,7 +122,7 @@ const shown = shallowRef<BlockEditing | null>(null);
 
 /**
  * A fetch no one awaits: a block's failure is in its entry and its
- * event, and the preview draws it.
+ * event, and its row draws it.
  */
 const quietly = (work: Promise<unknown>): void => {
   work.catch(() => {});
@@ -123,7 +131,7 @@ const quietly = (work: Promise<unknown>): void => {
 /**
  * Stores what a block's form holds, and closes its dialog: the form
  * calls it once what it holds passed the schemas. The block is fetched for
- * its new payload, so the preview draws it whether it is watched or not.
+ * its new payload, so it is drawn anew whether it is watched or not.
  */
 const commit = (held: BlockEditing, data: Draft<BlockEditorForm>): void => {
   if (held.id === null) {
@@ -206,18 +214,16 @@ const settings = usePassthrough<BlockEditorPassthrough>(() => ({
   pt,
   recipes: {
     root: {},
-    panel: {},
-    add: { type: "button", onClick: pick },
-    cards: {},
-    card: () => ({}),
+    blocks: { as: Blocks, service, renderers, editing: true },
+    row: () => ({}),
+    bar: () => ({}),
     edit: (card) => ({
       type: "button",
       disabled: !card.offer,
       onClick: () => edit(card.id),
     }),
     remove: (card) => ({ type: "button", onClick: () => remove(card.id) }),
-    preview: {},
-    blocks: { as: Blocks, service, renderers },
+    add: { type: "button", onClick: pick },
     picker: {
       as: Dialog,
       open: picking.value,
@@ -242,6 +248,34 @@ const settings = usePassthrough<BlockEditorPassthrough>(() => ({
   },
 }));
 
+/**
+ * The passthrough of the blocks: each row is what is dragged and dropped
+ * on, under the `row` part, and under whatever the `blocks` part hands
+ * the blocks of its own.
+ */
+const rows = computed(() =>
+  layer<BlocksPassthrough>(settings.value.blocks.pt, {
+    block: (block) => {
+      const [card] = cardOf(block.id);
+      const { class: given, ...row } = card ? settings.value.row(card) : {};
+      return {
+        ...drag.itemAttrs(block.id),
+        ...row,
+        class: [
+          "f-block-editor-row",
+          {
+            "f-block-editor-dragging": drag.isDragging(block.id),
+            "f-block-editor-drop-before":
+              drag.dropSideFor(block.id) === "before",
+            "f-block-editor-drop-after": drag.dropSideFor(block.id) === "after",
+          },
+          given,
+        ],
+      };
+    },
+  }),
+);
+
 const ctx = useContext<BlockEditorContext>("block-editor", () => ({
   blocks: service,
   cards: cards.value,
@@ -264,33 +298,17 @@ const slots = defineSlots<BlockEditorSlots>();
 
 <template>
   <div ref="el" class="f-group f-block-editor" v-bind="settings.root">
-    <div class="f-group f-block-editor-panel" v-bind="settings.panel">
-      <slot name="header" v-bind="ctx">
-        <div class="f-group f-block-editor-header">
-          <button class="f-button f-block-editor-add" v-bind="settings.add">
-            <slot name="addLabel" v-bind="ctx">
-              {{ BLOCK_EDITOR_ADD_LABEL }}
-            </slot>
-          </button>
-        </div>
-      </slot>
-      <ol class="f-ol f-block-editor-cards" v-bind="settings.cards">
-        <li
-          v-for="card in cards"
+    <Primitive v-bind="settings.blocks" :pt="rows">
+      <template #blockPrepend="{ block }">
+        <div
+          v-for="card in cardOf(block.id)"
           :key="card.id"
-          class="f-li f-block-editor-card"
-          :class="{
-            'f-block-editor-dragging': drag.isDragging(card.id),
-            'f-block-editor-drop-before':
-              drag.dropSideFor(card.id) === 'before',
-            'f-block-editor-drop-after': drag.dropSideFor(card.id) === 'after',
-          }"
-          :data-block="card.id"
-          :data-type="card.type"
-          :data-status="card.status"
-          v-bind="{ ...drag.itemAttrs(card.id), ...settings.card(card) }"
+          class="f-group f-block-editor-bar"
+          role="toolbar"
+          :aria-label="card.label"
+          v-bind="settings.bar(card)"
         >
-          <slot name="card" v-bind="{ ...ctx, card }">
+          <slot name="bar" v-bind="{ ...ctx, card }">
             <span
               class="f-span f-block-editor-handle"
               v-bind="drag.handleAttrs(card.id)"
@@ -319,23 +337,30 @@ const slots = defineSlots<BlockEditorSlots>();
               </slot>
             </button>
           </slot>
-        </li>
-      </ol>
-      <slot v-if="!cards.length" name="empty" v-bind="ctx">
-        <p class="f-p f-block-editor-empty">{{ BLOCK_EDITOR_EMPTY_LABEL }}</p>
-      </slot>
-    </div>
+        </div>
+      </template>
+      <template v-if="slots.pending" #pending="scope">
+        <slot name="pending" v-bind="scope" />
+      </template>
+      <template v-if="slots.failed" #failed="scope">
+        <slot name="failed" v-bind="scope" />
+      </template>
+      <template #empty>
+        <slot name="empty" v-bind="ctx">
+          <p class="f-p f-block-editor-empty">{{ BLOCK_EDITOR_EMPTY_LABEL }}</p>
+        </slot>
+      </template>
+    </Primitive>
 
-    <div class="f-group f-block-editor-preview" v-bind="settings.preview">
-      <Primitive v-bind="settings.blocks">
-        <template v-if="slots.pending" #pending="scope">
-          <slot name="pending" v-bind="scope" />
-        </template>
-        <template v-if="slots.failed" #failed="scope">
-          <slot name="failed" v-bind="scope" />
-        </template>
-      </Primitive>
-    </div>
+    <slot name="footer" v-bind="ctx">
+      <div class="f-group f-block-editor-footer">
+        <button class="f-button f-block-editor-add" v-bind="settings.add">
+          <slot name="addLabel" v-bind="ctx">
+            {{ BLOCK_EDITOR_ADD_LABEL }}
+          </slot>
+        </button>
+      </div>
+    </slot>
 
     <Primitive v-bind="settings.picker">
       <ul class="f-ul f-block-editor-offers">
