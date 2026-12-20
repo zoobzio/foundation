@@ -57,8 +57,10 @@ catalog:
   hast-util-from-html: ^2.0.3
   hast-util-to-html: ^9.0.5
   icon-sheets: 0.0.8
+  jiti: ^2.7.0
   letters-patent: 0.0.5
   ltrl-http: ^0.0.20
+  minisearch: ^7.2.0
   nuxt: ^4.5.0
   objectively: ^0.3.0
   obuild: ^0.4.44

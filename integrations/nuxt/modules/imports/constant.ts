@@ -2,6 +2,7 @@ export const COMPONENTS = [
   "accordion",
   "autocomplete",
   "avatar",
+  "block-calendar",
   "block-cards",
   "block-editor",
   "block-embed",
@@ -74,6 +75,7 @@ export const COMPONENTS = [
 export const WRAPPED = [
   "accordion",
   "autocomplete",
+  "block-calendar",
   "block-cards",
   "block-editor",
   "block-hero",
@@ -238,6 +240,11 @@ export const LAYER = {
   "stores/table": ["accessTable"],
   "stores/timeline": ["accessTimeline"],
   "stores/views": ["accessViews"],
+  "utils/datasets": [
+    "calendarDatasets",
+    "defineCalendarBlock",
+    "loadCalendarDataset",
+  ],
   "utils/text": ["resolveText", "resolveTexts"],
 } as const satisfies Record<string, readonly string[]>;
 
@@ -271,6 +278,11 @@ export const LAYER_TYPES = {
     "UseCalendar",
   ],
   "types/code": ["CodeOptions", "CodeHooks", "UseCode"],
+  "types/datasets": [
+    "DatasetName",
+    "CalendarDatasetName",
+    "CalendarBlockOptions",
+  ],
   "types/editor": ["EditorOptions", "EditorHooks", "UseEditor"],
   "types/explorer": [
     "ExplorerAction",
@@ -378,6 +390,16 @@ export const VUE_TYPES = {
     "AvatarContext",
     "AvatarSlots",
     "AvatarDefinition",
+  ],
+  "components/block-calendar": [
+    "BlockCalendarContent",
+    "BlockCalendarDraw",
+    "BlockCalendarLoad",
+    "BlockCalendarStatus",
+    "BlockCalendarPassthrough",
+    "BlockCalendarProps",
+    "BlockCalendarContext",
+    "BlockCalendarSlots",
   ],
   "components/block-cards": [
     "BlockCard",

@@ -1,0 +1,352 @@
+// An index is built once and opened in a browser: every test builds one
+// from records and a definition, sends it through JSON as a served file
+// is, and asks the opened index what a query would.
+import { describe, expect, it } from "vitest";
+import { buildIndex } from "../src/build";
+import { openIndex } from "../src/open";
+import type { Definition, Params } from "../src/types";
+
+type Talk = {
+  title: string;
+  summary?: string;
+  tags: string[];
+  minutes: number;
+  given: string;
+};
+
+const talks: Talk[] = [
+  {
+    title: "Faith & Works",
+    summary: "James 2, and what faith does.",
+    tags: ["Epistles", "Faith"],
+    minutes: 32,
+    given: "2026-02-01T23:30:00Z",
+  },
+  {
+    title: "The Good Shepherd",
+    summary: "John 10, and whose voice we know.",
+    tags: ["Gospels"],
+    minutes: 41,
+    given: "2026-02-10",
+  },
+  {
+    title: "Café Théologie",
+    tags: ["Faith", "Évangiles"],
+    minutes: 55,
+    given: "2026-03-01T08:00:00",
+  },
+  { title: "Untagged", tags: [], minutes: 41, given: "not a date" },
+];
+
+const definition: Definition<Talk> = {
+  text: (talk) => [talk.title, talk.summary],
+  timeZone: "Europe/Amsterdam",
+  fields: {
+    tag: { read: (talk) => talk.tags, operators: ["is", "is not", "contains"] },
+    minutes: {
+      match: "number",
+      read: (talk) => talk.minutes,
+      operators: ["is", "is not", "over", "under"],
+    },
+    given: {
+      match: "date",
+      read: (talk) => talk.given,
+      operators: ["on", "before", "after"],
+    },
+  },
+};
+
+const open = (
+  overrides: Partial<Definition<Talk>> = {},
+  records: Talk[] = talks,
+) =>
+  openIndex(
+    JSON.parse(
+      JSON.stringify(buildIndex(records, { ...definition, ...overrides })),
+    ),
+  );
+
+const find = (params: Params) => open().search(params);
+const filter = (key: string, value: string, op?: string) =>
+  find({ filters: [{ key, value, ...(op && { op }) }] });
+
+describe("buildIndex", () => {
+  it("holds every value of a field once, in order, and where each record has them", () => {
+    const { fields, size, version } = buildIndex(talks, definition);
+    expect(version).toBe(1);
+    expect(size).toBe(4);
+    expect(fields.tag).toEqual({
+      match: "text",
+      operators: ["is", "is not", "contains"],
+      values: ["Epistles", "Évangiles", "Faith", "Gospels"],
+      rows: [[0, 2], [3], [2, 1], []],
+    });
+    expect(fields.minutes?.values).toEqual([32, 41, 55]);
+    expect(fields.minutes?.rows).toEqual([[0], [1], [2], [1]]);
+  });
+
+  it("holds a date as the day it is in the zone, and nothing for what is none", () => {
+    const { fields } = buildIndex(talks, definition);
+    expect(fields.given?.values).toEqual([
+      "2026-02-02",
+      "2026-02-10",
+      "2026-03-01",
+    ]);
+    expect(fields.given?.rows).toEqual([[0], [1], [2], []]);
+  });
+
+  it("indexes no words without a text", () => {
+    expect(buildIndex(talks, { fields: definition.fields }).engine).toBeNull();
+    expect(buildIndex(talks, definition).engine).not.toBeNull();
+  });
+
+  it("holds nothing of the functions", () => {
+    const index = buildIndex(talks, definition);
+    expect(JSON.parse(JSON.stringify(index))).toEqual(index);
+  });
+
+  it("throws for an operator the matcher has none of", () => {
+    expect(() =>
+      buildIndex(talks, {
+        fields: { tag: { read: () => null, operators: ["over"] } },
+      }),
+    ).toThrow(/"tag".*"over"/);
+  });
+
+  it("throws for a default operator the field does not offer", () => {
+    expect(() =>
+      buildIndex(talks, {
+        fields: {
+          tag: {
+            read: () => null,
+            operators: ["is"],
+            defaultOperator: "contains",
+          },
+        },
+      }),
+    ).toThrow(/"tag".*"contains"/);
+  });
+});
+
+describe("openIndex", () => {
+  it("answers with every record, in order, where nothing is asked", () => {
+    expect(open().search()).toEqual([0, 1, 2, 3]);
+    expect(find({ text: "  ", filters: [] })).toEqual([0, 1, 2, 3]);
+    expect(find({ text: "&" })).toEqual([0, 1, 2, 3]);
+  });
+
+  it("says what it holds", () => {
+    const search = open();
+    expect(search.size).toBe(4);
+    expect(search.text).toBe(true);
+    expect(search.fields.minutes).toEqual({
+      match: "number",
+      operators: ["is", "is not", "over", "under"],
+    });
+    expect(search.values("tag")).toEqual([
+      "Epistles",
+      "Évangiles",
+      "Faith",
+      "Gospels",
+    ]);
+    expect(search.values("gone")).toEqual([]);
+  });
+
+  it("does not open another version", () => {
+    expect(() =>
+      openIndex({ ...buildIndex(talks, definition), version: 2 }),
+    ).toThrow(/version 2/);
+  });
+
+  describe("text", () => {
+    it("finds every term, case and accents aside", () => {
+      expect(find({ text: "SHEPHERD" })).toEqual([1]);
+      expect(find({ text: "cafe theologie" })).toEqual([2]);
+      expect(find({ text: "faith james" })).toEqual([0]);
+      expect(find({ text: "faith shepherd" })).toEqual([]);
+    });
+
+    it("finds a word by how it begins, as it is typed", () => {
+      expect(find({ text: "shep" })).toEqual([1]);
+      expect(find({ text: "good she" })).toEqual([1]);
+      expect(find({ text: "theo" })).toEqual([2]);
+    });
+
+    it("finds a long word misspelled, and not a short one", () => {
+      expect(find({ text: "sheperd" })).toEqual([1]);
+      expect(find({ text: "theologi" })).toEqual([2]);
+      expect(find({ text: "wirks" })).toEqual([0]);
+      expect(find({ text: "fath" })).toEqual([]);
+    });
+
+    it("orders by rank where asked, and by place otherwise", () => {
+      const records: Talk[] = [
+        { ...talks[3]!, title: "On hope", summary: "A word on grace." },
+        { ...talks[3]!, title: "Grace, grace, grace", summary: "Grace." },
+      ];
+      const search = open({}, records);
+      expect(search.search({ text: "grace" })).toEqual([0, 1]);
+      expect(search.search({ text: "grace" }, "rank")).toEqual([1, 0]);
+      expect(search.search({}, "rank")).toEqual([0, 1]);
+    });
+
+    describe("stop words", () => {
+      const records: Talk[] = [
+        { ...talks[3]!, title: "The Beast", summary: "Of the sea." },
+        { ...talks[3]!, title: "Theology of hope" },
+        { ...talks[3]!, title: "Beauty and order" },
+      ];
+
+      it("leaves the words too common to tell out of what is asked", () => {
+        const search = open({}, records);
+        expect(search.index.stops).toContain("the");
+        expect(search.search({ text: "the beast" })).toEqual([0]);
+        expect(search.search({ text: "beast of the" })).toEqual([0]);
+        expect(search.search({ text: "and order" })).toEqual([2]);
+      });
+
+      it("asks a text of nothing else for its last word, as a beginning", () => {
+        const search = open({}, records);
+        // `the` is in no index: it finds the word it begins.
+        expect(search.search({ text: "the" })).toEqual([1]);
+        expect(search.search({ text: "of the" })).toEqual([1]);
+        expect(search.search({ text: "and" })).toEqual([]);
+      });
+
+      it("leaves out the definition's own, as they are compared", () => {
+        const search = open({ stopWords: ["Béast"] }, records);
+        expect(search.index.stops).toEqual(["beast"]);
+        expect(search.search({ text: "the beast" })).toEqual([0, 1]);
+        expect(search.search({ text: "sea beast" })).toEqual([0]);
+      });
+
+      it("leaves none out where told, or where the locale is not English", () => {
+        for (const search of [
+          open({ stopWords: false }, records),
+          open({ locale: "nl-NL" }, records),
+        ]) {
+          expect(search.index.stops).toEqual([]);
+          expect(search.search({ text: "the" })).toEqual([0, 1]);
+          expect(search.search({ text: "and" })).toEqual([2]);
+        }
+        expect(open({ locale: "en-GB" }, records).index.stops).toContain("the");
+      });
+    });
+
+    it("finds nothing where the index holds no words", () => {
+      const search = open({ text: undefined });
+      expect(search.text).toBe(false);
+      expect(search.search({ text: "faith" })).toEqual([]);
+      expect(search.search({ text: " " })).toEqual([0, 1, 2, 3]);
+    });
+  });
+
+  describe("filters", () => {
+    it("matches text by any of a record's values", () => {
+      expect(filter("tag", "faith")).toEqual([0, 2]);
+      expect(filter("tag", "FAITH", "is")).toEqual([0, 2]);
+      expect(filter("tag", "evangiles")).toEqual([2]);
+      expect(filter("tag", "Faith", "is not")).toEqual([1, 3]);
+      expect(filter("tag", "pel", "contains")).toEqual([1]);
+      expect(filter("tag", "s", "contains")).toEqual([0, 1, 2]);
+      expect(filter("tag", "none")).toEqual([]);
+    });
+
+    it("matches numbers", () => {
+      expect(filter("minutes", "41")).toEqual([1, 3]);
+      expect(filter("minutes", "41", "is not")).toEqual([0, 2]);
+      expect(filter("minutes", "40", "over")).toEqual([1, 2, 3]);
+      expect(filter("minutes", "41", "over")).toEqual([2]);
+      expect(filter("minutes", "41", "under")).toEqual([0]);
+      expect(filter("minutes", "10", "under")).toEqual([]);
+      expect(filter("minutes", "long", "over")).toEqual([]);
+      expect(filter("minutes", "", "is")).toEqual([]);
+    });
+
+    it("matches days", () => {
+      expect(filter("given", "2026-02-10", "on")).toEqual([1]);
+      expect(filter("given", "2026-02-10")).toEqual([1]);
+      expect(filter("given", "2026-02-10", "before")).toEqual([0]);
+      expect(filter("given", "2026-02-10", "after")).toEqual([2]);
+      expect(filter("given", "2026-02-05", "after")).toEqual([1, 2]);
+      expect(filter("given", "February", "on")).toEqual([]);
+    });
+
+    it("reads a filter with no operator as the field's default", () => {
+      const search = open({
+        fields: {
+          tag: {
+            read: (talk) => talk.tags,
+            operators: ["is", "contains"],
+            defaultOperator: "contains",
+          },
+        },
+      });
+      expect(
+        search.search({ filters: [{ key: "tag", value: "pel" }] }),
+      ).toEqual([1]);
+    });
+
+    it("passes every filter, with the text", () => {
+      expect(
+        find({
+          filters: [
+            { key: "tag", value: "Faith" },
+            { key: "minutes", op: "over", value: "40" },
+          ],
+        }),
+      ).toEqual([2]);
+      expect(
+        find({
+          filters: [
+            { key: "minutes", op: "is", value: "41" },
+            { key: "tag", op: "is not", value: "Gospels" },
+          ],
+        }),
+      ).toEqual([3]);
+      expect(
+        find({ text: "faith", filters: [{ key: "tag", value: "Epistles" }] }),
+      ).toEqual([0]);
+      expect(
+        find({ text: "shepherd", filters: [{ key: "tag", value: "Faith" }] }),
+      ).toEqual([]);
+    });
+
+    it("finds nothing for a filter it cannot read", () => {
+      expect(filter("owner", "Ada")).toEqual([]);
+      expect(filter("tag", "1", "over")).toEqual([]);
+      expect(filter("given", "2026-02-10", "is")).toEqual([]);
+    });
+  });
+
+  it("answers as a walk of every record would, over many", () => {
+    const many: Talk[] = Array.from({ length: 5000 }, (_, i) => ({
+      title: `Talk ${i} ${i % 7 === 0 ? "jubilee" : "ordinary"}`,
+      tags: [`series-${i % 50}`, i % 3 === 0 ? "Faith" : "Hope"],
+      minutes: 20 + (i % 40),
+      given: `2026-${String(1 + (i % 12)).padStart(2, "0")}-15`,
+    }));
+    const search = open({}, many);
+    const walked = many.flatMap((talk, i) =>
+      talk.title.includes("jubilee") &&
+      talk.tags.includes("Faith") &&
+      !talk.tags.includes("series-21") &&
+      talk.minutes > 50 &&
+      talk.given < "2026-07-01"
+        ? [i]
+        : [],
+    );
+    expect(walked.length).toBeGreaterThan(0);
+    expect(
+      search.search({
+        text: "jubilee",
+        filters: [
+          { key: "tag", op: "is", value: "faith" },
+          { key: "tag", op: "is not", value: "series-21" },
+          { key: "minutes", op: "over", value: "50" },
+          { key: "given", op: "before", value: "2026-07-01" },
+        ],
+      }),
+    ).toEqual(walked);
+  });
+});

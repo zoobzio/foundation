@@ -8,6 +8,7 @@ import type {
   BlocksSlots,
 } from "../types/components/blocks";
 
+import BlockCalendar from "./block-calendar.vue";
 import BlockCards from "./block-cards.vue";
 import BlockEmbed from "./block-embed.vue";
 import BlockHero from "./block-hero.vue";
@@ -20,6 +21,7 @@ import { useContext } from "../composables/context";
 import { useServiceEmits } from "../composables/events";
 import { usePassthrough } from "../composables/passthrough";
 import {
+  BLOCK_CALENDAR_DRAW_SCHEMA,
   BLOCK_CARDS_DRAW_SCHEMA,
   BLOCK_EMBED_DRAW_SCHEMA,
   BLOCK_HERO_DRAW_SCHEMA,
@@ -36,6 +38,7 @@ const CATALOGUE: BlockRenderers = {
   cards: { component: BlockCards, draw: BLOCK_CARDS_DRAW_SCHEMA },
   list: { component: BlockList, draw: BLOCK_LIST_DRAW_SCHEMA },
   embed: { component: BlockEmbed, draw: BLOCK_EMBED_DRAW_SCHEMA },
+  calendar: { component: BlockCalendar, draw: BLOCK_CALENDAR_DRAW_SCHEMA },
 };
 </script>
 

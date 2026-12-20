@@ -35,3 +35,9 @@ export const CALENDAR_STATE_FIELDS: Record<StateKey, null> = {
   since: null,
   syncing: null,
 };
+
+/** The kind a build tells a calendar dataset by. */
+export const CALENDAR_DATASET_KIND = "calendar";
+
+/** The version of the bundle's form. A bundle of another is not opened. */
+export const CALENDAR_DATASET_VERSION = 1;

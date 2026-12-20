@@ -69,11 +69,13 @@
     "@zoobzio/timeline": "workspace:*",
     "@zoobzio/views": "workspace:*",
     "@zoobzio/vue": "workspace:*",
+    "jiti": "catalog:",
     "ltrl-http": "catalog:",
     "objectively": "catalog:",
     "prosary": "catalog:",
     "reka-ui": "catalog:",
-    "untheme": "catalog:"
+    "untheme": "catalog:",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "@codemirror/state": "catalog:",
@@ -85,7 +87,6 @@
     "happy-dom": "catalog:",
     "nuxt": "catalog:",
     "vue": "catalog:",
-    "vue-tsc": "catalog:",
-    "zod": "catalog:"
+    "vue-tsc": "catalog:"
   }
 }

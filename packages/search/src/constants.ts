@@ -1,0 +1,81 @@
+import type { Match } from "./types";
+
+/** The version of an index's form. An index of another is not opened. */
+export const SEARCH_VERSION = 1;
+
+/** The zone a `date` field's days are days of, where a definition names none. */
+export const SEARCH_DEFAULT_TIME_ZONE = "UTC";
+
+/** The locale a `text` field's values are sorted in, where a definition names none. */
+export const SEARCH_DEFAULT_LOCALE = "en-US";
+
+/**
+ * The operators of each matcher, by the name a filter carries and a
+ * visitor types. `is not` keeps a record none of whose values match.
+ */
+export const SEARCH_OPERATORS: Record<Match, readonly string[]> = {
+  text: ["is", "is not", "contains"],
+  number: ["is", "is not", "over", "under"],
+  date: ["on", "before", "after"],
+};
+
+/** The operator a filter with none is read as, by matcher. */
+export const SEARCH_DEFAULT_OPERATORS: Record<Match, string> = {
+  text: "is",
+  number: "is",
+  date: "on",
+};
+
+/**
+ * The length a term of the free text has before a misspelling of it is
+ * found, and how much of its length may differ: a short word misspelled
+ * is too often another word.
+ */
+export const SEARCH_FUZZY_LENGTH = 5;
+export const SEARCH_FUZZY = 0.2;
+
+/** The most letters of a term that may differ. */
+export const SEARCH_MAX_FUZZY = 2;
+
+/**
+ * The words of English too common to tell one record from another: left
+ * out of an index, and of what is asked of it. The list Lucene ships.
+ */
+export const SEARCH_STOP_WORDS: readonly string[] = [
+  "a",
+  "an",
+  "and",
+  "are",
+  "as",
+  "at",
+  "be",
+  "but",
+  "by",
+  "for",
+  "if",
+  "in",
+  "into",
+  "is",
+  "it",
+  "no",
+  "not",
+  "of",
+  "on",
+  "or",
+  "such",
+  "that",
+  "the",
+  "their",
+  "then",
+  "there",
+  "these",
+  "they",
+  "this",
+  "to",
+  "was",
+  "will",
+  "with",
+];
+
+/** The language whose stop words an index leaves out where it names none. */
+export const SEARCH_STOP_WORDS_LANGUAGE = "en";

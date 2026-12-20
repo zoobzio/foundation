@@ -789,18 +789,34 @@ await service.init();
 <Blocks :service="service" :renderers="{ quote: { component: Quote } }" />
 ```
 
-The package ships five renderers, each a component of its own under the
+The package ships six renderers, each a component of its own under the
 key an adapter names, and adds them to the `Renderers` of
 `@zoobzio/blocks` from `types/components/blocks`, so an adapter's `fetch`
 and a block's `draw` are checked against them:
 
-| Key     | Component         | Draws                                                                         | Settings (`draw`)                            |
-| ------- | ----------------- | ----------------------------------------------------------------------------- | -------------------------------------------- |
-| `prose` | `block-prose.vue` | `{ tree }`: rich text as a hast tree, through `@prosary/vue`                  | `width`, `toc`                               |
-| `hero`  | `block-hero.vue`  | `{ body, media, actions }`: rich text, a picture, and calls to action         | `align`, `media`                             |
-| `cards` | `block-cards.vue` | `{ heading, items, action }`: a card per item                                 | `columns`, `media`                           |
-| `list`  | `block-list.vue`  | `{ heading, items, action }`: an entry per row, each with a time              | `ordered`, `time` (locale, zone, date, time) |
-| `embed` | `block-embed.vue` | `{ src, title }`: a frame, for an `http`, `https`, or same-site address alone | `ratio`, `loading`, `fullscreen`             |
+| Key        | Component            | Draws                                                                         | Settings (`draw`)                            |
+| ---------- | -------------------- | ----------------------------------------------------------------------------- | -------------------------------------------- |
+| `prose`    | `block-prose.vue`    | `{ tree }`: rich text as a hast tree, through `@prosary/vue`                  | `width`, `toc`                               |
+| `hero`     | `block-hero.vue`     | `{ body, media, actions }`: rich text, a picture, and calls to action         | `align`, `media`                             |
+| `cards`    | `block-cards.vue`    | `{ heading, items, action }`: a card per item                                 | `columns`, `media`                           |
+| `list`     | `block-list.vue`     | `{ heading, items, action }`: an entry per row, each with a time              | `ordered`, `time` (locale, zone, date, time) |
+| `embed`    | `block-embed.vue`    | `{ src, title }`: a frame, for an `http`, `https`, or same-site address alone | `ratio`, `loading`, `fullscreen`             |
+| `calendar` | `block-calendar.vue` | `{ dataset, heading, clauses }`: a calendar over a dataset, by its name       | `view`, `search`                             |
+
+The calendar block draws a calendar over a
+[dataset](../../services/calendar/#datasets) of `@zoobzio/calendar`, and
+holds the dataset's name alone: a page carries none of its entries. Its
+`load` prop opens a dataset by name, `(dataset) => Promise<OpenDataset>`,
+and is asked once the block is mounted, so a page built ahead draws the
+block as `pending` and the calendar opens on the visitor's today. Each
+block has a calendar service and a container of its own, so blocks over
+one dataset share its entries and nothing of where each stands. `clauses`
+are what the search starts from, `view` the view the calendar opens in
+(`default` is the dataset's), and `search` whether the search is drawn.
+The root carries `data-status`: `pending`, `ready`, or `failed`, each of
+the last two a slot. `useBlockCalendar` is the same over a consumer's own
+component. A `load` reaches the block through the blocks' `pt.renderer`,
+or from a layer's wrapper, as `@zoobzio/nuxt`'s does.
 
 A card and a list entry are named regions an adapter maps what it has
 onto: `media` (a card) or `time` (an entry), `eyebrow`, `title`,

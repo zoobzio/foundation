@@ -1,3 +1,4 @@
+import type { BlockCalendarDraw } from "../types/components/block-calendar";
 import type { BlockCardsDraw } from "../types/components/block-cards";
 import type { BlockEmbedDraw } from "../types/components/block-embed";
 import type { BlockHeroDraw } from "../types/components/block-hero";
@@ -98,6 +99,15 @@ export const BLOCK_EMBED_DRAW: BlockEmbedDraw = {
   fullscreen: true,
 };
 
+/**
+ * The calendar block's settings where neither an adapter nor a block
+ * names one: the view its dataset opens in, with its search.
+ */
+export const BLOCK_CALENDAR_DRAW: BlockCalendarDraw = {
+  view: "default",
+  search: true,
+};
+
 /** How much of a date or a time a list block writes. */
 const TIME_STYLE = z.enum(["full", "long", "medium", "short", "none"]);
 
@@ -146,6 +156,12 @@ export const BLOCK_EMBED_DRAW_SCHEMA = z.object({
   loading: z.enum(["lazy", "eager"]).optional(),
   fullscreen: z.boolean().optional(),
 }) satisfies ZodType<DeepPartial<BlockEmbedDraw>>;
+
+/** The schema of a calendar block's `draw` as a block stores it. */
+export const BLOCK_CALENDAR_DRAW_SCHEMA = z.object({
+  view: z.literal(["default", "month", "week", "day", "agenda"]).optional(),
+  search: z.boolean().optional(),
+}) satisfies ZodType<DeepPartial<BlockCalendarDraw>>;
 
 /** The protocols a frame may load an address of. */
 export const BLOCK_EMBED_PROTOCOLS: readonly string[] = ["http:", "https:"];

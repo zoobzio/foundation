@@ -572,8 +572,8 @@ reads in the visitor's locale, and rich text renders through the `Prose`
 block with `toc` in its `draw` lists its headings through the layer's
 `Toc`, whose entries are NuxtLinks under a label in the visitor's locale
 (`toc.label`). The
-renderers are `BlockProse`, `BlockHero`, `BlockCards`, `BlockList`, and
-`BlockEmbed`, each usable on its own. A block that fails is logged as a
+renderers are `BlockProse`, `BlockHero`, `BlockCards`, `BlockList`,
+`BlockEmbed`, and `BlockCalendar`, each usable on its own. A block that fails is logged as a
 warning under the service's id.
 
 `BlockEditor` edits the list in place: the vue block editor over the
@@ -643,6 +643,81 @@ to await.
 The hook names and payloads are declared on `RuntimeNuxtHooks` in
 `app/app.d.ts`; the option, initial-state, and hook types live in
 `types/<name>`.
+
+## Datasets
+
+A site built ahead has no API for a calendar to ask. A **dataset** is the
+entries an interactive block reads, fetched once as the app is built and
+served as a file of the app's own. The layer's `datasets` module builds
+them: every file of the app's `datasets/` folder defines one, named as
+the file is.
+
+```ts
+// datasets/events.ts: runs in the build, never in a browser
+import { defineCalendarDataset } from "@zoobzio/calendar";
+
+export default defineCalendarDataset({
+  load: () => $fetch("https://api.example.com/events"),
+  timeZone: "Europe/Amsterdam",
+  fields: {
+    group: {
+      label: "Group",
+      read: (entry) => Object.keys(entry.categories ?? {}),
+    },
+  },
+});
+```
+
+What a definition takes, and what a search over it answers, is
+[`@zoobzio/calendar`'s](../../services/calendar/#datasets). The module
+runs each `load` as the app is built, in a build and in a dev server, and
+writes what it answers to `/_datasets/<name>.<hash>.json`. A load that
+fails fails the build. In a dev server a change to a definition builds
+the datasets again. `nuxi prepare` loads nothing. The folder is the
+module's one option:
+
+```ts
+export default defineNuxtConfig({
+  extends: ["@zoobzio/nuxt"],
+  datasets: { dir: "content/datasets" }, // from the app's root
+});
+```
+
+`#datasets` is what the app was built with: `datasets`, each dataset by
+its name with its `kind` and the `path` it is served at, and the type
+`Datasets`, each as its file defines it, so a name is checked.
+
+A calendar block reads one. `defineCalendarBlock` defines its adapter: a
+block's payload is `{ dataset, heading }`, the name of one of the app's
+calendar datasets, and a name the app has none of fails the block where
+its page is built.
+
+```ts
+import { defineCalendarBlock } from "#imports";
+
+const calendar = defineCalendarBlock({ label: "Calendar" });
+
+// The same dataset as another type of block: its search starts narrowed.
+const youth = defineCalendarBlock({
+  label: "Youth calendar",
+  draw: { view: "agenda" },
+  clauses: [{ kind: "filter", key: "group", value: "Youth" }],
+});
+
+// A stored block: { id, type: "calendar", payload: { dataset: "events" } }
+```
+
+Its options are an adapter's `label`, `description`, and `draw`,
+`datasets`, the names a block of the type may take, and `clauses`, what
+the search of every such block starts from. Any number of blocks, on any
+number of pages, name one dataset: the file is fetched once a visit, by
+the first block on screen, and each block has a calendar of its own over
+it. A page carries the name alone, so its payload holds no entries, and a
+page built ahead draws the block as pending until a browser opens it.
+
+`loadCalendarDataset(name)` opens a dataset outside a block, and
+`calendarDatasets()` names the ones the app has. A file is served under
+the app's `baseURL` as the build knew it.
 
 ## Logging
 

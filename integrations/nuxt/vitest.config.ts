@@ -18,6 +18,8 @@ export default defineConfig({
       },
       // The shell built-ins app.vue renders, and the Icon the wrappers draw.
       { find: /^#components$/, replacement: r("./tests/mocks/components.ts") },
+      // The manifest the datasets module writes as an app is built.
+      { find: /^#datasets$/, replacement: r("./tests/mocks/datasets.ts") },
       // Test-only support (mocks, stubs, data, mount factories).
       { find: /^#test/, replacement: r("./tests") },
     ],

@@ -9,6 +9,7 @@ import type { Root } from "hast";
 import { defineAdapter } from "@zoobzio/blocks";
 import { FORM_FIELD_REGISTRY } from "@zoobzio/form";
 import { createBlocks } from "@zoobzio/nuxt/factories/blocks";
+import { defineCalendarBlock } from "@zoobzio/nuxt/utils/datasets";
 import { fromHtml } from "hast-util-from-html";
 import { z } from "zod";
 
@@ -21,6 +22,8 @@ declare module "@zoobzio/blocks" {
     sermons: typeof sermons;
     week: typeof week;
     recording: typeof recording;
+    calendar: typeof calendar;
+    youth: typeof youth;
   }
 }
 
@@ -226,6 +229,24 @@ const recording = defineAdapter({
   },
 });
 
+/**
+ * A calendar over one of the app's datasets, by the dataset's name. The
+ * block holds the name alone: the entries were built into a file as the
+ * app was, and the calendar reads them in the visitor's browser.
+ */
+const calendar = defineCalendarBlock({
+  label: "Calendar",
+  description: "A calendar over a dataset the app was built with",
+});
+
+/** The same dataset, as a second type of block: its search starts narrowed. */
+const youth = defineCalendarBlock({
+  label: "Youth calendar",
+  description: "The youth group's events, as an agenda",
+  draw: { view: "agenda" },
+  clauses: [{ kind: "filter", key: "group", op: "is", value: "Youth" }],
+});
+
 /** The page as stored: what a row of a database would hold. */
 const stored: Block[] = [
   {
@@ -257,13 +278,31 @@ const stored: Block[] = [
     payload: { slug: "faith-and-works" },
     draw: { ratio: "21 / 9" },
   },
+  {
+    id: "calendar",
+    type: "calendar",
+    payload: { dataset: "events", heading: "What's on" },
+  },
+  {
+    id: "youth",
+    type: "youth",
+    payload: { dataset: "events", heading: "Youth" },
+  },
 ];
 
 /**
  * The adapters of the app, by type: what answers the blocks of the page
  * here, and those of every region of the site's pages.
  */
-export const adapters = { welcome, article, sermons, week, recording };
+export const adapters = {
+  welcome,
+  article,
+  sermons,
+  week,
+  recording,
+  calendar,
+  youth,
+};
 
 export const useHome = createBlocks("home", {
   adapters,

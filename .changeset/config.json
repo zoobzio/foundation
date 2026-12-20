@@ -13,6 +13,7 @@
     [
       "@zoobzio/kit",
       "@zoobzio/time",
+      "@zoobzio/search",
       "@zoobzio/query",
       "@zoobzio/sync",
       "@zoobzio/browser",

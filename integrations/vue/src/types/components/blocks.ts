@@ -1,3 +1,4 @@
+import type { BlockCalendarContent, BlockCalendarDraw } from "./block-calendar";
 import type { BlockCardsContent, BlockCardsDraw } from "./block-cards";
 import type { BlockEmbedContent, BlockEmbedDraw } from "./block-embed";
 import type { BlockHeroContent, BlockHeroDraw } from "./block-hero";
@@ -27,6 +28,7 @@ declare module "@zoobzio/blocks" {
     cards: { props: BlockCardsContent; draw: BlockCardsDraw };
     list: { props: BlockListContent; draw: BlockListDraw };
     embed: { props: BlockEmbedContent; draw: BlockEmbedDraw };
+    calendar: { props: BlockCalendarContent; draw: BlockCalendarDraw };
   }
 }
 

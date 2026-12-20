@@ -173,6 +173,88 @@ its own as a table's result may.
 from and the `interval` the calendar starts on, off by default. The sync
 polls only while a view watches it; see its README for the loop.
 
+## Datasets
+
+A calendar with no backend behind it reads a **dataset**: its entries,
+built once into a file an app serves beside its pages, with what a search
+asks of each read off it ahead. A dataset is defined, built, and opened:
+
+```ts
+import {
+  buildCalendarDataset,
+  defineCalendarDataset,
+  openCalendarDataset,
+} from "@zoobzio/calendar";
+
+// As the app is built.
+const events = defineCalendarDataset({
+  load: () => api.events(),
+  timeZone: "Europe/Amsterdam",
+  fields: {
+    team: {
+      label: "Team",
+      read: (entry) => Object.keys(entry.categories ?? {}),
+    },
+    updated: {
+      label: "Updated",
+      match: "date",
+      read: (entry) => entry.updated,
+      operators: ["on", "before", "after"],
+    },
+  },
+});
+const bundle = await buildCalendarDataset(events); // plain JSON
+
+// In a browser.
+const dataset = openCalendarDataset(bundle);
+const calendar = new CalendarService(
+  "events",
+  dataset.config,
+  createCalendarState(dataset.config),
+  dataset.actions,
+);
+```
+
+The definition is how the entries are had, and all of it runs in the
+build: `load` fetches them, in the consumer's form, `read` is the reader
+that takes them to JSCalendar (none for entries that are JSCalendar
+already), and the dataset fixes the `timeZone`, the `locale`, the
+`firstDayOfWeek`, the `views`, and the `view` of every calendar over it.
+The bundle holds none of the definition's functions, only what they gave.
+
+The query gives a field and an operator no meaning, and a backend usually
+does. Here the dataset does, through [`@zoobzio/search`](../../packages/search/),
+which indexes the entries as the dataset is built and answers the search
+in a browser. `search` names the words of an entry the free text is
+looked for in, its title and its description by default, and `false`
+leaves the dataset with none; `stopWords` are the words left out of it,
+English's by default for an English locale. Each of `fields` is a field of the query,
+its `label`, and how the index reads it off an entry: `read` gives one
+value, many, or none, `match` names the matcher its operators belong to,
+`text`, `number`, or `date`, and `operators` are the ones the field
+offers. [The matchers](../../packages/search/#matchers) and what each
+operator compares are the index's.
+
+A `text` field suggests every value the entries hold, a `date` field
+days, through the query's `dateValues`; `values: false` leaves a field
+free entry, and a list is suggested as given.
+
+An open dataset answers a fetch from its index: a term of the free text
+matches the words it begins and, where it is long, the words it nearly
+spells, every term must be found and every filter must pass, a recurring
+entry is answered whole, and any other where it meets the range. A field
+is read off the entry, never off one occurrence of it.
+`dataset.search(params)` is the same answer, at once.
+
+The bundle is `{ kind, version, built, config, fields, entries, spans,
+index }`: the entries, the span of each that does not recur, and the
+index over them.
+
+Open a dataset once and hand it to each calendar over it: each has a
+container of its own, and all of them read one copy of the entries. A
+dataset has no `save` and no `refresh`: a command changes the entries of
+the calendar it was called on, and nothing else.
+
 ## Occurrences
 
 `occurrences` is every occurrence inside `range`, by start. An entry that

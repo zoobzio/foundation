@@ -1,0 +1,131 @@
+import type { AsPlainObject } from "minisearch";
+
+/**
+ * How a field is matched: the matcher that gives the field's operators
+ * their meaning. `text` compares words, case and accents aside; `number`
+ * compares amounts; `date` compares days, `YYYY-MM-DD`, as they read in
+ * the index's time zone.
+ */
+export type Match = "text" | "number" | "date";
+
+/** One value of a field, as it is read off a record. */
+export type Value = string | number;
+
+/**
+ * A field of an index: how it is read off a record, and matched. `read`
+ * runs as the index is built: what it gives is held in the index. A
+ * record may have one value, many, or none; a filter keeps a record where
+ * any of them matches.
+ *
+ * - `match`: the matcher. Defaults to `text`.
+ * - `operators`: the matcher's operators the field offers, by name. A
+ *   field with none is filtered by the matcher's default.
+ */
+export type Field<R> = {
+  match?: Match;
+  read: (record: R) => Value | readonly Value[] | null | undefined;
+  operators?: readonly string[];
+  defaultOperator?: string;
+};
+
+/** The words of a record the free text is looked for in. */
+export type Words<R> = (
+  record: R,
+) => string | readonly (string | null | undefined)[] | null | undefined;
+
+/**
+ * How records are indexed: the words of each the free text is looked for
+ * in, none without `text`, and the fields a filter names. The zone is the
+ * one a `date` field's days are days of, and the locale the one a `text`
+ * field's values are sorted in.
+ *
+ * `stopWords` are the words too common to tell one record from another:
+ * they are left out of the index, and of what is asked of it. Without
+ * them an index of an English locale leaves out English's, and one of
+ * another locale none; `false` leaves none out.
+ */
+export type Definition<R> = {
+  text?: Words<R>;
+  stopWords?: readonly string[] | false;
+  fields?: Record<string, Field<R>>;
+  timeZone?: string;
+  locale?: string;
+};
+
+/**
+ * A field as an index holds it: its matcher, the operators it offers,
+ * every value its records hold, each once and in order, and for each
+ * record, by its place, the places of its values among them.
+ */
+export type IndexField = {
+  match: Match;
+  operators?: string[];
+  defaultOperator?: string;
+  values: Value[];
+  rows: number[][];
+};
+
+/**
+ * Records as they were indexed: plain JSON. `size` is how many there
+ * were; a record is known by its place among them. `engine` is the index
+ * of their words, `null` where the definition named none, and `stops`
+ * the words it was built without, as they are compared.
+ */
+export type Index = {
+  version: number;
+  size: number;
+  engine: AsPlainObject | null;
+  stops: string[];
+  fields: Record<string, IndexField>;
+};
+
+/**
+ * A field filter: the field's key, its value, and the operator of a field
+ * that offers some. The shape of a filter of `@zoobzio/query`.
+ */
+export type Filter = {
+  key: string;
+  op?: string;
+  value: string;
+};
+
+/**
+ * What a search is asked: the free text, and the field filters. Every
+ * term of the text must be found, and every filter must pass.
+ */
+export type Params = {
+  text?: string;
+  filters?: readonly Filter[];
+};
+
+/**
+ * How the records found are ordered: by their `position` among the
+ * records, the default, or by `rank`, the best match of the free text
+ * first, which is their position where there is no text.
+ */
+export type Order = "position" | "rank";
+
+/**
+ * An index opened to be searched.
+ *
+ * - `size`: how many records it holds.
+ * - `text`: whether the free text is looked for in them.
+ * - `fields`: each field's matcher and operators, by key.
+ * - `search`: the places of the records the text and the filters leave.
+ *   A filter the index cannot read, an unknown field, an operator its
+ *   matcher has none of, a value that is no number or no day, leaves
+ *   none, and so does a text where the index holds no words.
+ * - `values`: every value the records hold of a field, each once, in
+ *   order: what a value stage suggests.
+ */
+export type Search = {
+  readonly index: Index;
+  readonly size: number;
+  readonly text: boolean;
+  readonly fields: Record<
+    string,
+    Pick<IndexField, "match" | "operators" | "defaultOperator">
+  >;
+  search(params?: Params, order?: Order): number[];
+  values(key: string): Value[];
+};

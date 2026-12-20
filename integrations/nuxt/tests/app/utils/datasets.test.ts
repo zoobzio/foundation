@@ -1,0 +1,154 @@
+// The loader reads the manifest the app was built with and fetches the
+// file a dataset was built into: the tests name datasets in the manifest
+// and stand a `fetch` in for the app's own server.
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { buildCalendarDataset, defineCalendarDataset } from "@zoobzio/calendar";
+import { datasets } from "#datasets";
+import {
+  calendarDatasets,
+  defineCalendarBlock,
+  loadCalendarDataset,
+} from "../../../app/utils/datasets";
+
+const bundle = () =>
+  buildCalendarDataset(
+    defineCalendarDataset({
+      load: () => [
+        {
+          "@type": "Event",
+          uid: "standup",
+          updated: "2026-01-01T00:00:00Z",
+          title: "Standup",
+          start: "2026-03-02T09:00:00",
+        },
+      ],
+    }),
+  );
+
+const serve = (status = 200) =>
+  vi.fn(async () => new Response(JSON.stringify(await bundle()), { status }));
+
+/** A manifest entry under an address of its own, so no test reads another's. */
+let count = 0;
+const name = (kind = "calendar") => {
+  const path = `/_datasets/events.${++count}.json`;
+  datasets.events = { kind, path };
+  return path;
+};
+
+beforeEach(() => {
+  for (const key of Object.keys(datasets)) delete datasets[key];
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+describe("calendarDatasets", () => {
+  it("names the datasets that are calendars", () => {
+    datasets.events = { kind: "calendar", path: "/a.json" };
+    datasets.orders = { kind: "table", path: "/b.json" };
+    expect(calendarDatasets()).toEqual(["events"]);
+  });
+});
+
+describe("loadCalendarDataset", () => {
+  it("fetches the file the dataset was built into, and opens it", async () => {
+    const path = name();
+    const fetch = serve();
+    vi.stubGlobal("fetch", fetch);
+    const dataset = await loadCalendarDataset("events");
+    expect(fetch).toHaveBeenCalledWith(path);
+    expect(dataset.bundle.entries.map((entry) => entry.uid)).toEqual([
+      "standup",
+    ]);
+  });
+
+  it("fetches once for every call", async () => {
+    name();
+    const fetch = serve();
+    vi.stubGlobal("fetch", fetch);
+    const [one, two] = await Promise.all([
+      loadCalendarDataset("events"),
+      loadCalendarDataset("events"),
+    ]);
+    expect(one).toBe(two);
+    expect(await loadCalendarDataset("events")).toBe(one);
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("reads a dataset that was built again", async () => {
+    name();
+    const fetch = serve();
+    vi.stubGlobal("fetch", fetch);
+    const before = await loadCalendarDataset("events");
+    name();
+    expect(await loadCalendarDataset("events")).not.toBe(before);
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it("rejects a name the app has no dataset of", async () => {
+    await expect(loadCalendarDataset("events")).rejects.toThrow(
+      /no dataset "events"/,
+    );
+  });
+
+  it("rejects a dataset that is no calendar", async () => {
+    name("table");
+    await expect(loadCalendarDataset("events")).rejects.toThrow(/no calendar/);
+  });
+
+  it("rejects a file that is not served, and asks again the next time", async () => {
+    name();
+    vi.stubGlobal("fetch", serve(404));
+    await expect(loadCalendarDataset("events")).rejects.toThrow(/404/);
+    const fetch = serve();
+    vi.stubGlobal("fetch", fetch);
+    await expect(loadCalendarDataset("events")).resolves.toBeDefined();
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("defineCalendarBlock", () => {
+  it("is drawn by the calendar renderer, and hands its payload back", async () => {
+    name();
+    const adapter = defineCalendarBlock({ label: "Calendar" });
+    expect(adapter.renderer).toBe("calendar");
+    expect(adapter.label).toBe("Calendar");
+    const payload = adapter.schema.parse({
+      dataset: "events",
+      heading: "What's on",
+    });
+    expect(await adapter.fetch(payload)).toEqual({
+      dataset: "events",
+      heading: "What's on",
+    });
+  });
+
+  it("takes only a calendar dataset the app has", () => {
+    name();
+    datasets.orders = { kind: "table", path: "/b.json" };
+    const { schema } = defineCalendarBlock();
+    expect(schema.safeParse({ dataset: "events" }).success).toBe(true);
+    expect(schema.safeParse({ dataset: "orders" }).success).toBe(false);
+    expect(schema.safeParse({ dataset: "gone" }).success).toBe(false);
+  });
+
+  it("takes only the datasets it is told to offer", () => {
+    name();
+    const { schema } = defineCalendarBlock({ datasets: ["services"] });
+    expect(schema.safeParse({ dataset: "services" }).success).toBe(true);
+    expect(schema.safeParse({ dataset: "events" }).success).toBe(false);
+  });
+
+  it("answers with the clauses every block of the type starts from", async () => {
+    name();
+    const clauses = [{ kind: "filter" as const, key: "team", value: "Youth" }];
+    const adapter = defineCalendarBlock({ clauses, draw: { view: "agenda" } });
+    expect(adapter.draw).toEqual({ view: "agenda" });
+    expect(await adapter.fetch({ dataset: "events" })).toEqual({
+      dataset: "events",
+      clauses,
+    });
+  });
+});
