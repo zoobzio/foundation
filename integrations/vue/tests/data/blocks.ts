@@ -84,8 +84,8 @@ export const welcome = defineAdapter({
   renderer: "hero",
   schema: z.object({ tagline: z.string() }),
   fetch: ({ tagline }) => ({
-    tagline,
-    action: { label: "Visit", to: "/visit" },
+    body: { type: "root" as const, children: [element("h1", tagline)] },
+    actions: [{ label: "Visit", to: "/visit" }],
     media: { src: "/hero.jpg", alt: "The church" },
   }),
 });

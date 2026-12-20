@@ -17,12 +17,13 @@ declare module "@zoobzio/blocks" {
   }
 }
 
-const paragraph = (text: string): Root => ({
+/** Text as a tree of one element: a paragraph, unless another is named. */
+const paragraph = (text: string, tagName = "p"): Root => ({
   type: "root",
   children: [
     {
       type: "element",
-      tagName: "p",
+      tagName,
       properties: {},
       children: [{ type: "text", value: text }],
     },
@@ -39,8 +40,8 @@ export const welcome = defineAdapter({
   renderer: "hero",
   schema: z.object({ tagline: z.string() }),
   fetch: ({ tagline }) => ({
-    tagline,
-    action: { label: "Visit", to: "/visit" },
+    body: paragraph(tagline, "h1"),
+    actions: [{ label: "Visit", to: "/visit" }],
   }),
 });
 

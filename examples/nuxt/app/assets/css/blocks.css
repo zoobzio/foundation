@@ -331,20 +331,56 @@
   text-align: center;
 }
 
-.f-block-hero h1 {
+/* The picture stands beside the words, on the side the draw names. */
+.f-block-hero:has(> .f-block-hero-showcase) {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+}
+
+.f-block-hero[data-media="start"] > .f-block-hero-showcase {
+  order: -1;
+}
+
+.f-block-hero-media {
+  display: block;
+  width: 100%;
+  border-radius: var(--shape-md);
+}
+
+/* What the body holds is the text's own: a heading, a line, a word set apart. */
+.f-block-hero-body h1 {
   font-size: 2.25rem;
   line-height: 1.15;
 }
 
-.f-block-hero .f-em {
+.f-block-hero-body p {
+  margin: var(--space-3) 0 0;
+}
+
+.f-block-hero-body em {
   font-style: normal;
   color: var(--primary);
 }
 
-.f-block-hero .f-anchor {
-  display: inline-block;
-  margin-top: var(--space-3);
+.f-block-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  margin-top: var(--space-4);
+}
+
+.f-block-hero[data-align="center"] .f-block-hero-actions {
+  justify-content: center;
+}
+
+.f-block-hero-action {
   color: var(--primary);
+}
+
+@media (max-width: 48rem) {
+  .f-block-hero:has(> .f-block-hero-showcase) {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 /* --- cards ------------------------------------------------------------ */

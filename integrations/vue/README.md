@@ -42,7 +42,7 @@ const picker = defineSelect({
 
 ```
 src/
-  components/        — interactive components (35) plus the stateless data components: the table (table.vue and its table-* parts), the form (form.vue, form-field.vue, and form-group.vue), the browser (browser.vue and its browser-* parts), the explorer (explorer.vue, over tree.vue), the editor (editor.vue), the code editor (code.vue), the PDF viewer (pdf.vue), the calendar (calendar.vue), the timeline (timeline.vue), the saved views (views.vue), the blocks (blocks.vue, its block-* renderers, and block-editor.vue), and the page (page.vue)
+  components/        — interactive components (34) plus the stateless data components: the table (table.vue and its table-* parts), the form (form.vue, form-field.vue, and form-group.vue), the browser (browser.vue and its browser-* parts), the explorer (explorer.vue, over tree.vue), the editor (editor.vue), the code editor (code.vue), the PDF viewer (pdf.vue), the calendar (calendar.vue), the timeline (timeline.vue), the saved views (views.vue), the blocks (blocks.vue, its block-* renderers, and block-editor.vue), and the page (page.vue)
   composables/       — usePassthrough, useForward, useModel, useContext, useSelection, useSearch, useScroller, useTocSpy, useDrag, useKeywords, usePaginate, useServiceRefs, useServiceEmits, useSync, useEditor, useCode, usePdf, useCalendar, useTimeline, useBlocks, usePage
   definitions/       — define<Name>(definition | source) constructors
   types/             — common, events, passthrough (Passthrough, Rendered, PT), forward, slots, context, definition, wrap; per-component types in core/
@@ -797,7 +797,7 @@ and a block's `draw` are checked against them:
 | Key     | Component         | Draws                                                                         | Settings (`draw`)                            |
 | ------- | ----------------- | ----------------------------------------------------------------------------- | -------------------------------------------- |
 | `prose` | `block-prose.vue` | `{ tree }`: rich text as a hast tree, through `@prosary/vue`                  | `width`, `toc`                               |
-| `hero`  | `block-hero.vue`  | `{ tagline, taglineHighlight, description, action, media }`, over `hero.vue`  | `align`, `media`                             |
+| `hero`  | `block-hero.vue`  | `{ body, media, actions }`: rich text, a picture, and calls to action         | `align`, `media`                             |
 | `cards` | `block-cards.vue` | `{ heading, items, action }`: a card per item                                 | `columns`, `media`                           |
 | `list`  | `block-list.vue`  | `{ heading, items, action }`: an entry per row, each with a time              | `ordered`, `time` (locale, zone, date, time) |
 | `embed` | `block-embed.vue` | `{ src, title }`: a frame, for an `http`, `https`, or same-site address alone | `ratio`, `loading`, `fullscreen`             |
@@ -808,6 +808,18 @@ onto: `media` (a card) or `time` (an entry), `eyebrow`, `title`,
 Only the title is required. A `body` is plain text or a hast tree. Each
 region is a slot of the same name, given the `item`, and `card` (or
 `item`) replaces the whole.
+
+The hero block is three sections and nothing of what is in them: a
+`body` of rich text, a hast tree as the prose block's is, in a
+`f-block-hero-body`; its `actions`, a list of links, each an anchor
+(`f-block-hero-action`) in a `f-block-hero-actions`; and its `media`, a
+picture, in a `f-block-hero-showcase` beside the two. Only the body is
+required, and a section with nothing to draw is left out. A heading, a
+line under it, and a word set apart are the text's own, so a stylesheet
+reads them as elements of the body. `pt.body` reaches what renders the
+tree, as the prose block's `document` does, `pt.link` the anchor of each
+action, and `pt.media` the picture; the slots `body`, `actions`, and
+`media` replace a section each, and `actionLabel` the text of one action.
 
 With `toc` in its `draw`, the prose block draws a table of contents of
 its text before it: an `aside` (`f-block-prose-toc`) holding `toc.vue`,

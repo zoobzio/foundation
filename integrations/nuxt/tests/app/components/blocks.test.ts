@@ -132,15 +132,38 @@ describe("block wrappers", () => {
     );
   });
 
-  it("the hero block renders its action through NuxtLink", () => {
+  it("the hero block renders its body through the app's prose, and its actions through NuxtLink", () => {
     const wrapper = mount(BlockHero, {
       props: {
-        tagline: "Welcome",
-        action: { label: "Visit", to: "/visit" },
+        body: {
+          type: "root",
+          children: [
+            {
+              type: "element",
+              tagName: "h1",
+              properties: {},
+              children: [{ type: "text", value: "Welcome" }],
+            },
+          ],
+        },
+        actions: [
+          { label: "Visit", to: "/visit" },
+          { label: "table.refresh", to: "/again" },
+        ],
         draw: { align: "center" },
+        pt: { link: () => ({ class: "custom" }) },
       },
     });
-    expect(wrapper.get("a[data-nuxt]").text()).toBe("Visit");
+    expect(wrapper.get(".f-block-hero-body [data-prose] h1").text()).toBe(
+      "Welcome",
+    );
+    const actions = wrapper.findAll("a[data-nuxt]");
+    expect(actions.map((action) => action.text())).toEqual([
+      "Visit",
+      "Refresh",
+    ]);
+    expect(actions[0]?.attributes("href")).toBe("/visit");
+    expect(actions[0]?.classes()).toContain("custom");
     expect(wrapper.attributes("data-align")).toBe("center");
   });
 

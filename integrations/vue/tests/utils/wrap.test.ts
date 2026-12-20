@@ -10,7 +10,7 @@ import { mount } from "@vue/test-utils";
 import { wrap } from "../../src/utils/wrap";
 import { usePassthrough } from "../../src/composables/passthrough";
 import { useContext } from "../../src/composables/context";
-import Hero from "../../src/components/hero.vue";
+import Toc from "../../src/components/toc.vue";
 import Menu from "../../src/components/menu.vue";
 
 type Parts = {
@@ -193,23 +193,23 @@ describe("wrap", () => {
 });
 
 // The option types read the wrapped component's own contract, from either
-// encoding: a generic SFC (the menu) and a plain one (the hero).
+// encoding: a generic SFC (the menu) and a plain one (the table of contents).
 describe("WrapOptions", () => {
   it("types the layer and the defaults from the component", () => {
     const menu: WrapOptions<typeof Menu> = {
       pt: { link: () => ({ as: "span" }) },
       slots: { itemLabel: ({ item }) => [h("i", item.label)] },
     };
-    const hero: WrapOptions<typeof Hero> = {
-      pt: { link: { as: "span" } },
-      props: (props) => ({ ...props, tagline: props.tagline.toUpperCase() }),
-      slots: { title: ({ title }) => [h("b", title)] },
+    const toc: WrapOptions<typeof Toc> = {
+      pt: { link: () => ({ as: "span" }) },
+      props: (props) => ({ ...props, label: props.label?.toUpperCase() }),
+      slots: { title: ({ label }) => [h("b", label)] },
     };
     const bad: WrapOptions<typeof Menu> = {
       // @ts-expect-error -- not a menu slot
       slots: { nope: () => [] },
     };
     const Wrapped: typeof Menu = wrap(Menu, menu);
-    expect([menu, hero, bad, Wrapped]).toHaveLength(4);
+    expect([menu, toc, bad, Wrapped]).toHaveLength(4);
   });
 });

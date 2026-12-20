@@ -74,10 +74,7 @@ const ROWS: Row[] = [
           id: "hero",
           type: "welcome",
           payload: {
-            tagline: "A site built from",
-            highlight: "pages",
-            description:
-              "Each page is a stored record: the kind it is made as, the kind's settings, and a list of blocks for each region the kind draws.",
+            body: "<h1>A site built from <em>pages</em></h1><p>Each page is a stored record: the kind it is made as, the kind's settings, and a list of blocks for each region the kind draws.</p>",
             action: { label: "About this site", to: "/site/about" },
           },
         },

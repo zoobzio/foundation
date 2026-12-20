@@ -6,37 +6,44 @@ import type {
   BlockHeroSlots,
 } from "../types/components/block-hero";
 
-import Hero from "./hero.vue";
-import Primitive from "./primitive.vue";
+import { Primitive } from "reka-ui";
+import Part from "./primitive.vue";
 
-import { computed } from "vue";
+import { computed, useTemplateRef } from "vue";
+import { ProsaryDocument } from "@prosary/vue";
 import { merge } from "@zoobzio/blocks";
 import { useContext } from "../composables/context";
 import { usePassthrough } from "../composables/passthrough";
 import { BLOCK_HERO_DRAW } from "../constants/blocks";
+import { anchor } from "../utils/link";
 </script>
 
 <script setup lang="ts">
-const { tagline, taglineHighlight, description, action, media, draw, pt } =
-  defineProps<BlockHeroProps>();
+const { body, media, actions, draw, pt } = defineProps<BlockHeroProps>();
+
+const el = useTemplateRef<HTMLElement>("el");
 
 const drawn = computed(() => merge(BLOCK_HERO_DRAW, draw));
+
+const links = computed(() => actions ?? []);
 
 const settings = usePassthrough<BlockHeroPassthrough>(() => ({
   pt,
   recipes: {
-    hero: { as: Hero, tagline, taglineHighlight, description, action },
+    root: {},
+    body: { as: ProsaryDocument, tree: body },
+    actions: {},
+    link: (action) => anchor(action, action.disabled),
     media: { src: media?.src, alt: media?.alt },
   },
 }));
 
 const ctx = useContext<BlockHeroContext>("block-hero", () => ({
-  tagline,
-  taglineHighlight,
-  description,
-  action,
+  body,
   media,
+  actions: links.value,
   draw: drawn.value,
+  el: el.value,
   settings: settings.value,
 }));
 
@@ -45,16 +52,42 @@ defineSlots<BlockHeroSlots>();
 </script>
 
 <template>
-  <Primitive
-    v-bind="settings.hero"
-    class="f-block f-block-hero"
+  <section
+    ref="el"
+    class="f-section f-block f-block-hero"
     :data-align="drawn.align"
     :data-media="drawn.media"
+    v-bind="settings.root"
   >
-    <template v-if="media || $slots.media" #showcase>
+    <div class="f-group f-block-hero-content">
+      <div class="f-group f-block-hero-body">
+        <slot name="body" v-bind="ctx">
+          <Part v-bind="settings.body" />
+        </slot>
+      </div>
+      <div
+        v-if="links.length || $slots.actions"
+        class="f-group f-block-hero-actions"
+        v-bind="settings.actions"
+      >
+        <slot name="actions" v-bind="ctx">
+          <Primitive
+            v-for="(action, index) in links"
+            :key="index"
+            class="f-anchor f-block-hero-action"
+            v-bind="settings.link(action)"
+          >
+            <slot name="actionLabel" v-bind="{ ...ctx, action }">
+              {{ action.label }}
+            </slot>
+          </Primitive>
+        </slot>
+      </div>
+    </div>
+    <div v-if="media || $slots.media" class="f-group f-block-hero-showcase">
       <slot name="media" v-bind="ctx">
         <img class="f-img f-block-hero-media" v-bind="settings.media" />
       </slot>
-    </template>
-  </Primitive>
+    </div>
+  </section>
 </template>

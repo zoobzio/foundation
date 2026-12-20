@@ -7,7 +7,9 @@ import type { Block } from "@zoobzio/blocks";
 import type { Root } from "hast";
 
 import { defineAdapter } from "@zoobzio/blocks";
+import { FORM_FIELD_REGISTRY } from "@zoobzio/form";
 import { createBlocks } from "@zoobzio/nuxt/factories/blocks";
+import { fromHtml } from "hast-util-from-html";
 import { z } from "zod";
 
 // The adapters of the app, by the `type` a block names one with: every
@@ -112,24 +114,41 @@ const paragraphs = (texts: string[]): Root => ({
 });
 
 /**
- * A hero written in the builder: the payload is the content itself, and
- * the fetch hands it back.
+ * Rich text as it is stored, HTML, as the tree a block draws. A tree is
+ * kept with what was fetched, so it carries no positions of the parse.
+ */
+const rich = (html: string): Root => {
+  const tree = fromHtml(html, { fragment: true });
+  const strip = (node: Root | Root["children"][number]): void => {
+    delete node.position;
+    if (node.type === "root") delete node.data;
+    if ("children" in node) node.children.forEach(strip);
+  };
+  strip(tree);
+  return tree;
+};
+
+/**
+ * A hero written in the builder, a section to a member: its words as
+ * rich text, which its form writes with the editor, a picture, and a
+ * call to action. The fetch hands each to the section that draws it. What
+ * the words are, a heading, a line under it, a word set apart, is the
+ * writer's.
  */
 const welcome = defineAdapter({
   label: "Welcome",
-  description: "A tagline, a description, and a call to action",
+  description: "Words, a picture, and a call to action",
   renderer: "hero",
   schema: z.object({
-    tagline: z.string(),
-    highlight: z.string().optional(),
-    description: z.string().optional(),
+    body: z.string().register(FORM_FIELD_REGISTRY, { control: "richtext" }),
+    image: z.object({ src: z.string(), alt: z.string() }).optional(),
     action: z.object({ label: z.string(), to: z.string() }).optional(),
   }),
-  fetch: ({ tagline, highlight, description, action }) => ({
-    tagline,
-    taglineHighlight: highlight,
-    description,
-    action,
+  fetch: ({ body, image, action }) => ({
+    body: rich(body),
+    // A group of the form left empty is no picture, and no action.
+    media: image?.src ? image : undefined,
+    actions: action?.label && action.to ? [action] : [],
   }),
 });
 
@@ -213,10 +232,7 @@ const stored: Block[] = [
     id: "hero",
     type: "welcome",
     payload: {
-      tagline: "A page built from",
-      highlight: "blocks",
-      description:
-        "Each row of this page is a stored config: a type, a payload its adapter answers, and the settings it is drawn with.",
+      body: "<h1>A page built from <em>blocks</em></h1><p>Each row of this page is a stored config: a type, a payload its adapter answers, and the settings it is drawn with.</p>",
       action: { label: "See the timeline", to: "/timeline" },
     },
   },

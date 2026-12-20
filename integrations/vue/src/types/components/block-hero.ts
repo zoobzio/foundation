@@ -1,21 +1,26 @@
 import type { DeepPartial } from "@zoobzio/blocks";
-import type { BlockMedia } from "./blocks";
-import type { HeroProps } from "./hero";
-import type { Link } from "../common";
-import type { Passthrough, PT, Rendered } from "../passthrough";
-import type { ImgHTMLAttributes, VNode } from "vue";
+import type { BlockMedia, BlockProseDocument } from "./blocks";
+import type { Link, LinkProps } from "../common";
+import type {
+  Passthrough,
+  PassthroughIter,
+  PT,
+  Rendered,
+} from "../passthrough";
+import type { Root } from "hast";
+import type { HTMLAttributes, ImgHTMLAttributes, VNode } from "vue";
 
 /**
- * What the hero block draws: the hero's own, a tagline with the part of
- * it that is highlighted, a description, and a call to action, beside a
- * picture. What an adapter's fetch answers with.
+ * What the hero block draws, as three sections and nothing of what is in
+ * them: a `body` of rich text, an HTML tree as a prose block's is, a
+ * picture beside it, and the calls to action under it. What the body says
+ * and how, a heading, a line under it, a word set apart, is the text's
+ * own. What an adapter's fetch answers with.
  */
 export type BlockHeroContent = {
-  tagline: string;
-  taglineHighlight?: string;
-  description?: string;
-  action?: Link;
+  body: Root;
   media?: BlockMedia;
+  actions?: Link[];
 };
 
 /**
@@ -29,12 +34,17 @@ export type BlockHeroDraw = {
 };
 
 /**
- * The parts of the hero block that accept passthrough. `hero` is the hero
- * the block renders, another component through `as`; `media` is the
- * picture.
+ * The parts of the hero block that accept passthrough. `root` is the
+ * block's element. `body` renders the tree: prosary's document by
+ * default, whose `components` a `pt` names, or another component through
+ * `as`. `actions` is the element the calls to action stand in, and `link`
+ * the anchor of each. `media` is the picture.
  */
 export type BlockHeroPassthrough = {
-  hero: Rendered<HeroProps>;
+  root: Passthrough<HTMLAttributes>;
+  body: Rendered<BlockProseDocument>;
+  actions: Passthrough<HTMLAttributes>;
+  link: PassthroughIter<Link, LinkProps>;
   media: Passthrough<ImgHTMLAttributes>;
 };
 
@@ -49,15 +59,28 @@ export type BlockHeroProps = BlockHeroContent & {
 
 /**
  * The hero block view model, served to `defineExpose` and the slots.
+ * `actions` is the calls to action, none where the block has none.
  */
-export type BlockHeroContext = BlockHeroContent & {
+export type BlockHeroContext = {
+  body: Root;
+  media?: BlockMedia;
+  actions: Link[];
   draw: BlockHeroDraw;
+  el: HTMLElement | null;
   settings: BlockHeroPassthrough;
 };
 
+/** The context of a slot of one call to action. */
+export type BlockHeroActionContext = BlockHeroContext & { action: Link };
+
 /**
- * Slots of the hero block. `media` replaces the picture.
+ * Slots of the hero block, one to a section: `body` replaces what renders
+ * the tree, `actions` the calls to action, and `media` the picture.
+ * `actionLabel` replaces the text of one call to action.
  */
 export type BlockHeroSlots = {
+  body?: (props: BlockHeroContext) => VNode[];
+  actions?: (props: BlockHeroContext) => VNode[];
+  actionLabel?: (props: BlockHeroActionContext) => VNode[];
   media?: (props: BlockHeroContext) => VNode[];
 };
