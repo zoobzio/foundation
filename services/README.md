@@ -12,7 +12,7 @@ event emitter, the state container proxy, and their types) live in
 | [`@zoobzio/browser`](./browser/)   | Browser service: folder trail navigation, file sort, selection, search, action joins                           |
 | [`@zoobzio/explorer`](./explorer/) | Explorer service: a folder tree a branch at a time, expand and collapse, sort, selection, search               |
 | [`@zoobzio/form`](./form/)         | Form service: payload, per-key validation, touched tracking, submit lifecycle                                  |
-| [`@zoobzio/table`](./table/)       | Table service: a TanStack Table over a state container, server paging and sort, search filters                 |
+| [`@zoobzio/table`](./table/)       | Table service: a TanStack Table over a state container, server paging and sort, search filters, datasets       |
 | [`@zoobzio/editor`](./editor/)     | Editor service: one rich text document over tiptap, a feature set, commands, json/html/hast codecs             |
 | [`@zoobzio/code`](./code/)         | Code service: one text document over CodeMirror, history, the consumer's extensions, text codec                |
 | [`@zoobzio/pdf`](./pdf/)           | PDF service: one document over EmbedPDF, pages, zoom, rotation, search, outline, annotations, bytes/url codecs |

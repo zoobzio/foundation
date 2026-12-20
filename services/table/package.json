@@ -36,6 +36,7 @@
   },
   "dependencies": {
     "@tanstack/table-core": "catalog:",
+    "@zoobzio/dataset": "workspace:*",
     "@zoobzio/kit": "workspace:*",
     "@zoobzio/query": "workspace:*",
     "@zoobzio/sync": "workspace:*",

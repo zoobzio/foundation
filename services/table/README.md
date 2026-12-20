@@ -219,6 +219,111 @@ A column's `values` may also be a provider that asks an API and gives its
 values a page at a time; the query's README documents the contract. The
 query emits `failed` when one throws or rejects: `users.query.on("failed", …)`.
 
+## Datasets
+
+A table with no backend behind it reads a **dataset**: its rows, built
+once into a file an app serves beside its pages, with what a search and
+a sort ask of each read off it ahead. A dataset is defined, built, and
+opened:
+
+```ts
+import {
+  buildTableDataset,
+  defineTableDataset,
+  openTableDataset,
+} from "@zoobzio/table";
+
+// As the app is built.
+const orders = defineTableDataset<Order>({
+  load: () => api.orders(),
+  key: "id",
+  columns: [
+    { accessorKey: "id", size: 112, meta: { label: "Order" } },
+    { accessorKey: "status", meta: { label: "Status", type: "enum" } },
+    {
+      accessorKey: "total",
+      meta: { label: "Total", type: "currency", operators: ["over", "under"] },
+    },
+    { accessorKey: "placed", meta: { label: "Placed", type: "datetime" } },
+  ],
+  initialState: { sorting: [{ id: "placed", desc: true }] },
+});
+const bundle = await buildTableDataset(orders); // plain JSON
+
+// In a browser.
+const dataset = openTableDataset(bundle);
+const table = new TableService(
+  "orders",
+  dataset.config,
+  createTableState(dataset.config),
+  dataset.actions,
+);
+```
+
+The definition is how the rows are had, and all of it runs in the build:
+`load` fetches every one of them, in the order a table with no sort shows
+them, and the dataset fixes the `key` a row is told by, the `columns`,
+the `initialState`, and the `locale`, the `currency`, and the `timeZone`
+of every table over it. The bundle holds none of the definition's
+functions, only what they gave. The rows are served as JSON, so a `Date`
+reaches a browser as the text of one.
+
+A column of a dataset is a column of the table as plain data: the
+`accessorKey` it reads a row by, which is its id, TanStack Table's
+`size`, `minSize`, `maxSize`, `enableSorting`, `enableHiding`,
+`enablePinning`, and `enableResizing`, and its `meta`, but for a `link`,
+which is a function. A cell is drawn by the column's `type`.
+
+Over a backend the server gives a filter, an operator, and a sort their
+meaning. Here the dataset does, through
+[`@zoobzio/search`](../../packages/search/), which indexes the rows as
+the dataset is built and answers the search in a browser. What every kind
+of dataset has in common, and the form of its bundle, is
+[`@zoobzio/dataset`'s](../../packages/dataset/). Each column that is
+filtered on or sorted by is a field of the index, compared by
+[the matcher](../../packages/search/#matchers) of its `type`,
+`TABLE_DATASET_MATCHES`:
+
+| `type`                           | Matcher    | Filters by                    | Sorts by             |
+| -------------------------------- | ---------- | ----------------------------- | -------------------- |
+| `text`, `enum`, `boolean`, `url` | `text`     | Words, case and accents aside | The dataset's locale |
+| `number`, `currency`, `filesize` | `number`   | Amounts                       | Amount               |
+| `date`                           | `date`     | Days                          | Day                  |
+| `datetime`                       | `datetime` | Days                          | Instant              |
+| `image`, `action`                | none       | Nothing                       | Nothing              |
+
+A column of no type is matched as `text`. The `operators` of a column's
+`meta` are its matcher's, and a filter with none is read as the matcher's
+default. `values` is what the value stage suggests: by default every
+value the rows hold of a column matched as text, and days of a date;
+`false` leaves the value free entry, and a list is suggested as given. A
+column's `read` gives what the search holds of a row in place of the
+property itself, one value, many, or none: a boolean read as `Yes` and
+`No`, say. A cell shows the property whatever `read` gives.
+
+A column the index holds nothing of does not sort: one of a type with no
+matcher, and one that turns off both `meta.filterable` and
+`enableSorting`. `search` names the words of a row the free text is
+looked for in, by default what its `text` columns and its columns of no
+type hold, and `false` leaves the dataset with none; `stopWords` are the
+words left out of it, English's by default for an English locale. Where
+there is nothing to search by, the opened config grants no `search`.
+
+An open dataset answers a fetch from its index, a page at a time: the
+rows the free text and the filters leave, in the order the `sorting`
+gives, each sort breaking the ties of the one before it, and the count of
+all of them. With no sort they are in the order they were loaded. What a
+search found is kept until another is asked, so the pages of one search
+are cut from one answer. `dataset.search(params)` is the same answer, at
+once.
+
+The bundle is `{ kind, version, built, config, fields, records, index }`.
+
+Open a dataset once and hand it to each table over it: each has a
+container of its own, and all of them read one copy of the rows. A
+dataset has no `refresh`, so a table over one has no sync, and it names
+no actions: a table lays its own over the opened config and its wiring.
+
 ## Sync
 
 A table refreshes by `fetch`. With a `refresh` in its wiring it also has

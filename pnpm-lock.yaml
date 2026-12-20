@@ -923,6 +923,9 @@ importers:
       '@tanstack/table-core':
         specifier: 'catalog:'
         version: 9.3.1
+      '@zoobzio/dataset':
+        specifier: workspace:*
+        version: link:../../packages/dataset
       '@zoobzio/kit':
         specifier: workspace:*
         version: link:../../packages/kit

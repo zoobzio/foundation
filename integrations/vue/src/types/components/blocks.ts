@@ -8,6 +8,7 @@ import type {
   BlockProseDocumentProps,
   BlockProseDraw,
 } from "./block-prose";
+import type { BlockTableContent, BlockTableDraw } from "./block-table";
 import type { BlockTimelineContent, BlockTimelineDraw } from "./block-timeline";
 import type { Definition } from "../definition";
 import type { Passthrough, PassthroughIter, PT } from "../passthrough";
@@ -31,6 +32,7 @@ declare module "@zoobzio/blocks" {
     embed: { props: BlockEmbedContent; draw: BlockEmbedDraw };
     calendar: { props: BlockCalendarContent; draw: BlockCalendarDraw };
     timeline: { props: BlockTimelineContent; draw: BlockTimelineDraw };
+    table: { props: BlockTableContent; draw: BlockTableDraw };
   }
 }
 

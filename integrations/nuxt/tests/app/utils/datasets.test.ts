@@ -3,14 +3,18 @@
 // and stand a `fetch` in for the app's own server.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { buildCalendarDataset, defineCalendarDataset } from "@zoobzio/calendar";
+import { buildTableDataset, defineTableDataset } from "@zoobzio/table";
 import { buildTimelineDataset, defineTimelineDataset } from "@zoobzio/timeline";
 import { datasets } from "#datasets";
 import {
   calendarDatasets,
   defineCalendarBlock,
+  defineTableBlock,
   defineTimelineBlock,
   loadCalendarDataset,
+  loadTableDataset,
   loadTimelineDataset,
+  tableDatasets,
   timelineDatasets,
 } from "../../../app/utils/datasets";
 
@@ -234,5 +238,92 @@ describe("defineTimelineBlock", () => {
     const { schema } = defineTimelineBlock({ datasets: ["notices"] });
     expect(schema.safeParse({ dataset: "notices" }).success).toBe(true);
     expect(schema.safeParse({ dataset: "news" }).success).toBe(false);
+  });
+});
+
+const orders = () =>
+  buildTableDataset(
+    defineTableDataset({
+      load: () => [
+        { id: "a", customer: "Ada", total: 40 },
+        { id: "b", customer: "Grace", total: 15 },
+      ],
+      key: "id",
+      columns: [
+        { accessorKey: "customer", meta: { label: "Customer" } },
+        { accessorKey: "total", meta: { label: "Total", type: "number" } },
+      ],
+    }),
+  );
+
+describe("tableDatasets", () => {
+  it("names the datasets that are tables", () => {
+    datasets.news = { kind: "timeline", path: "/a.json" };
+    datasets.orders = { kind: "table", path: "/b.json" };
+    expect(tableDatasets()).toEqual(["orders"]);
+    expect(timelineDatasets()).toEqual(["news"]);
+  });
+});
+
+describe("loadTableDataset", () => {
+  it("fetches the file the dataset was built into, once, and opens it", async () => {
+    datasets.orders = { kind: "table", path: "/_datasets/orders.1.json" };
+    const fetch = vi.fn(
+      async () => new Response(JSON.stringify(await orders())),
+    );
+    vi.stubGlobal("fetch", fetch);
+    const [one, two] = await Promise.all([
+      loadTableDataset("orders"),
+      loadTableDataset("orders"),
+    ]);
+    expect(one).toBe(two);
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(fetch).toHaveBeenCalledWith("/_datasets/orders.1.json");
+    expect(one.bundle.records).toHaveLength(2);
+    expect(one.config.columns).toHaveLength(2);
+  });
+
+  it("rejects a dataset that is no table, and one the app has none of", async () => {
+    name();
+    await expect(loadTableDataset("events")).rejects.toThrow(
+      /no table: it is a calendar/,
+    );
+    await expect(loadTableDataset("orders")).rejects.toThrow(
+      /no dataset "orders"/,
+    );
+  });
+});
+
+describe("defineTableBlock", () => {
+  it("is drawn by the table renderer, and takes only a table the app has", async () => {
+    name();
+    datasets.orders = { kind: "table", path: "/b.json" };
+    const clauses = [
+      { kind: "filter" as const, key: "status", value: "Refunded" },
+    ];
+    const adapter = defineTableBlock({
+      label: "Orders",
+      clauses,
+      draw: { pageSize: 5 },
+    });
+    expect(adapter.renderer).toBe("table");
+    expect(adapter.draw).toEqual({ pageSize: 5 });
+    expect(adapter.schema.safeParse({ dataset: "events" }).success).toBe(false);
+    const payload = adapter.schema.parse({
+      dataset: "orders",
+      heading: "Orders",
+    });
+    expect(await adapter.fetch(payload)).toEqual({
+      dataset: "orders",
+      heading: "Orders",
+      clauses,
+    });
+  });
+
+  it("takes only the datasets it is told to offer", () => {
+    datasets.orders = { kind: "table", path: "/b.json" };
+    const { schema } = defineTableBlock({ datasets: ["refunds"] });
+    expect(schema.safeParse({ dataset: "refunds" }).success).toBe(true);
+    expect(schema.safeParse({ dataset: "orders" }).success).toBe(false);
   });
 });

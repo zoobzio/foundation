@@ -50,3 +50,21 @@ export type TimelineBlockOptions = AdapterMeta & {
   datasets?: readonly TimelineDatasetName[];
   clauses?: Clause[];
 };
+
+/**
+ * The name of a table dataset of the app. Any name where the app defines
+ * none, as in the layer itself.
+ */
+export type TableDatasetName = NameOf<"table">;
+
+/**
+ * What `defineTableBlock` takes, each optional: what a builder lists the
+ * block by, the adapter's settings over the renderer's, the datasets a
+ * block of the type may name, all of the app's tables without them, and
+ * the clauses every such block's search starts from.
+ */
+export type TableBlockOptions = AdapterMeta & {
+  draw?: DeepPartial<DrawOf<"table">>;
+  datasets?: readonly TableDatasetName[];
+  clauses?: Clause[];
+};

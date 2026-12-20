@@ -1,10 +1,16 @@
 import type {
   CalendarBlockOptions,
   CalendarDatasetName,
+  TableBlockOptions,
+  TableDatasetName,
   TimelineBlockOptions,
   TimelineDatasetName,
 } from "../types/datasets";
 import type { OpenDataset as OpenCalendar } from "@zoobzio/calendar";
+import type {
+  DatasetBundle as TableBundle,
+  OpenDataset as OpenTable,
+} from "@zoobzio/table";
 import type {
   DatasetBundle as TimelineBundle,
   OpenDataset as OpenTimeline,
@@ -13,6 +19,7 @@ import type {
 import { datasets } from "#datasets";
 import { defineAdapter } from "@zoobzio/blocks";
 import { openCalendarDataset } from "@zoobzio/calendar";
+import { openTableDataset } from "@zoobzio/table";
 import { openTimelineDataset } from "@zoobzio/timeline";
 import { z } from "zod";
 
@@ -69,6 +76,9 @@ export const calendarDatasets = (): CalendarDatasetName[] => named("calendar");
 /** The names of the app's timeline datasets, in the order of their names. */
 export const timelineDatasets = (): TimelineDatasetName[] => named("timeline");
 
+/** The names of the app's table datasets, in the order of their names. */
+export const tableDatasets = (): TableDatasetName[] => named("table");
+
 /**
  * Opens a calendar dataset of the app by its name: fetches the file it
  * was built into, once, and answers every later call with the same open
@@ -87,6 +97,16 @@ export const loadCalendarDataset: (name: string) => Promise<OpenCalendar> =
  */
 export const loadTimelineDataset: (name: string) => Promise<OpenTimeline> =
   loader("timeline", (bundle: TimelineBundle) => openTimelineDataset(bundle));
+
+/**
+ * Opens a table dataset of the app by its name, as `loadCalendarDataset`
+ * opens a calendar's: once, so any number of tables read one copy of its
+ * rows.
+ */
+export const loadTableDataset: (name: string) => Promise<OpenTable> = loader(
+  "table",
+  (bundle: TableBundle) => openTableDataset(bundle),
+);
 
 /**
  * Defines the adapter of a calendar block: a block that names one of the
@@ -150,6 +170,41 @@ export const defineTimelineBlock = ({
     renderer: "timeline",
     schema: z.object({
       dataset: z.enum(offered ?? timelineDatasets()),
+      heading: z.string().optional(),
+    }),
+    ...rest,
+    fetch: ({ dataset, heading }) => ({
+      dataset,
+      ...(heading && { heading }),
+      ...(clauses?.length && { clauses }),
+    }),
+  });
+
+/**
+ * Defines the adapter of a table block: a block that names one of the
+ * app's table datasets, drawn by the `table` renderer, as
+ * `defineCalendarBlock` defines a calendar's. None of the dataset's rows
+ * are in the page.
+ *
+ * ```ts
+ * const orders = defineTableBlock({ label: "Orders" });
+ * const refunds = defineTableBlock({
+ *   label: "Refunds",
+ *   datasets: ["orders"],
+ *   clauses: [{ kind: "filter", key: "status", value: "Refunded" }],
+ *   draw: { pageSize: 5 },
+ * });
+ * ```
+ */
+export const defineTableBlock = ({
+  datasets: offered,
+  clauses,
+  ...rest
+}: TableBlockOptions = {}) =>
+  defineAdapter({
+    renderer: "table",
+    schema: z.object({
+      dataset: z.enum(offered ?? tableDatasets()),
       heading: z.string().optional(),
     }),
     ...rest,

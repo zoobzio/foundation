@@ -14,6 +14,7 @@ import BlockEmbed from "./block-embed.vue";
 import BlockHero from "./block-hero.vue";
 import BlockList from "./block-list.vue";
 import BlockProse from "./block-prose.vue";
+import BlockTable from "./block-table.vue";
 import BlockTimeline from "./block-timeline.vue";
 
 import { useTemplateRef } from "vue";
@@ -28,6 +29,7 @@ import {
   BLOCK_HERO_DRAW_SCHEMA,
   BLOCK_LIST_DRAW_SCHEMA,
   BLOCK_PROSE_DRAW_SCHEMA,
+  BLOCK_TABLE_DRAW_SCHEMA,
   BLOCK_TIMELINE_DRAW_SCHEMA,
   BLOCKS_EVENTS,
 } from "../constants/blocks";
@@ -42,6 +44,7 @@ const CATALOGUE: BlockRenderers = {
   embed: { component: BlockEmbed, draw: BLOCK_EMBED_DRAW_SCHEMA },
   calendar: { component: BlockCalendar, draw: BLOCK_CALENDAR_DRAW_SCHEMA },
   timeline: { component: BlockTimeline, draw: BLOCK_TIMELINE_DRAW_SCHEMA },
+  table: { component: BlockTable, draw: BLOCK_TABLE_DRAW_SCHEMA },
 };
 </script>
 

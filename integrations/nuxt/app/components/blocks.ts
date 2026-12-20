@@ -1,9 +1,9 @@
 // The vue blocks over the layer's own renderers: a prose, a hero, a cards
 // and a list block each draw through the layer's wrapper, so a block's
-// links are NuxtLinks and its rich text is the app's prose, and a calendar
-// and a timeline block through the layer's, so each opens the app's
-// datasets. A renderer
-// the consumer names stands over the layer's, as over the package's.
+// links are NuxtLinks and its rich text is the app's prose, and a
+// calendar, a timeline, and a table block through the layer's, so each
+// opens the app's datasets. A renderer the consumer names stands over the
+// layer's, as over the package's.
 import Core from "@zoobzio/vue/components/blocks.vue";
 
 import { blockRenderers } from "@zoobzio/vue/utils/blocks";
@@ -13,6 +13,7 @@ import BlockCards from "./block-cards";
 import BlockHero from "./block-hero";
 import BlockList from "./block-list";
 import BlockProse from "./block-prose";
+import BlockTable from "./block-table";
 import BlockTimeline from "./block-timeline";
 
 export default wrap(Core, {
@@ -26,6 +27,7 @@ export default wrap(Core, {
         list: { component: BlockList },
         calendar: { component: BlockCalendar },
         timeline: { component: BlockTimeline },
+        table: { component: BlockTable },
       },
       props.renderers,
     ),

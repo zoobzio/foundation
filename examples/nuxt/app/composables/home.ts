@@ -11,6 +11,7 @@ import { FORM_FIELD_REGISTRY } from "@zoobzio/form";
 import { createBlocks } from "@zoobzio/nuxt/factories/blocks";
 import {
   defineCalendarBlock,
+  defineTableBlock,
   defineTimelineBlock,
 } from "@zoobzio/nuxt/utils/datasets";
 import { fromHtml } from "hast-util-from-html";
@@ -29,6 +30,8 @@ declare module "@zoobzio/blocks" {
     youth: typeof youth;
     news: typeof news;
     notices: typeof notices;
+    archive: typeof archive;
+    psalms: typeof psalms;
   }
 }
 
@@ -270,6 +273,23 @@ const notices = defineTimelineBlock({
   clauses: [{ kind: "filter", key: "topic", op: "is", value: "Notice" }],
 });
 
+/**
+ * A table over one of the app's datasets, by the dataset's name: the
+ * sermon archive, searched, sorted, and paged in the visitor's browser.
+ */
+const archive = defineTableBlock({
+  label: "Archive",
+  description: "A table over a dataset the app was built with",
+});
+
+/** The same dataset, as a second type of block: one series, a short page. */
+const psalms = defineTableBlock({
+  label: "The Psalms",
+  description: "The sermons of one series, five to a page",
+  draw: { pageSize: 5, search: false },
+  clauses: [{ kind: "filter", key: "series", value: "The Psalms" }],
+});
+
 /** The page as stored: what a row of a database would hold. */
 const stored: Block[] = [
   {
@@ -321,6 +341,16 @@ const stored: Block[] = [
     type: "notices",
     payload: { dataset: "news", heading: "Notices" },
   },
+  {
+    id: "archive",
+    type: "archive",
+    payload: { dataset: "sermons", heading: "Sermon archive" },
+  },
+  {
+    id: "psalms",
+    type: "psalms",
+    payload: { dataset: "sermons", heading: "The Psalms" },
+  },
 ];
 
 /**
@@ -337,6 +367,8 @@ export const adapters = {
   youth,
   news,
   notices,
+  archive,
+  psalms,
 };
 
 export const useHome = createBlocks("home", {

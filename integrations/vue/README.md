@@ -803,6 +803,7 @@ and a block's `draw` are checked against them:
 | `embed`    | `block-embed.vue`    | `{ src, title }`: a frame, for an `http`, `https`, or same-site address alone | `ratio`, `loading`, `fullscreen`             |
 | `calendar` | `block-calendar.vue` | `{ dataset, heading, clauses }`: a calendar over a dataset, by its name       | `view`, `search`                             |
 | `timeline` | `block-timeline.vue` | `{ dataset, heading, clauses }`: a timeline over a dataset, by its name       | `group`, `search`                            |
+| `table`    | `block-table.vue`    | `{ dataset, heading, clauses }`: a table over a dataset, by its name          | `pageSize`, `search`                         |
 
 The calendar block draws a calendar over a
 [dataset](../../services/calendar/#datasets) of `@zoobzio/calendar`, and
@@ -827,6 +828,15 @@ root. The records are read a batch at a time, the latest first unless the
 dataset says otherwise. `group` is what the records are grouped under
 (`default` is the dataset's), and `useBlockTimeline` is the same over a
 consumer's own component.
+
+The table block is the same over a
+[dataset](../../services/table/#datasets) of `@zoobzio/table`: the
+dataset's name alone, a `load` asked once the block is mounted, a table
+service and a container to a block, and `data-status` on the root. The
+rows are searched, sorted, and paged in the visitor's browser, a page at
+a time. `pageSize` is how many rows a page holds (`default` is the
+dataset's), and `useBlockTable` is the same over a consumer's own
+component.
 
 A card and a list entry are named regions an adapter maps what it has
 onto: `media` (a card) or `time` (an entry), `eyebrow`, `title`,

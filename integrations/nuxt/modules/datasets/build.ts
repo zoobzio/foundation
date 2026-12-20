@@ -5,6 +5,7 @@ import { existsSync, readdirSync } from "node:fs";
 import { mkdir, readdir, rm, writeFile } from "node:fs/promises";
 import { basename, extname, join } from "node:path";
 import { buildCalendarDataset } from "@zoobzio/calendar";
+import { buildTableDataset } from "@zoobzio/table";
 import { buildTimelineDataset } from "@zoobzio/timeline";
 import { createJiti } from "jiti";
 
@@ -17,6 +18,7 @@ import { DATASETS_EXTENSIONS } from "./constant";
 export const BUILDERS: Builders = {
   calendar: (dataset) => buildCalendarDataset(dataset),
   timeline: (dataset) => buildTimelineDataset(dataset),
+  table: (dataset) => buildTableDataset(dataset),
 };
 
 /**

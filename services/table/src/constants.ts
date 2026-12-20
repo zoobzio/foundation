@@ -1,4 +1,4 @@
-import type { Permission, StateKey, TableSlices } from "./types";
+import type { ColumnType, Permission, StateKey, TableSlices } from "./types";
 
 export const TABLE_DEFAULT_LOCALE = "en-US";
 export const TABLE_DEFAULT_CURRENCY = "USD";
@@ -52,4 +52,33 @@ export const TABLE_STATE_FIELDS: Record<StateKey, null> = {
   interval: null,
   since: null,
   syncing: null,
+};
+
+/** The kind a build tells a table dataset by. */
+export const TABLE_DATASET_KIND = "table";
+
+/** The version of the bundle's form. A bundle of another is not opened. */
+export const TABLE_DATASET_VERSION = 1;
+
+/**
+ * The matcher of `@zoobzio/search` a dataset compares a column's values
+ * by, for each type of column: what gives the column's operators their
+ * meaning, and the order it sorts in. A column of no type is matched as
+ * `text`. A type with none is not searched, and does not sort.
+ */
+export const TABLE_DATASET_MATCHES: Record<
+  ColumnType,
+  "text" | "number" | "date" | "datetime" | null
+> = {
+  text: "text",
+  enum: "text",
+  boolean: "text",
+  url: "text",
+  number: "number",
+  currency: "number",
+  filesize: "number",
+  date: "date",
+  datetime: "datetime",
+  image: null,
+  action: null,
 };
