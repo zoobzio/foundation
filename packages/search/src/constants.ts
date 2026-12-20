@@ -79,3 +79,10 @@ export const SEARCH_STOP_WORDS: readonly string[] = [
 
 /** The language whose stop words an index leaves out where it names none. */
 export const SEARCH_STOP_WORDS_LANGUAGE = "en";
+
+/**
+ * The share of an index's records a search finds past which they are put
+ * in order by walking the whole index in the order it keeps, and under
+ * which by sorting the ones found: one in this many.
+ */
+export const SEARCH_SORT_WALK = 8;

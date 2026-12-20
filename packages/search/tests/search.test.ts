@@ -319,6 +319,120 @@ describe("openIndex", () => {
     });
   });
 
+  describe("sorts", () => {
+    const sort = (order: Parameters<ReturnType<typeof open>["search"]>[1]) =>
+      open().search({}, order);
+
+    it("orders by a field, as its matcher orders values", () => {
+      // minutes: 32, 41, 55, 41
+      expect(sort({ key: "minutes" })).toEqual([0, 1, 3, 2]);
+      expect(sort({ key: "minutes", direction: "desc" })).toEqual([2, 1, 3, 0]);
+      // given: 02-02, 02-10, 03-01, none
+      expect(sort({ key: "given", direction: "desc" })).toEqual([2, 1, 0, 3]);
+    });
+
+    it("orders text in the index's locale, case and accents in their place", () => {
+      const records = ["zebra", "Éclair", "apple", "eclipse"].map(
+        (title): Talk => ({ ...talks[3]!, title }),
+      );
+      const search = open(
+        { fields: { title: { read: (talk) => talk.title } } },
+        records,
+      );
+      expect(search.search({}, { key: "title" })).toEqual([2, 1, 3, 0]);
+      expect(search.search({}, { key: "title", direction: "desc" })).toEqual([
+        0, 3, 1, 2,
+      ]);
+    });
+
+    it("sorts a record of many values by its least going up and its greatest going down", () => {
+      // tags: [Epistles, Faith], [Gospels], [Faith, Évangiles], []
+      expect(sort({ key: "tag" })).toEqual([0, 2, 1, 3]);
+      expect(sort({ key: "tag", direction: "desc" })).toEqual([1, 0, 2, 3]);
+    });
+
+    it("puts a record of no value last, either way", () => {
+      expect(sort({ key: "given" })).toEqual([0, 1, 2, 3]);
+      expect(sort({ key: "given", direction: "desc" }).at(-1)).toBe(3);
+      expect(sort({ key: "tag" }).at(-1)).toBe(3);
+    });
+
+    it("breaks the ties of one sort by the next, and the last by place", () => {
+      expect(
+        sort([{ key: "minutes" }, { key: "given", direction: "desc" }]),
+      ).toEqual([0, 1, 3, 2]);
+      expect(
+        sort([
+          { key: "minutes", direction: "desc" },
+          { key: "tag", direction: "desc" },
+        ]),
+      ).toEqual([2, 1, 3, 0]);
+      expect(sort([])).toEqual([0, 1, 2, 3]);
+    });
+
+    it("orders what the text and the filters leave", () => {
+      const search = open();
+      expect(
+        search.search(
+          { filters: [{ key: "minutes", op: "over", value: "40" }] },
+          { key: "minutes", direction: "desc" },
+        ),
+      ).toEqual([2, 1, 3]);
+      expect(
+        search.search({ text: "the" }, { key: "minutes", direction: "desc" }),
+      ).toEqual([2]);
+    });
+
+    it("orders nothing by a field the index has none of", () => {
+      expect(sort({ key: "gone" })).toEqual([0, 1, 2, 3]);
+      expect(
+        sort([{ key: "gone" }, { key: "minutes", direction: "desc" }]),
+      ).toEqual([2, 1, 3, 0]);
+    });
+
+    it("orders a few found and many found alike, over many", () => {
+      const many: Talk[] = Array.from({ length: 3000 }, (_, i) => ({
+        title: `Talk ${i}`,
+        tags: [`series-${i % 50}`],
+        minutes: (i * 37) % 101,
+        given: `2026-${String(1 + (i % 12)).padStart(2, "0")}-15`,
+      }));
+      const search = open({}, many);
+      const walked = (keep: (talk: Talk) => boolean) =>
+        many
+          .map((talk, i) => ({ talk, i }))
+          .filter(({ talk }) => keep(talk))
+          .sort(
+            (a, b) =>
+              b.talk.minutes - a.talk.minutes ||
+              (a.talk.given < b.talk.given
+                ? -1
+                : a.talk.given > b.talk.given
+                  ? 1
+                  : a.i - b.i),
+          )
+          .map(({ i }) => i);
+      const order = [
+        { key: "minutes", direction: "desc" as const },
+        { key: "given" },
+      ];
+      // Everything, most of it, and a few: each takes its own way there.
+      expect(search.search({}, order)).toEqual(walked(() => true));
+      expect(
+        search.search(
+          { filters: [{ key: "tag", op: "is not", value: "series-3" }] },
+          order,
+        ),
+      ).toEqual(walked((talk) => talk.tags[0] !== "series-3"));
+      expect(
+        search.search({ filters: [{ key: "tag", value: "series-3" }] }, order),
+      ).toEqual(walked((talk) => talk.tags[0] === "series-3"));
+      // What was kept is not handed out to be changed.
+      search.search({}, order).reverse();
+      expect(search.search({}, order)).toEqual(walked(() => true));
+    });
+  });
+
   it("answers as a walk of every record would, over many", () => {
     const many: Talk[] = Array.from({ length: 5000 }, (_, i) => ({
       title: `Talk ${i} ${i % 7 === 0 ? "jubilee" : "ordinary"}`,

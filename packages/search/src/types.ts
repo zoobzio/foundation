@@ -99,11 +99,27 @@ export type Params = {
 };
 
 /**
- * How the records found are ordered: by their `position` among the
- * records, the default, or by `rank`, the best match of the free text
- * first, which is their position where there is no text.
+ * A sort by a field: the field's key, and the direction, `asc` without
+ * one. A record is sorted by its value of the field, as the field's
+ * matcher orders values: a `text` field in the index's locale, a `number`
+ * by amount, a `date` by day. A record of many values is sorted by its
+ * least going up and its greatest going down, and one of none comes last
+ * either way.
  */
-export type Order = "position" | "rank";
+export type Sort = {
+  key: string;
+  direction?: "asc" | "desc";
+};
+
+/**
+ * How the records found are ordered: by their `position` among the
+ * records, the default; by `rank`, the best match of the free text first,
+ * which is their position where there is no text; or by a sort, or
+ * several, each breaking the ties of the one before it, and their
+ * position breaking the last. A sort by a field the index has none of
+ * orders nothing.
+ */
+export type Order = "position" | "rank" | Sort | readonly Sort[];
 
 /**
  * An index opened to be searched.

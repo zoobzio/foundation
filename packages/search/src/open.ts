@@ -1,10 +1,19 @@
 import type { Doc } from "./engine";
-import type { Filter, Index, IndexField, Search, Value } from "./types";
+import type {
+  Filter,
+  Index,
+  IndexField,
+  Order,
+  Search,
+  Sort,
+  Value,
+} from "./types";
 
 import MiniSearch from "minisearch";
 import {
   SEARCH_DEFAULT_OPERATORS,
   SEARCH_OPERATORS,
+  SEARCH_SORT_WALK,
   SEARCH_VERSION,
 } from "./constants";
 import {
@@ -92,6 +101,10 @@ const places = (
   }
 };
 
+/** The sorts an order names, and none for an order that is no sort. */
+const sortsOf = (order: Order): readonly Sort[] =>
+  typeof order === "string" ? [] : "key" in order ? [order] : order;
+
 /**
  * Opens an index to be searched. The index of the words is loaded as it
  * was built, and each field's column is read the first time a filter
@@ -100,7 +113,8 @@ const places = (
  * A search costs what it finds, not what the index holds: the terms of
  * the text are looked up, but for the words the index was built without, each filter reads the records under the values
  * it keeps, and what they have in common is the answer. Only a search
- * that asks nothing, or `is not` alone, walks the records.
+ * that asks nothing, or `is not` alone, walks the records. A sort orders
+ * the records found by what each holds of a field, read once a field.
  *
  * Throws for an index of another version.
  */
@@ -125,6 +139,68 @@ export const openIndex = (index: Index): Search => {
       columns.set(key, held);
     }
     return held;
+  };
+
+  /**
+   * What each record is sorted by, under a field and a direction: the
+   * place of its least value going up, of its greatest going down, with
+   * the sign turned so that less is always first, and past every place
+   * for a record of no value. Read the first time a sort names it.
+   */
+  const ranks = new Map<string, Float64Array>();
+  const rankOf = (sort: Sort): Float64Array | null => {
+    const field = index.fields[sort.key];
+    if (!field) return null;
+    const down = sort.direction === "desc";
+    const name = `${down ? "-" : "+"}${sort.key}`;
+    let held = ranks.get(name);
+    if (!held) {
+      held = new Float64Array(index.size).fill(Number.POSITIVE_INFINITY);
+      for (const [record, row] of field.rows.entries()) {
+        if (!row.length) continue;
+        held[record] = down ? -Math.max(...row) : Math.min(...row);
+      }
+      ranks.set(name, held);
+    }
+    return held;
+  };
+
+  /** Every record in the order some sorts give, kept under the sorts. */
+  const walks = new Map<string, number[]>();
+
+  /**
+   * Records in the order sorts give. A few are sorted as they are; many
+   * are picked out of every record in that order, which is kept, so a
+   * table paged through unfiltered is sorted once.
+   */
+  const sorted = (records: number[], sorts: readonly Sort[]): number[] => {
+    const keys = sorts
+      .map((sort) => rankOf(sort))
+      .filter((rank): rank is Float64Array => rank !== null);
+    if (!keys.length) return records;
+    const compare = (a: number, b: number): number => {
+      for (const key of keys) {
+        const by = (key[a] ?? 0) - (key[b] ?? 0);
+        // Two records of no value differ by nothing, not by NaN.
+        if (by !== 0 && !Number.isNaN(by)) return by;
+      }
+      return a - b;
+    };
+    if (records.length * SEARCH_SORT_WALK < index.size)
+      return records.sort(compare);
+    const name = JSON.stringify(
+      sorts.map((sort) => [sort.key, sort.direction ?? "asc"]),
+    );
+    let walk = walks.get(name);
+    if (!walk) {
+      walk = Array.from({ length: index.size }, (_, record) => record).sort(
+        compare,
+      );
+      walks.set(name, walk);
+    }
+    if (records.length === index.size) return [...walk];
+    const found = new Set(records);
+    return walk.filter((record) => found.has(record));
   };
 
   /**
@@ -202,21 +278,27 @@ export const openIndex = (index: Index): Search => {
         kept.every((records) => records.has(record)) &&
         dropped.every((records) => !records.has(record));
 
+      const sorts = sortsOf(order);
       if (ranked) {
         const found = ranked.filter(passes);
-        return order === "rank" ? found : found.sort((a, b) => a - b);
+        if (order === "rank") return found;
+        found.sort((a, b) => a - b);
+        return sorted(found, sorts);
       }
       const [first, ...rest] = kept;
       const candidates = first
         ? [...first]
         : Array.from({ length: index.size }, (_, record) => record);
-      return candidates
-        .filter(
-          (record) =>
-            rest.every((records) => records.has(record)) &&
-            dropped.every((records) => !records.has(record)),
-        )
-        .sort((a, b) => a - b);
+      return sorted(
+        candidates
+          .filter(
+            (record) =>
+              rest.every((records) => records.has(record)) &&
+              dropped.every((records) => !records.has(record)),
+          )
+          .sort((a, b) => a - b),
+        sorts,
+      );
     },
   };
 };

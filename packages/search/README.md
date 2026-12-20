@@ -115,8 +115,34 @@ A filter the index cannot read leaves nothing: a field it has none of,
 an operator the field's matcher has none of, a value that is no number
 or no day. So does a text where the index holds no words.
 
-`order` is `position`, the default, the records in their own order, or
-`rank`, the best match of the text first.
+`order` is `position`, the default, the records in their own order;
+`rank`, the best match of the text first; or a sort, or several.
+
+## Sorting
+
+```ts
+search.search(params, { key: "minutes", direction: "desc" });
+search.search(params, [{ key: "given", direction: "desc" }, { key: "title" }]);
+```
+
+A sort names a field and a direction, `asc` without one. A record is
+sorted by its value of the field, as the field's matcher orders values: a
+`text` field in the index's locale, numbers within it by amount, a
+`number` by amount, a `date` by day. A record of many values is sorted by
+its least going up and its greatest going down, and a record of none
+comes last either way. Each sort breaks the ties of the one before it,
+and a record's place breaks the last. A sort by a field the index has
+none of orders nothing.
+
+A field that is sorted by is a field of the index, as one that is
+filtered on is: a consumer that sorts by more than its visitors filter on
+defines those fields too, and offers its query the ones it means to.
+
+A search answers with every place it finds, in order, and a consumer
+that shows a page takes its slice: the length of the answer is the count
+of what was found. Putting a few records in order costs their sort; many
+are picked out of the whole index in that order, which is kept, so paging
+through a sorted list sorts it once.
 
 `values(key)` is every value the records hold of a field, each once, in
 order. `fields` is each field's matcher and operators, `text` whether the
