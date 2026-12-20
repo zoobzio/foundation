@@ -23,11 +23,12 @@ import {
   engineOptions,
   termsOf,
 } from "./engine";
-import { fold, term } from "./match";
+import { dayOf, fold, term } from "./match";
 
 /**
- * A field as it is searched: its values as they are compared, and under
- * each, by its place, the places of the records that hold it, in order.
+ * A field as it is searched: its values as they are compared, text
+ * folded and a time as its day, and under each, by its place, the places
+ * of the records that hold it, in order.
  */
 type Column = {
   compared: Value[];
@@ -44,7 +45,9 @@ const columnOf = (field: IndexField): Column => {
     compared:
       field.match === "text"
         ? field.values.map((value) => fold(String(value)))
-        : field.values,
+        : field.match === "datetime"
+          ? field.values.map((value) => dayOf(String(value)))
+          : field.values,
     records,
   };
 };

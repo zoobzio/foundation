@@ -11,7 +11,7 @@ import {
   SEARCH_VERSION,
 } from "./constants";
 import { engineOptions } from "./engine";
-import { fold, hold } from "./match";
+import { chronological, fold, hold } from "./match";
 
 const quoted = (names: readonly string[]): string =>
   names.map((name) => `"${name}"`).join(", ");
@@ -75,15 +75,19 @@ export const buildIndex = <R>(
         .filter((value): value is Value => value !== null),
     );
     // Every value once, in the order a visitor reads them in.
-    held.values = [...new Set(column.flat())].sort((a, b) =>
-      typeof a === "number" && typeof b === "number"
-        ? a - b
-        : held.match === "text"
-          ? collator.compare(String(a), String(b))
-          : String(a) < String(b)
-            ? -1
-            : 1,
-    );
+    const unique = [...new Set(column.flat())];
+    held.values =
+      held.match === "datetime"
+        ? chronological(unique.map(String), zone)
+        : unique.sort((a, b) =>
+            typeof a === "number" && typeof b === "number"
+              ? a - b
+              : held.match === "text"
+                ? collator.compare(String(a), String(b))
+                : String(a) < String(b)
+                  ? -1
+                  : 1,
+          );
     const places = new Map(held.values.map((value, place) => [value, place]));
     held.rows = column.map((values) => [
       ...new Set(values.map((value) => places.get(value) ?? -1)),

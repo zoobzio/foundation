@@ -76,10 +76,10 @@ fields: {
 `label` is what the query calls the field. `read`, `match`, `operators`,
 and `defaultOperator` are [the index's](../search/#the-definition): the
 value of a record, one, many, or none, and the matcher, `text`, `number`,
-or `date`, that gives the operators their meaning. `values` is what the
-query's value stage suggests: by default a `text` field suggests every
-value the records hold, and a `date` field days, through the query's
-`dateValues`; `false` leaves the value free entry, and a list is
+`date`, or `datetime`, that gives the operators their meaning. `values`
+is what the query's value stage suggests: by default a `text` field
+suggests every value the records hold, and a `date` or `datetime` field
+days, through the query's `dateValues`; `false` leaves the value free entry, and a list is
 suggested as given. All of a definition runs as the app is built, never
 in a browser.
 

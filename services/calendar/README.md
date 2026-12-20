@@ -233,12 +233,12 @@ leaves the dataset with none; `stopWords` are the words left out of it,
 English's by default for an English locale. Each of `fields` is a field of the query,
 its `label`, and how the index reads it off an entry: `read` gives one
 value, many, or none, `match` names the matcher its operators belong to,
-`text`, `number`, or `date`, and `operators` are the ones the field
-offers. [The matchers](../../packages/search/#matchers) and what each
+`text`, `number`, `date`, or `datetime`, and `operators` are the ones
+the field offers. [The matchers](../../packages/search/#matchers) and what each
 operator compares are the index's.
 
-A `text` field suggests every value the entries hold, a `date` field
-days, through the query's `dateValues`; `values: false` leaves a field
+A `text` field suggests every value the entries hold, a `date` or
+`datetime` field days, through the query's `dateValues`; `values: false` leaves a field
 free entry, and a list is suggested as given.
 
 An open dataset answers a fetch from its index: a term of the free text

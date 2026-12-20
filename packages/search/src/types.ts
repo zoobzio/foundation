@@ -4,9 +4,10 @@ import type { AsPlainObject } from "minisearch";
  * How a field is matched: the matcher that gives the field's operators
  * their meaning. `text` compares words, case and accents aside; `number`
  * compares amounts; `date` compares days, `YYYY-MM-DD`, as they read in
- * the index's time zone.
+ * the index's time zone; `datetime` compares days as `date` does, and
+ * holds the time of each value, so a sort orders by the instant.
  */
-export type Match = "text" | "number" | "date";
+export type Match = "text" | "number" | "date" | "datetime";
 
 /** One value of a field, as it is read off a record. */
 export type Value = string | number;
@@ -36,8 +37,9 @@ export type Words<R> = (
 /**
  * How records are indexed: the words of each the free text is looked for
  * in, none without `text`, and the fields a filter names. The zone is the
- * one a `date` field's days are days of, and the locale the one a `text`
- * field's values are sorted in.
+ * one a `date` field's days are days of and a `datetime` field's times
+ * are read in, and the locale the one a `text` field's values are sorted
+ * in.
  *
  * `stopWords` are the words too common to tell one record from another:
  * they are left out of the index, and of what is asked of it. Without
@@ -102,9 +104,9 @@ export type Params = {
  * A sort by a field: the field's key, and the direction, `asc` without
  * one. A record is sorted by its value of the field, as the field's
  * matcher orders values: a `text` field in the index's locale, a `number`
- * by amount, a `date` by day. A record of many values is sorted by its
- * least going up and its greatest going down, and one of none comes last
- * either way.
+ * by amount, a `date` by day, a `datetime` by instant. A record of many
+ * values is sorted by its least going up and its greatest going down,
+ * and one of none comes last either way.
  */
 export type Sort = {
   key: string;

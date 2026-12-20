@@ -464,3 +464,159 @@ describe("openIndex", () => {
     ).toEqual(walked);
   });
 });
+
+// A moment a visitor sorts by: filtered by its day, as a date is, and
+// ordered by its instant.
+describe("a datetime field", () => {
+  type Order = { id: string; placed: string | null };
+
+  const orders: Order[] = [
+    { id: "evening", placed: "2026-03-05T22:15:00Z" },
+    { id: "morning", placed: "2026-03-05T09:30:00+01:00" },
+    { id: "next", placed: "2026-03-05T23:30:00Z" },
+    { id: "local", placed: "2026-03-05T12:00:00" },
+    { id: "day", placed: "2026-03-05" },
+    { id: "none", placed: null },
+    { id: "unread", placed: "soon" },
+    { id: "same", placed: "2026-03-05T21:15:00-01:00" },
+  ];
+
+  const build = (records: Order[] = orders, timeZone = "Europe/Amsterdam") =>
+    buildIndex(records, {
+      timeZone,
+      fields: {
+        placed: { match: "datetime", read: (order) => order.placed },
+        day: { match: "date", read: (order) => order.placed },
+      },
+    });
+  const opened = (records?: Order[], timeZone?: string) =>
+    openIndex(JSON.parse(JSON.stringify(build(records, timeZone))));
+  const ids = (places: number[], records: Order[] = orders) =>
+    places.map((place) => records[place]?.id);
+
+  it("holds each time as it reads in the zone, the earliest first", () => {
+    const { fields } = build();
+    expect(fields.placed?.values).toEqual([
+      "2026-03-05",
+      "2026-03-05T09:30:00+01:00",
+      "2026-03-05T12:00:00",
+      "2026-03-05T23:15:00+01:00",
+      "2026-03-06T00:30:00+01:00",
+    ]);
+    expect(fields.placed?.rows).toEqual([[3], [1], [4], [2], [0], [], [], [3]]);
+  });
+
+  it("is filtered by the day a time is in the zone", () => {
+    const search = opened();
+    const filter = (value: string, op?: string) =>
+      ids(
+        search.search({
+          filters: [{ key: "placed", value, ...(op && { op }) }],
+        }),
+      );
+    expect(filter("2026-03-05")).toEqual([
+      "evening",
+      "morning",
+      "local",
+      "day",
+      "same",
+    ]);
+    expect(filter("2026-03-06", "on")).toEqual(["next"]);
+    expect(filter("2026-03-06", "before")).toEqual([
+      "evening",
+      "morning",
+      "local",
+      "day",
+      "same",
+    ]);
+    expect(filter("2026-03-05", "after")).toEqual(["next"]);
+    expect(filter("2026-03-05", "before")).toEqual([]);
+    expect(filter("2026-03-05T09:30:00Z")).toEqual([]);
+    expect(filter("2026-03-05", "is")).toEqual([]);
+  });
+
+  it("keeps the records a date field of the same values keeps", () => {
+    const search = opened();
+    for (const op of ["on", "before", "after"])
+      for (const value of ["2026-03-04", "2026-03-05", "2026-03-06"])
+        expect(
+          search.search({ filters: [{ key: "placed", op, value }] }),
+        ).toEqual(search.search({ filters: [{ key: "day", op, value }] }));
+  });
+
+  it("is sorted by the instant, where a date is sorted by the day", () => {
+    const search = opened();
+    expect(ids(search.search({}, { key: "placed" }))).toEqual([
+      "day",
+      "morning",
+      "local",
+      "evening",
+      "same",
+      "next",
+      "none",
+      "unread",
+    ]);
+    expect(
+      ids(search.search({}, { key: "placed", direction: "desc" })),
+    ).toEqual([
+      "next",
+      "evening",
+      "same",
+      "local",
+      "morning",
+      "day",
+      "none",
+      "unread",
+    ]);
+    expect(ids(search.search({}, { key: "day", direction: "desc" }))).toEqual([
+      "next",
+      "evening",
+      "morning",
+      "local",
+      "day",
+      "same",
+      "none",
+      "unread",
+    ]);
+  });
+
+  it("orders the hour a clock is set back by as it passed", () => {
+    // 01:30 in New York on 2026-11-01 is told twice: at 05:30Z, and at 06:30Z.
+    const records: Order[] = [
+      { id: "second", placed: "2026-11-01T06:30:00Z" },
+      { id: "after", placed: "2026-11-01T07:00:00Z" },
+      { id: "first", placed: "2026-11-01T05:30:00Z" },
+    ];
+    const search = opened(records, "America/New_York");
+    expect(search.values("placed")).toEqual([
+      "2026-11-01T01:30:00-04:00",
+      "2026-11-01T01:30:00-05:00",
+      "2026-11-01T02:00:00-05:00",
+    ]);
+    expect(ids(search.search({}, { key: "placed" }), records)).toEqual([
+      "first",
+      "second",
+      "after",
+    ]);
+    expect(
+      ids(
+        search.search({ filters: [{ key: "placed", value: "2026-11-01" }] }),
+        records,
+      ),
+    ).toEqual(["second", "after", "first"]);
+  });
+
+  it("offers a date's operators, and no other", () => {
+    expect(() =>
+      buildIndex(orders, {
+        fields: {
+          placed: {
+            match: "datetime",
+            read: (order) => order.placed,
+            operators: ["on", "over"],
+          },
+        },
+      }),
+    ).toThrow(/"placed".*datetime.*"over"/);
+  });
+});

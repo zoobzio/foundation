@@ -15,13 +15,13 @@ import type {
  * - `label`: what the query calls the field.
  * - `read`: the field's value of a record: one, many, or none.
  * - `match`: the matcher that gives its operators their meaning, `text`,
- *   `number`, or `date`. Defaults to `text`.
+ *   `number`, `date`, or `datetime`. Defaults to `text`.
  * - `operators`, `defaultOperator`: the ones the field offers, of its
  *   matcher's.
  * - `values`: what the query's value stage suggests. By default a `text`
- *   field suggests every value the records hold, and a `date` field
- *   days; `false` leaves the value free entry, and a list is suggested
- *   as given.
+ *   field suggests every value the records hold, and a `date` or
+ *   `datetime` field days; `false` leaves the value free entry, and a
+ *   list is suggested as given.
  */
 export type Field<R> = SearchField<R> & {
   label: Text;

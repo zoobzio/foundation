@@ -3,7 +3,10 @@ import type { Match } from "./types";
 /** The version of an index's form. An index of another is not opened. */
 export const SEARCH_VERSION = 1;
 
-/** The zone a `date` field's days are days of, where a definition names none. */
+/**
+ * The zone a `date` field's days, and a `datetime` field's times, are
+ * read in, where a definition names none.
+ */
 export const SEARCH_DEFAULT_TIME_ZONE = "UTC";
 
 /** The locale a `text` field's values are sorted in, where a definition names none. */
@@ -17,6 +20,7 @@ export const SEARCH_OPERATORS: Record<Match, readonly string[]> = {
   text: ["is", "is not", "contains"],
   number: ["is", "is not", "over", "under"],
   date: ["on", "before", "after"],
+  datetime: ["on", "before", "after"],
 };
 
 /** The operator a filter with none is read as, by matcher. */
@@ -24,6 +28,7 @@ export const SEARCH_DEFAULT_OPERATORS: Record<Match, string> = {
   text: "is",
   number: "is",
   date: "on",
+  datetime: "on",
 };
 
 /**

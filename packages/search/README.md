@@ -66,8 +66,8 @@ functions, only what they gave.
   left out of the index and of what is asked of it. Without them an
   index of an English `locale` leaves out English's, `SEARCH_STOP_WORDS`,
   and one of another locale none; `false` leaves none out.
-- `timeZone`: the zone a `date` field's days are days of. Defaults to
-  `UTC`.
+- `timeZone`: the zone a `date` field's days are days of, and a
+  `datetime` field's times are read in. Defaults to `UTC`.
 - `locale`: the locale a `text` field's values are sorted in. Defaults to
   `en-US`.
 
@@ -76,16 +76,24 @@ of, or a default it does not offer.
 
 ## Matchers
 
-| `match`  | Operators                       | Without one | Compares                                      |
-| -------- | ------------------------------- | ----------- | --------------------------------------------- |
-| `text`   | `is`, `is not`, `contains`      | `is`        | Words, case and accents aside                 |
-| `number` | `is`, `is not`, `over`, `under` | `is`        | Amounts                                       |
-| `date`   | `on`, `before`, `after`         | `on`        | Days, `YYYY-MM-DD`, as the index's zone reads |
+| `match`    | Operators                       | Without one | Compares                                      |
+| ---------- | ------------------------------- | ----------- | --------------------------------------------- |
+| `text`     | `is`, `is not`, `contains`      | `is`        | Words, case and accents aside                 |
+| `number`   | `is`, `is not`, `over`, `under` | `is`        | Amounts                                       |
+| `date`     | `on`, `before`, `after`         | `on`        | Days, `YYYY-MM-DD`, as the index's zone reads |
+| `datetime` | `on`, `before`, `after`         | `on`        | Days, as `date` does, of times it holds whole |
 
 A filter keeps a record where any of its values matches, and `is not`
 where none does. A `date` field reads an instant as the day it is in the
 zone, and a local date-time as its own day. A value a matcher cannot
 read, text for a number, is not held.
+
+A `datetime` field is filtered by day as a `date` field is, and holds
+the time of each value beside its day: an instant as it reads in the
+zone, with its offset there, a local date-time as it is, and a day as
+itself. So a sort by it orders by the instant, where a `date` field's
+orders by the day alone. Use `date` for what is a day, and `datetime`
+for what is a moment that a visitor sorts by.
 
 `SEARCH_OPERATORS` and `SEARCH_DEFAULT_OPERATORS` are the table as data.
 
@@ -129,9 +137,10 @@ search.search(params, [{ key: "given", direction: "desc" }, { key: "title" }]);
 A sort names a field and a direction, `asc` without one. A record is
 sorted by its value of the field, as the field's matcher orders values: a
 `text` field in the index's locale, numbers within it by amount, a
-`number` by amount, a `date` by day. A record of many values is sorted by
-its least going up and its greatest going down, and a record of none
-comes last either way. Each sort breaks the ties of the one before it,
+`number` by amount, a `date` by day, a `datetime` by instant: a local
+time is read in the index's zone, and a day as the start of it. A record
+of many values is sorted by its least going up and its greatest going
+down, and a record of none comes last either way. Each sort breaks the ties of the one before it,
 and a record's place breaks the last. A sort by a field the index has
 none of orders nothing.
 

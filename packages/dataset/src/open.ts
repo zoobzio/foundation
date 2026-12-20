@@ -9,9 +9,9 @@ import { openIndex } from "@zoobzio/search";
  * over it. Each field the bundle labels is a field of the query, with
  * the operators the index holds for it and the values its value stage
  * suggests: what the definition said, or what the matcher has, the
- * values the records hold for `text` and days for `date`. With no words
- * in the index the query takes no literal, and with no field either
- * there is nothing to search by.
+ * values the records hold for `text` and days for `date` and
+ * `datetime`. With no words in the index the query takes no literal,
+ * and with no field either there is nothing to search by.
  *
  * Throws for a bundle of another kind, or of another version of its
  * kind's form.
@@ -36,7 +36,7 @@ export const openDataset = <K extends string>(
         values ??
         (free
           ? undefined
-          : match === "date"
+          : match === "date" || match === "datetime"
             ? dateValues(timeZone, now)
             : match === "text"
               ? index.values(key).map(String)

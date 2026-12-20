@@ -134,6 +134,24 @@ describe("openDataset", () => {
     expect(query.fields?.minutes?.values).toBeUndefined();
   });
 
+  it("suggests days for a datetime, as for a date", () => {
+    const { query, index } = open(
+      build({
+        fields: {
+          aired: {
+            label: "Aired",
+            match: "datetime",
+            read: (talk) => `${talk.given}T19:00:00Z`,
+          },
+        },
+      }),
+    );
+    expect(query.fields?.aired?.values).toBeTypeOf("function");
+    expect(index.search({}, { key: "aired", direction: "desc" })).toEqual([
+      1, 0,
+    ]);
+  });
+
   it("answers a search from the index", () => {
     const { index } = open();
     expect(
