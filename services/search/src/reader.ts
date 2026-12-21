@@ -1,27 +1,23 @@
-import type { Doc } from "./engine";
 import type {
   Filter,
   Folder,
-  Index,
   IndexField,
   Order,
-  Search,
+  Params,
   Sort,
   Value,
 } from "./types";
+import type { SearchOptions } from "minisearch";
 
-import MiniSearch from "minisearch";
 import {
   SEARCH_DEFAULT_OPERATORS,
   SEARCH_OPERATORS,
   SEARCH_SORT_WALK,
-  SEARCH_VERSION,
 } from "./constants";
 import {
   ENGINE_ASKED,
   ENGINE_SEARCH,
   ENGINE_SEARCH_BEGINNING,
-  engineOptions,
   termsOf,
 } from "./engine";
 import { dayOf, fold, pathOf, term, trailOf } from "./match";
@@ -121,31 +117,42 @@ const sortsOf = (order: Order): readonly Sort[] =>
   typeof order === "string" ? [] : "key" in order ? [order] : order;
 
 /**
- * Opens an index to be searched. The index of the words is loaded as it
- * was built, and each field's column is read the first time a filter
- * names it, so opening costs nothing of a field no one filters on.
- *
- * A search costs what it finds, not what the index holds: the terms of
- * the text are looked up, but for the words the index was built without, each filter reads the records under the values
- * it keeps, and what they have in common is the answer. Only a search
- * that asks nothing, or `is not` alone, walks the records. A sort orders
- * the records found by what each holds of a field, read once a field.
- *
- * Throws for an index of another version.
+ * The index of the words, as a reader asks it: the places of the records
+ * a text finds, the best match first.
  */
-export const openIndex = (index: Index): Search => {
-  if (index.version !== SEARCH_VERSION)
-    throw new Error(
-      `A search index of version ${String(index.version)} is not read: rebuild it for version ${SEARCH_VERSION}`,
-    );
+export type Engine = (text: string, options: SearchOptions) => number[];
 
-  // The loader the library's own `loadJSON` parses a string for: the
-  // index is parsed already, with the file it came in.
-  const stops = new Set(index.stops);
-  const engine = index.engine
-    ? MiniSearch.loadJS<Doc>(index.engine, engineOptions(stops))
-    : null;
+/**
+ * What reads the records a search holds, each known by its place among
+ * them: the search, and the branch of a tree.
+ */
+export type Reader = {
+  search(params?: Params, order?: Order): number[];
+  branch(
+    key: string,
+    path: string | readonly string[],
+    records: readonly number[],
+  ): { records: number[]; folders: Folder[] };
+};
 
+/**
+ * Reads the fields of records as they stand, to be searched. Each
+ * field's column is read the first time a filter names it, so reading
+ * costs nothing of a field no one filters on.
+ *
+ * A search costs what it finds, not what is held: the terms of the text
+ * are looked up, but for the words left out, each filter reads the
+ * records under the values it keeps, and what they have in common is the
+ * answer. Only a search that asks nothing, or `is not` alone, walks the
+ * records. A sort orders the records found by what each holds of a
+ * field, read once a field.
+ */
+export const readerOf = (
+  size: number,
+  fields: Record<string, IndexField>,
+  stops: ReadonlySet<string>,
+  engine: Engine | null,
+): Reader => {
   const columns = new Map<string, Column>();
   const column = (key: string, field: IndexField): Column => {
     let held = columns.get(key);
@@ -164,13 +171,13 @@ export const openIndex = (index: Index): Search => {
    */
   const ranks = new Map<string, Float64Array>();
   const rankOf = (sort: Sort): Float64Array | null => {
-    const field = index.fields[sort.key];
+    const field = fields[sort.key];
     if (!field) return null;
     const down = sort.direction === "desc";
     const name = `${down ? "-" : "+"}${sort.key}`;
     let held = ranks.get(name);
     if (!held) {
-      held = new Float64Array(index.size).fill(Number.POSITIVE_INFINITY);
+      held = new Float64Array(size).fill(Number.POSITIVE_INFINITY);
       for (const [record, row] of field.rows.entries()) {
         if (!row.length) continue;
         held[record] = down ? -Math.max(...row) : Math.min(...row);
@@ -201,19 +208,16 @@ export const openIndex = (index: Index): Search => {
       }
       return a - b;
     };
-    if (records.length * SEARCH_SORT_WALK < index.size)
-      return records.sort(compare);
+    if (records.length * SEARCH_SORT_WALK < size) return records.sort(compare);
     const name = JSON.stringify(
       sorts.map((sort) => [sort.key, sort.direction ?? "asc"]),
     );
     let walk = walks.get(name);
     if (!walk) {
-      walk = Array.from({ length: index.size }, (_, record) => record).sort(
-        compare,
-      );
+      walk = Array.from({ length: size }, (_, record) => record).sort(compare);
       walks.set(name, walk);
     }
-    if (records.length === index.size) return [...walk];
+    if (records.length === size) return [...walk];
     const found = new Set(records);
     return walk.filter((record) => found.has(record));
   };
@@ -225,7 +229,7 @@ export const openIndex = (index: Index): Search => {
   const read = (
     filter: Filter,
   ): { records: Set<number>; keeps: boolean } | null => {
-    const field = index.fields[filter.key];
+    const field = fields[filter.key];
     if (!field) return null;
     const wanted = term(field.match, filter.value);
     if (wanted === null) return null;
@@ -242,25 +246,7 @@ export const openIndex = (index: Index): Search => {
     return { records, keeps: !negated };
   };
 
-  const opened: Search = {
-    index,
-    size: index.size,
-    text: engine !== null,
-    fields: Object.fromEntries(
-      Object.entries(index.fields).map(
-        ([key, { match, operators, defaultOperator }]) => [
-          key,
-          {
-            match,
-            ...(operators && { operators }),
-            ...(defaultOperator !== undefined && { defaultOperator }),
-          },
-        ],
-      ),
-    ),
-
-    values: (key) => index.fields[key]?.values ?? [],
-
+  return {
     search: ({ text = "", filters = [] } = {}, order = "position") => {
       const kept: Set<number>[] = [];
       const dropped: Set<number>[] = [];
@@ -279,12 +265,10 @@ export const openIndex = (index: Index): Search => {
       const asked = told.length ? told : terms.slice(-1);
       if (asked.length) {
         if (!engine) return [];
-        ranked = engine
-          .search(asked.join(" "), {
-            ...(told.length ? ENGINE_SEARCH : ENGINE_SEARCH_BEGINNING),
-            ...ENGINE_ASKED,
-          })
-          .map((result): number => result.id);
+        ranked = engine(asked.join(" "), {
+          ...(told.length ? ENGINE_SEARCH : ENGINE_SEARCH_BEGINNING),
+          ...ENGINE_ASKED,
+        });
       }
 
       // The fewest candidates first: the rest only take from them.
@@ -303,7 +287,7 @@ export const openIndex = (index: Index): Search => {
       const [first, ...rest] = kept;
       const candidates = first
         ? [...first]
-        : Array.from({ length: index.size }, (_, record) => record);
+        : Array.from({ length: size }, (_, record) => record);
       return sorted(
         candidates
           .filter(
@@ -317,7 +301,7 @@ export const openIndex = (index: Index): Search => {
     },
 
     branch: (key, path, records) => {
-      const field = index.fields[key];
+      const field = fields[key];
       if (field?.match !== "path") return { records: [], folders: [] };
       const trail =
         typeof path === "string" ? trailOf(path) : trailOf(pathOf(path));
@@ -353,5 +337,4 @@ export const openIndex = (index: Index): Search => {
       return { records: here, folders };
     },
   };
-  return opened;
 };

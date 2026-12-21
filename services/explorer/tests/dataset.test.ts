@@ -127,7 +127,7 @@ describe("buildExplorerDataset", () => {
   it("holds the config, the stamp, the files as loaded, and nothing of the functions", async () => {
     const bundle = await build({ currency: "EUR" });
     expect(bundle.kind).toBe("explorer");
-    expect(bundle.version).toBe(1);
+    expect(bundle.version).toBe(2);
     expect(bundle.built).toBe("2026-03-05T12:00:00Z");
     expect(ids(bundle.records)).toEqual(["a", "b", "c", "d", "e", "f", "g"]);
     expect(bundle.config.fileKey).toBe("id");
@@ -319,8 +319,8 @@ describe("openExplorerDataset", () => {
     expect(() =>
       openExplorerDataset({ ...bundle, kind: "table" as "explorer" }),
     ).toThrow(/Not a explorer dataset/);
-    expect(() => openExplorerDataset({ ...bundle, version: 2 })).toThrow(
-      /rebuild it for version 1/,
+    expect(() => openExplorerDataset({ ...bundle, version: 3 })).toThrow(
+      /rebuild it for version 2/,
     );
   });
 

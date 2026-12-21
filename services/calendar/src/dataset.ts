@@ -9,6 +9,7 @@ import type {
   OpenDataset,
   Reader,
 } from "./types";
+import type { Service as DatasetService } from "@zoobzio/dataset";
 import type { JSCalendar } from "@zoobzio/time";
 
 import { buildDataset, openDataset } from "@zoobzio/dataset";
@@ -89,16 +90,15 @@ export const buildCalendarDataset = async <I>(
       version: CALENDAR_DATASET_VERSION,
       words,
       ...context,
+      config: {
+        ...(timeZone !== undefined && { timeZone }),
+        ...(locale !== undefined && { locale }),
+        ...(firstDayOfWeek !== undefined && { firstDayOfWeek }),
+        ...(views !== undefined && { views }),
+        ...(view !== undefined && { view }),
+      },
       ...(options.now && { now: options.now }),
     }),
-    config: {
-      ...(timeZone !== undefined && { timeZone }),
-      ...(locale !== undefined && { locale }),
-      ...(firstDayOfWeek !== undefined && { firstDayOfWeek }),
-      ...(views !== undefined && { views }),
-      ...(view !== undefined && { view }),
-    },
-    entries,
     spans: entries.map((entry) => {
       if (recurs(entry)) return null;
       const occurrence = expand([entry], ALWAYS, zone)[0]?.occurrence;
@@ -114,25 +114,26 @@ export const buildCalendarDataset = async <I>(
  * finds them, a recurring one whole and any other where it meets the
  * range.
  *
+ * It is handed the bundle, or the dataset service an app loaded it into.
  * Open a dataset once and hand it to each calendar over it. The entries
  * are the bundle's own, shared by all of them.
  */
 export const openCalendarDataset = (
-  bundle: DatasetBundle,
+  source: DatasetBundle | DatasetService<DatasetBundle>,
   options: DatasetOptions = {},
 ): OpenDataset => {
-  const { index, query } = openDataset(bundle, {
-    kind: CALENDAR_DATASET_KIND,
-    version: CALENDAR_DATASET_VERSION,
-    timeZone: bundle.config.timeZone ?? CALENDAR_DEFAULT_TIME_ZONE,
-    ...(options.now && { now: options.now }),
-  });
+  const { dataset, bundle, query } = openDataset(
+    source,
+    { kind: CALENDAR_DATASET_KIND, version: CALENDAR_DATASET_VERSION },
+    options,
+  );
 
-  const search = ({ range, query, filters }: FetchParams): Entry[] =>
-    index.search({ text: query, filters }).flatMap((at) => {
-      const entry = bundle.entries[at];
+  const search = ({ range, query: text, filters }: FetchParams): Entry[] =>
+    dataset.search({ text, filters }).flatMap((at) => {
+      const place = Number(at);
+      const entry = bundle.records[place];
       if (!entry) return [];
-      const span = bundle.spans[at];
+      const span = bundle.spans[place];
       if (span) {
         const [start, end] = span;
         if (!(start < range.end && (end > range.start || start >= range.start)))
@@ -144,6 +145,7 @@ export const openCalendarDataset = (
   const config: Config = { ...bundle.config, ...query };
 
   return {
+    dataset,
     bundle,
     config,
     actions: { ...json, fetch: async (params) => search(params) },

@@ -173,11 +173,11 @@ functions, only what they gave. The records are served as JSON, so a time
 that was a `Date` reaches a browser as the text of one.
 
 Over a backend the fetch gives a field and an operator their meaning.
-Here the dataset does, through [`@zoobzio/search`](../../packages/search/),
+Here the dataset does, through [`@zoobzio/search`](../search/),
 which indexes the records as the dataset is built and answers the search
 in a browser. What every kind of dataset has in common, its fields
 and the form of its bundle, is
-[`@zoobzio/dataset`'s](../../packages/dataset/). `search` names the words of a record the free text is
+[`@zoobzio/dataset`'s](../dataset/). `search` names the words of a record the free text is
 looked for in, its name by default, and `false` leaves the dataset with
 none; `stopWords` are the words left out of it, English's by default for
 an English locale. Each of `fields` is a field of the query, its `label`,
@@ -191,8 +191,10 @@ came before. What a search found is kept until another is asked, so
 `loadMore` cuts the next batch from the same answer.
 `dataset.search(params)` is the same answer, at once.
 
-The bundle is `{ kind, version, built, config, fields, records, index }`.
+The bundle is `{ kind, version, built, fields, index, config, records }`, as [`@zoobzio/dataset`](../dataset/#building) builds one.
 
+`openTimelineDataset` takes the bundle, or the [`DatasetService`](../dataset/) an
+app loaded it into, which holds the bundle and keeps what a search found.
 Open a dataset once and hand it to each timeline over it: each has a
 container of its own, and all of them read one copy of the records. A
 dataset has no `refresh`, so a timeline over one has no sync.

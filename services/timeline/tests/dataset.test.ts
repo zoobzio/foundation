@@ -126,7 +126,7 @@ describe("buildTimelineDataset", () => {
   it("holds the config, the stamp, and nothing of the functions", async () => {
     const bundle = await build({ group: "month", limit: 2 });
     expect(bundle.kind).toBe("timeline");
-    expect(bundle.version).toBe(1);
+    expect(bundle.version).toBe(2);
     expect(bundle.built).toBe("2026-03-05T12:00:00Z");
     expect(bundle.config).toEqual({
       key: "sha",
@@ -255,8 +255,8 @@ describe("openTimelineDataset", () => {
     expect(() =>
       openTimelineDataset({ ...bundle, kind: "calendar" as "timeline" }),
     ).toThrow(/Not a timeline dataset/);
-    expect(() => openTimelineDataset({ ...bundle, version: 2 })).toThrow(
-      /version 2/,
+    expect(() => openTimelineDataset({ ...bundle, version: 3 })).toThrow(
+      /version 3/,
     );
   });
 

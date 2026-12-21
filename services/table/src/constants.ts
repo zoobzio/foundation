@@ -1,5 +1,7 @@
 import type { ColumnType, Permission, StateKey, TableSlices } from "./types";
 
+import { DATASET_MATCHES } from "@zoobzio/dataset";
+
 export const TABLE_DEFAULT_LOCALE = "en-US";
 export const TABLE_DEFAULT_CURRENCY = "USD";
 export const TABLE_DEFAULT_TIME_ZONE = "UTC";
@@ -58,7 +60,7 @@ export const TABLE_STATE_FIELDS: Record<StateKey, null> = {
 export const TABLE_DATASET_KIND = "table";
 
 /** The version of the bundle's form. A bundle of another is not opened. */
-export const TABLE_DATASET_VERSION = 1;
+export const TABLE_DATASET_VERSION = 2;
 
 /**
  * The matcher of `@zoobzio/search` a dataset compares a column's values
@@ -69,16 +71,4 @@ export const TABLE_DATASET_VERSION = 1;
 export const TABLE_DATASET_MATCHES: Record<
   ColumnType,
   "text" | "number" | "date" | "datetime" | null
-> = {
-  text: "text",
-  enum: "text",
-  boolean: "text",
-  url: "text",
-  number: "number",
-  currency: "number",
-  filesize: "number",
-  date: "date",
-  datetime: "datetime",
-  image: null,
-  action: null,
-};
+> = DATASET_MATCHES;

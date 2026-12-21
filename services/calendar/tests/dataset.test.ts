@@ -103,7 +103,7 @@ describe("defineCalendarDataset", () => {
       read: (source: { items: JSCalendar.Entry[] }) => source.items,
     });
     const bundle = await buildCalendarDataset(dataset);
-    expect(uids(bundle.entries)).toEqual(["standup", "review", "launch"]);
+    expect(uids(bundle.records)).toEqual(["standup", "review", "launch"]);
   });
 });
 
@@ -120,7 +120,7 @@ describe("buildCalendarDataset", () => {
   it("holds the config, the stamp, and nothing of the functions", async () => {
     const bundle = await build({ timeZone: "Europe/Amsterdam", view: "week" });
     expect(bundle.kind).toBe("calendar");
-    expect(bundle.version).toBe(1);
+    expect(bundle.version).toBe(2);
     expect(bundle.built).toBe("2026-03-04T12:00:00Z");
     expect(bundle.config).toEqual({
       timeZone: "Europe/Amsterdam",
@@ -359,8 +359,8 @@ describe("openCalendarDataset", () => {
     expect(() =>
       openCalendarDataset({ ...bundle, kind: "table" as "calendar" }),
     ).toThrow(/Not a calendar dataset/);
-    expect(() => openCalendarDataset({ ...bundle, version: 2 })).toThrow(
-      /version 2/,
+    expect(() => openCalendarDataset({ ...bundle, version: 3 })).toThrow(
+      /version 3/,
     );
   });
 

@@ -10,6 +10,7 @@ import type {
 import type {
   Bundle as BaseBundle,
   Field as BaseField,
+  Service as DatasetService,
   Label,
   Searching,
 } from "@zoobzio/dataset";
@@ -412,16 +413,19 @@ export type DatasetBundleField = Label;
 
 /**
  * A dataset as it is built: plain JSON, a file an app serves beside its
- * pages. What every dataset holds, as `@zoobzio/dataset` builds it: its
- * kind, its version, the instant it was built at, what the query calls
- * each field, and the index a search is answered from, built over the
- * entries in their order. And the calendar's own: the config, the
- * entries, and beside each, in the same order, the instants it starts
- * and ends at, `null` for an entry that recurs or has no time.
+ * pages, as `@zoobzio/dataset` builds one: its kind, its version, the
+ * instant it was built at, what the query calls each field, and the
+ * index a search is answered from, built over the entries in their
+ * order. Its `config` is the calendar's, and its `records` the entries.
+ * And the calendar's own: `spans`, beside each entry, in the same order,
+ * the instants it starts and ends at, `null` for an entry that recurs or
+ * has no time.
  */
-export type DatasetBundle = BaseBundle<"calendar"> & {
-  config: DatasetConfig;
-  entries: JSCalendar.Entry[];
+export type DatasetBundle = BaseBundle<
+  "calendar",
+  JSCalendar.Entry,
+  DatasetConfig
+> & {
   spans: ([start: string, end: string] | null)[];
 };
 
@@ -439,8 +443,11 @@ export type DatasetOptions = {
  *   calendar lays its own settings over it.
  * - `actions`: the identity codec, and a `fetch` answered from the bundle.
  * - `search`: the entries a fetch answers with.
+ * - `dataset`: the dataset service that holds the bundle: the app's own
+ *   where it was handed one.
  */
 export type OpenDataset = {
+  dataset: DatasetService<DatasetBundle>;
   bundle: DatasetBundle;
   config: Config;
   actions: Pick<Actions<Doc, Doc>, "read" | "write" | "fetch">;

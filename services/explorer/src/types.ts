@@ -9,6 +9,7 @@ import type {
 import type {
   Bundle as BaseBundle,
   Field as BaseField,
+  Service as DatasetService,
   Searching,
   Trail,
 } from "@zoobzio/dataset";
@@ -681,17 +682,17 @@ export type Dataset<T = Record<string, unknown>> = DatasetDefinition<T> & {
 
 /**
  * A dataset as it is built: plain JSON, a file an app serves beside its
- * pages. What every dataset holds, as `@zoobzio/dataset` builds it: its
- * kind, its version, the instant it was built at, what the query calls
- * each field, and the index a search is answered from, built over the
- * files in their order and the folder each is in. And the explorer's
- * own: the config, and the files, as they were loaded.
+ * pages, as `@zoobzio/dataset` builds one: its kind, its version, the
+ * instant it was built at, what the query calls each field, and the
+ * index a search is answered from, built over the files in their order
+ * and the folder each is in. Its `config` is the explorer's, and its
+ * `records` the files, as they were loaded.
  */
-export type DatasetBundle<T = Record<string, unknown>> =
-  BaseBundle<"explorer"> & {
-    config: DatasetConfig<T>;
-    records: T[];
-  };
+export type DatasetBundle<T = Record<string, unknown>> = BaseBundle<
+  "explorer",
+  T,
+  DatasetConfig<T>
+>;
 
 /**
  * What building or opening a dataset may be told: the clock it is
@@ -711,8 +712,11 @@ export type DatasetOptions = {
  *   lays its own settings over it.
  * - `actions`: a `fetch` answered from the bundle, a branch at a time.
  * - `search`: the branch a fetch answers with.
+ * - `dataset`: the dataset service that holds the bundle, and keeps what
+ *   a search found: the app's own where it was handed one.
  */
 export type OpenDataset<T = Record<string, unknown>> = {
+  dataset: DatasetService<DatasetBundle<T>>;
   bundle: DatasetBundle<T>;
   config: Config<T>;
   actions: Pick<Actions<T>, "fetch">;

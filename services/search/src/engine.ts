@@ -1,3 +1,4 @@
+import type { Key } from "./types";
 import type { Options, SearchOptions } from "minisearch";
 
 import MiniSearch from "minisearch";
@@ -9,7 +10,7 @@ import {
 import { fold } from "./match";
 
 /** A record as the engine indexes it: its place, and its words. */
-export type Doc = { id: number; text: string };
+export type Doc = { id: Key; text: string };
 
 /** The one field the engine indexes: a record's words. */
 export const ENGINE_FIELD = "text";

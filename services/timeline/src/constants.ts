@@ -42,4 +42,4 @@ export const TIMELINE_STATE_FIELDS: Record<StateKey, null> = {
 export const TIMELINE_DATASET_KIND = "timeline";
 
 /** The version of the bundle's form. A bundle of another is not opened. */
-export const TIMELINE_DATASET_VERSION = 1;
+export const TIMELINE_DATASET_VERSION = 2;

@@ -1,11 +1,12 @@
-// An index is built once and opened in a browser: every test builds one
+// An index built ahead and opened in a browser: every test builds one
 // from records and a definition, sends it through JSON as a served file
-// is, and asks the opened index what a query would.
+// is, and asks the opened index what a query would. The records have no
+// key of their own, so each is known by its place.
 import { describe, expect, it } from "vitest";
 import { buildIndex } from "../src/build";
 import { openIndex } from "../src/open";
 import { pathOf, trailOf } from "../src/match";
-import type { Definition, Params } from "../src/types";
+import type { Definition, Key, Params } from "../src/types";
 
 type Talk = {
   title: string;
@@ -74,7 +75,7 @@ const filter = (key: string, value: string, op?: string) =>
 describe("buildIndex", () => {
   it("holds every value of a field once, in order, and where each record has them", () => {
     const { fields, size, version } = buildIndex(talks, definition);
-    expect(version).toBe(1);
+    expect(version).toBe(2);
     expect(size).toBe(4);
     expect(fields.tag).toEqual({
       match: "text",
@@ -155,8 +156,8 @@ describe("openIndex", () => {
 
   it("does not open another version", () => {
     expect(() =>
-      openIndex({ ...buildIndex(talks, definition), version: 2 }),
-    ).toThrow(/version 2/);
+      openIndex({ ...buildIndex(talks, definition), version: 1 }),
+    ).toThrow(/version 1 is not read: rebuild it for version 2/);
   });
 
   describe("text", () => {
@@ -200,7 +201,7 @@ describe("openIndex", () => {
 
       it("leaves the words too common to tell out of what is asked", () => {
         const search = open({}, records);
-        expect(search.index.stops).toContain("the");
+        expect(search.snapshot().stops).toContain("the");
         expect(search.search({ text: "the beast" })).toEqual([0]);
         expect(search.search({ text: "beast of the" })).toEqual([0]);
         expect(search.search({ text: "and order" })).toEqual([2]);
@@ -216,7 +217,7 @@ describe("openIndex", () => {
 
       it("leaves out the definition's own, as they are compared", () => {
         const search = open({ stopWords: ["Béast"] }, records);
-        expect(search.index.stops).toEqual(["beast"]);
+        expect(search.snapshot().stops).toEqual(["beast"]);
         expect(search.search({ text: "the beast" })).toEqual([0, 1]);
         expect(search.search({ text: "sea beast" })).toEqual([0]);
       });
@@ -226,11 +227,13 @@ describe("openIndex", () => {
           open({ stopWords: false }, records),
           open({ locale: "nl-NL" }, records),
         ]) {
-          expect(search.index.stops).toEqual([]);
+          expect(search.snapshot().stops).toEqual([]);
           expect(search.search({ text: "the" })).toEqual([0, 1]);
           expect(search.search({ text: "and" })).toEqual([2]);
         }
-        expect(open({ locale: "en-GB" }, records).index.stops).toContain("the");
+        expect(open({ locale: "en-GB" }, records).snapshot().stops).toContain(
+          "the",
+        );
       });
     });
 
@@ -428,8 +431,8 @@ describe("openIndex", () => {
       expect(
         search.search({ filters: [{ key: "tag", value: "series-3" }] }, order),
       ).toEqual(walked((talk) => talk.tags[0] === "series-3"));
-      // What was kept is not handed out to be changed.
-      search.search({}, order).reverse();
+      // What a search found is kept until another is asked.
+      expect(search.search({}, order)).toBe(search.search({}, order));
       expect(search.search({}, order)).toEqual(walked(() => true));
     });
   });
@@ -492,8 +495,8 @@ describe("a datetime field", () => {
     });
   const opened = (records?: Order[], timeZone?: string) =>
     openIndex(JSON.parse(JSON.stringify(build(records, timeZone))));
-  const ids = (places: number[], records: Order[] = orders) =>
-    places.map((place) => records[place]?.id);
+  const ids = (places: readonly Key[], records: Order[] = orders) =>
+    places.map((place) => records[Number(place)]?.id);
 
   it("holds each time as it reads in the zone, the earliest first", () => {
     const { fields } = build();

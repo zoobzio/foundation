@@ -1,7 +1,16 @@
-import type { Match } from "./types";
+import type { Match, StateKey } from "./types";
 
-/** The version of an index's form. An index of another is not opened. */
-export const SEARCH_VERSION = 1;
+/**
+ * The fields of the container, for key-driven iteration independent of a
+ * container's runtime keys.
+ */
+export const SEARCH_STATE_FIELDS: Record<StateKey, null> = {
+  size: null,
+  revision: null,
+};
+
+/** The version of a snapshot's form. A snapshot of another is not restored. */
+export const SEARCH_VERSION = 2;
 
 /**
  * The zone a `date` field's days, and a `datetime` field's times, are

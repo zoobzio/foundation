@@ -191,13 +191,13 @@ tree.
 
 Over a backend the server gives a filter, an operator, and a sort their
 meaning. Here the dataset does, through
-[`@zoobzio/search`](../../packages/search/), which indexes the files as
+[`@zoobzio/search`](../search/), which indexes the files as
 the dataset is built and answers the search in a browser; the tree is a
-[`path` field](../../packages/search/#paths) of the index. What every
+[`path` field](../search/#paths) of the index. What every
 kind of dataset has in common, and the form of its bundle, is
-[`@zoobzio/dataset`'s](../../packages/dataset/). Each column that is
+[`@zoobzio/dataset`'s](../dataset/). Each column that is
 filtered on or sorted by is a field of the index, compared by
-[the matcher](../../packages/search/#matchers) of its `type`,
+[the matcher](../search/#matchers) of its `type`,
 `EXPLORER_DATASET_MATCHES`:
 
 | `type`                           | Matcher    | Filters by                    | Sorts by             |
@@ -235,8 +235,10 @@ kept until another is asked, so every branch of one search is cut from
 one answer: an explorer that asks each branch in view again searches the
 index once. `dataset.search(params)` is the same answer, at once.
 
-The bundle is `{ kind, version, built, config, fields, records, index }`.
+The bundle is `{ kind, version, built, fields, index, config, records }`, as [`@zoobzio/dataset`](../dataset/#building) builds one.
 
+`openExplorerDataset` takes the bundle, or the [`DatasetService`](../dataset/) an
+app loaded it into, which holds the bundle and keeps what a search found.
 Open a dataset once and hand it to each explorer over it: each has a
 container of its own, and all of them read one copy of the files. A
 dataset has no `refresh`, so an explorer over one has no sync, and it

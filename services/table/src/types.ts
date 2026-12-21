@@ -10,6 +10,7 @@ import type {
 import type {
   Bundle as BaseBundle,
   Field as BaseField,
+  Service as DatasetService,
   Searching,
 } from "@zoobzio/dataset";
 import type {
@@ -589,16 +590,17 @@ export type Dataset<T extends RowData = RowData> = DatasetDefinition<T> & {
 
 /**
  * A dataset as it is built: plain JSON, a file an app serves beside its
- * pages. What every dataset holds, as `@zoobzio/dataset` builds it: its
- * kind, its version, the instant it was built at, what the query calls
- * each field, and the index a search is answered from, built over the
- * rows in their order. And the table's own: the config, and the rows,
- * as they were loaded.
+ * pages, as `@zoobzio/dataset` builds one: its kind, its version, the
+ * instant it was built at, what the query calls each field, and the
+ * index a search is answered from, built over the rows in their order.
+ * Its `config` is the table's, and its `records` the rows, as they were
+ * loaded.
  */
-export type DatasetBundle<T extends RowData = RowData> = BaseBundle<"table"> & {
-  config: DatasetConfig<T>;
-  records: T[];
-};
+export type DatasetBundle<T extends RowData = RowData> = BaseBundle<
+  "table",
+  T,
+  DatasetConfig<T>
+>;
 
 /**
  * What building or opening a dataset may be told: the clock it is
@@ -618,8 +620,11 @@ export type DatasetOptions = {
  *   its own settings over it.
  * - `actions`: a `fetch` answered from the bundle, a page at a time.
  * - `search`: the page a fetch answers with.
+ * - `dataset`: the dataset service that holds the bundle, and keeps what
+ *   a search found: the app's own where it was handed one.
  */
 export type OpenDataset<T extends RowData = RowData> = {
+  dataset: DatasetService<DatasetBundle<T>>;
   bundle: DatasetBundle<T>;
   config: Config<T>;
   actions: Pick<Actions<T>, "fetch">;

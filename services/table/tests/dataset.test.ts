@@ -159,7 +159,7 @@ describe("buildTableDataset", () => {
       currency: "EUR",
     });
     expect(bundle.kind).toBe("table");
-    expect(bundle.version).toBe(1);
+    expect(bundle.version).toBe(2);
     expect(bundle.built).toBe("2026-03-05T12:00:00Z");
     expect(bundle.config).toEqual({
       key: "id",
@@ -445,8 +445,8 @@ describe("openTableDataset", () => {
     expect(() =>
       openTableDataset({ ...bundle, kind: "timeline" as "table" }),
     ).toThrow(/Not a table dataset/);
-    expect(() => openTableDataset({ ...bundle, version: 2 })).toThrow(
-      /version 2/,
+    expect(() => openTableDataset({ ...bundle, version: 3 })).toThrow(
+      /version 3/,
     );
   });
 

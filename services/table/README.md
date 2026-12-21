@@ -276,12 +276,12 @@ which is a function. A cell is drawn by the column's `type`.
 
 Over a backend the server gives a filter, an operator, and a sort their
 meaning. Here the dataset does, through
-[`@zoobzio/search`](../../packages/search/), which indexes the rows as
+[`@zoobzio/search`](../search/), which indexes the rows as
 the dataset is built and answers the search in a browser. What every kind
 of dataset has in common, and the form of its bundle, is
-[`@zoobzio/dataset`'s](../../packages/dataset/). Each column that is
+[`@zoobzio/dataset`'s](../dataset/). Each column that is
 filtered on or sorted by is a field of the index, compared by
-[the matcher](../../packages/search/#matchers) of its `type`,
+[the matcher](../search/#matchers) of its `type`,
 `TABLE_DATASET_MATCHES`:
 
 | `type`                           | Matcher    | Filters by                    | Sorts by             |
@@ -317,8 +317,10 @@ search found is kept until another is asked, so the pages of one search
 are cut from one answer. `dataset.search(params)` is the same answer, at
 once.
 
-The bundle is `{ kind, version, built, config, fields, records, index }`.
+The bundle is `{ kind, version, built, fields, index, config, records }`, as [`@zoobzio/dataset`](../dataset/#building) builds one.
 
+`openTableDataset` takes the bundle, or the [`DatasetService`](../dataset/) an
+app loaded it into, which holds the bundle and keeps what a search found.
 Open a dataset once and hand it to each table over it: each has a
 container of its own, and all of them read one copy of the rows. A
 dataset has no `refresh`, so a table over one has no sync, and it names

@@ -1,7 +1,7 @@
 {
-  "name": "@zoobzio/search",
+  "name": "@zoobzio/dataset",
   "version": "0.1.17",
-  "description": "The search the headless services share where there is no backend to ask: records indexed once, as an app is built, into plain JSON, and opened in a browser to answer the free text and the field filters a query carries. No framework dependency.",
+  "description": "Headless dataset service: the records of a service built ahead, as an app is built, loaded once for every service that reads them, with the index a search of them is answered from and the fields a query filters on. No framework dependency.",
   "license": "MIT",
   "author": {
     "name": "Alex Thorwaldson",
@@ -11,7 +11,7 @@
   "repository": {
     "type": "git",
     "url": "git+https://github.com/zoobzio/foundation.git",
-    "directory": "packages/search"
+    "directory": "services/dataset"
   },
   "files": [
     ".dist"
@@ -35,7 +35,8 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "minisearch": "catalog:",
-    "temporal-polyfill": "catalog:"
+    "@zoobzio/kit": "workspace:*",
+    "@zoobzio/query": "workspace:*",
+    "@zoobzio/search": "workspace:*"
   }
 }

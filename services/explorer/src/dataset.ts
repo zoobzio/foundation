@@ -2,7 +2,6 @@ import type {
   Config,
   Dataset,
   DatasetBundle,
-  DatasetColumn,
   DatasetDefinition,
   DatasetOptions,
   ExplorerColumn,
@@ -11,68 +10,21 @@ import type {
   ExplorerFolder,
   OpenDataset,
 } from "./types";
-import type { Field } from "@zoobzio/dataset";
+import type { Service as DatasetService } from "@zoobzio/dataset";
 
 import {
-  DATASET_PATH,
   buildDataset,
+  columnsOf,
   openDataset,
   pathOf,
   trailOf,
 } from "@zoobzio/dataset";
 import {
   EXPLORER_DATASET_KIND,
-  EXPLORER_DATASET_MATCHES,
   EXPLORER_DATASET_VERSION,
   EXPLORER_DEFAULT_LOCALE,
   EXPLORER_DEFAULT_TIME_ZONE,
 } from "./constants";
-
-/** One value of a column, as a search holds it. */
-type Held = string | number;
-
-/** The value of a property of a file, by the property's name. */
-const valueOf = (file: unknown, property: string): unknown =>
-  file !== null && typeof file === "object"
-    ? Object.entries(file).find(([name]) => name === property)?.[1]
-    : undefined;
-
-/**
- * A value of a file as a search holds it: text and a number as they are,
- * a boolean and a `Date` as the text of one, and nothing for the rest.
- */
-const held = (value: unknown): Held | null =>
-  typeof value === "string" || typeof value === "number"
-    ? value
-    : typeof value === "boolean"
-      ? String(value)
-      : value instanceof Date
-        ? value.toISOString()
-        : null;
-
-/** What a column holds of a file where it names no `read`: the property. */
-const propertyOf =
-  (property: string) =>
-  (file: unknown): Held | Held[] | null => {
-    const value = valueOf(file, property);
-    return Array.isArray(value)
-      ? value.map(held).filter((one): one is Held => one !== null)
-      : held(value);
-  };
-
-/**
- * The matcher a column is searched by: its type's, `text` for a column
- * of no type, and none for a type with none, or for a column that is
- * neither filtered on nor sorted by.
- */
-const matchOf = <T>({
-  type,
-  filterable,
-  sortable,
-}: Pick<DatasetColumn<T>, "type" | "filterable" | "sortable">) =>
-  filterable === false && !sortable
-    ? null
-    : EXPLORER_DATASET_MATCHES[type ?? "text"];
 
 /**
  * Defines an explorer dataset: how an app builds the tree an explorer
@@ -122,68 +74,47 @@ export const buildExplorerDataset = async <T>(
 
   const records = await dataset.load(context);
 
-  const fields: Record<string, Field<T>> = {};
-  for (const column of columns) {
-    const match = matchOf(column);
-    if (match === null) continue;
-    const { key, label, read, operators, defaultOperator, values } = column;
-    fields[key] = {
-      label,
-      match,
-      read: read ?? propertyOf(key),
-      ...(operators !== undefined && { operators }),
-      ...(defaultOperator !== undefined && { defaultOperator }),
-      ...(values !== undefined && { values }),
-    };
-  }
-
-  // A file's words: what its columns of text hold.
-  const worded = columns
-    .filter(({ type }) => (type ?? "text") === "text")
-    .map(({ key, read }) => read ?? propertyOf(key));
-  const words = (file: T) =>
-    worded
-      .flatMap((read) => [read(file)].flat())
-      .filter((word) => word != null)
-      .map((word) => String(word));
+  const { fields, words } = columnsOf<T>(
+    columns.map(({ filterable, sortable, ...column }) => ({
+      ...column,
+      indexed: !(filterable === false && !sortable),
+    })),
+  );
 
   const { search, stopWords, path } = dataset;
-  return {
-    ...buildDataset(
-      records,
-      {
-        ...(search !== undefined && { search }),
-        ...(stopWords !== undefined && { stopWords }),
-        fields,
-        path: (file) => path(file) ?? [],
-      },
-      {
-        kind: EXPLORER_DATASET_KIND,
-        version: EXPLORER_DATASET_VERSION,
-        words,
-        ...context,
-        ...(options.now && { now: options.now }),
-      },
-    ),
-    config: {
-      fileKey,
-      ...(fileLabel !== undefined && { fileLabel }),
-      columns: columns.map(({ read: _r, ...column }) => column),
-      // Each folder under its path as the index holds it.
-      ...(folders !== undefined && {
-        folders: Object.fromEntries(
-          Object.entries(folders).map(([at, folder]) => [
-            pathOf(trailOf(at)),
-            folder,
-          ]),
-        ),
-      }),
-      ...(locale !== undefined && { locale }),
-      ...(currency !== undefined && { currency }),
-      ...(timeZone !== undefined && { timeZone }),
-    },
+  return buildDataset(
     records,
-  };
+    {
+      ...(search !== undefined && { search }),
+      ...(stopWords !== undefined && { stopWords }),
+      fields,
+      path: (file) => path(file) ?? [],
+    },
+    {
+      kind: EXPLORER_DATASET_KIND,
+      version: EXPLORER_DATASET_VERSION,
+      words,
+      ...context,
+      config: {
+        fileKey,
+        ...(fileLabel !== undefined && { fileLabel }),
+        columns: columns.map(({ read: _r, ...column }) => column),
+        // Each folder under its path as the index holds it.
+        ...(folders !== undefined && {
+          folders: Object.fromEntries(
+            Object.entries(folders).map(([at, folder]) => [
+              pathOf(trailOf(at)),
+              folder,
+            ]),
+          ),
+        }),
+        ...(locale !== undefined && { locale }),
+        ...(currency !== undefined && { currency }),
+        ...(timeZone !== undefined && { timeZone }),
+      },
+      ...(options.now && { now: options.now }),
+    },
+  );
 };
 
 /**
@@ -200,33 +131,33 @@ export const buildExplorerDataset = async <T>(
  * The folders are in the order of their labels, whatever the sort. A
  * search does not look in a folder's name.
  *
- * What a search found is kept until another is asked, so every branch of
- * one search is cut from one answer: an explorer that asks each branch
- * in view again searches once.
+ * What a search found is kept by the dataset until another is asked, so
+ * every branch of one search is cut from one answer: an explorer that
+ * asks each branch in view again searches once.
  *
  * Each column is the explorer's own, with the operators and the values
  * its search has. Where there is nothing to search by, no words and no
  * column to filter on, the config is not `searchable`.
  *
+ * It is handed the bundle, or the dataset service an app loaded it into.
  * Open a dataset once and hand it to each explorer over it. The files
  * are the bundle's own, shared by all of them.
  */
 export const openExplorerDataset = <T>(
-  bundle: DatasetBundle<T>,
+  source: DatasetBundle<T> | DatasetService<DatasetBundle<T>>,
   options: DatasetOptions = {},
 ): OpenDataset<T> => {
+  const { dataset, bundle, index, query } = openDataset(
+    source,
+    { kind: EXPLORER_DATASET_KIND, version: EXPLORER_DATASET_VERSION },
+    options,
+  );
   const {
     fileKey,
     columns: defined,
     folders = {},
     ...settings
   } = bundle.config;
-  const { index, query } = openDataset(bundle, {
-    kind: EXPLORER_DATASET_KIND,
-    version: EXPLORER_DATASET_VERSION,
-    timeZone: settings.timeZone ?? EXPLORER_DEFAULT_TIME_ZONE,
-    ...(options.now && { now: options.now }),
-  });
   const collator = new Intl.Collator(
     settings.locale ?? EXPLORER_DEFAULT_LOCALE,
     { numeric: true },
@@ -237,9 +168,6 @@ export const openExplorerDataset = <T>(
     defined.find(({ key, sortKey }) => (sortKey ?? key) === field)?.key ??
     field;
 
-  let asked: string | null = null;
-  let found: number[] = [];
-
   const search = ({
     path,
     sortField,
@@ -247,28 +175,20 @@ export const openExplorerDataset = <T>(
     query: text,
     filters,
   }: ExplorerFetchParams): ExplorerFetchResult<T> => {
-    const asking = JSON.stringify([text, filters, sortField, sortDirection]);
-    if (asking !== asked) {
-      found = index.search(
-        { text, filters },
-        sortField === null
-          ? "position"
-          : { key: sorted(sortField), direction: sortDirection },
-      );
-      asked = asking;
-    }
-    const branch = index.branch(DATASET_PATH, path, found);
-    const files = branch.records.flatMap((place) => {
-      const file = bundle.records[place];
-      return file === undefined ? [] : [file];
-    });
+    const found = dataset.search(
+      { text, filters },
+      sortField === null
+        ? "position"
+        : { key: sorted(sortField), direction: sortDirection },
+    );
+    const branch = dataset.branch(path, found);
     const under = branch.folders
       .map(({ key, path: place, count }): ExplorerFolder<T> => {
         const { label, link } = folders[place] ?? {};
         return { key, label: label ?? key, count, ...(link && { link }) };
       })
       .sort((a, b) => collator.compare(a.label, b.label));
-    return { folders: under, files };
+    return { folders: under, files: dataset.read(branch.records) };
   };
 
   const columns = defined.map(
@@ -300,6 +220,7 @@ export const openExplorerDataset = <T>(
   };
 
   return {
+    dataset,
     bundle,
     config,
     actions: { fetch: async (params) => search(params) },

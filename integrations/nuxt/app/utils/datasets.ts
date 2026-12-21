@@ -8,7 +8,11 @@ import type {
   TimelineBlockOptions,
   TimelineDatasetName,
 } from "../types/datasets";
-import type { OpenDataset as OpenCalendar } from "@zoobzio/calendar";
+import type {
+  DatasetBundle as CalendarBundle,
+  OpenDataset as OpenCalendar,
+} from "@zoobzio/calendar";
+import type { Bundle, Service as Dataset } from "@zoobzio/dataset";
 import type {
   DatasetBundle as ExplorerBundle,
   OpenDataset as OpenExplorer,
@@ -24,10 +28,27 @@ import type {
 
 import { datasets } from "#datasets";
 import { defineAdapter } from "@zoobzio/blocks";
-import { openCalendarDataset } from "@zoobzio/calendar";
-import { openExplorerDataset } from "@zoobzio/explorer";
-import { openTableDataset } from "@zoobzio/table";
-import { openTimelineDataset } from "@zoobzio/timeline";
+import {
+  CALENDAR_DATASET_KIND,
+  CALENDAR_DATASET_VERSION,
+  openCalendarDataset,
+} from "@zoobzio/calendar";
+import { DatasetService, createDatasetState } from "@zoobzio/dataset";
+import {
+  EXPLORER_DATASET_KIND,
+  EXPLORER_DATASET_VERSION,
+  openExplorerDataset,
+} from "@zoobzio/explorer";
+import {
+  TABLE_DATASET_KIND,
+  TABLE_DATASET_VERSION,
+  openTableDataset,
+} from "@zoobzio/table";
+import {
+  TIMELINE_DATASET_KIND,
+  TIMELINE_DATASET_VERSION,
+  openTimelineDataset,
+} from "@zoobzio/timeline";
 import { z } from "zod";
 
 /** The names of the app's datasets of one kind, in the order of their names. */
@@ -37,27 +58,38 @@ const named = <Name extends string>(kind: string): Name[] =>
   );
 
 /**
- * What opens the app's datasets of one kind by name: fetches the file a
- * dataset was built into, once, and answers every later call with the
- * same open dataset. The datasets opened are held by the address each is
- * served at: an address carries the hash of what it serves, so one that
- * was built again is read again. A dataset that failed to open is asked
- * for again by the next call.
+ * What opens the app's datasets of one kind by name: loads the file a
+ * dataset was built into, once, into a dataset service of its own, and
+ * answers every later call with the same open dataset. The datasets
+ * opened are held by the address each is served at: an address carries
+ * the hash of what it serves, so one that was built again is read again.
+ * A dataset that failed to open is asked for again by the next call.
  */
-const loader = <Bundle, Opened>(
-  kind: string,
-  open: (bundle: Bundle) => Opened,
+const loader = <B extends Bundle, Opened>(
+  kind: B["kind"],
+  version: number,
+  open: (dataset: Dataset<B>) => Opened,
 ) => {
   const opened = new Map<string, Promise<Opened>>();
 
   const read = async (name: string, path: string): Promise<Opened> => {
-    const response = await fetch(path);
-    if (!response.ok)
-      throw new Error(
-        `The dataset "${name}" was not served: ${response.status} at ${path}`,
-      );
-    const bundle: Bundle = await response.json();
-    return open(bundle);
+    const dataset = new DatasetService<B>(
+      name,
+      { kind, version },
+      createDatasetState(),
+      {
+        fetch: async () => {
+          const response = await fetch(path);
+          if (!response.ok)
+            throw new Error(
+              `The dataset "${name}" was not served: ${response.status} at ${path}`,
+            );
+          return response.json();
+        },
+      },
+    );
+    await dataset.init();
+    return open(dataset);
   };
 
   return (name: string): Promise<Opened> => {
@@ -90,15 +122,20 @@ export const tableDatasets = (): TableDatasetName[] => named("table");
 export const explorerDatasets = (): ExplorerDatasetName[] => named("explorer");
 
 /**
- * Opens a calendar dataset of the app by its name: fetches the file it
- * was built into, once, and answers every later call with the same open
- * dataset, so any number of calendars read one copy of its entries.
+ * Opens a calendar dataset of the app by its name: loads the file it
+ * was built into, once, into a dataset service, and answers every later
+ * call with the same open dataset, so any number of calendars read one
+ * copy of its entries.
  * Rejects where the app has no calendar dataset of the name, or the file
  * is not served; a dataset that failed to open is asked for again by the
  * next call.
  */
 export const loadCalendarDataset: (name: string) => Promise<OpenCalendar> =
-  loader("calendar", openCalendarDataset);
+  loader<CalendarBundle, OpenCalendar>(
+    CALENDAR_DATASET_KIND,
+    CALENDAR_DATASET_VERSION,
+    (dataset) => openCalendarDataset(dataset),
+  );
 
 /**
  * Opens a timeline dataset of the app by its name, as
@@ -106,16 +143,22 @@ export const loadCalendarDataset: (name: string) => Promise<OpenCalendar> =
  * timelines read one copy of its records.
  */
 export const loadTimelineDataset: (name: string) => Promise<OpenTimeline> =
-  loader("timeline", (bundle: TimelineBundle) => openTimelineDataset(bundle));
+  loader<TimelineBundle, OpenTimeline>(
+    TIMELINE_DATASET_KIND,
+    TIMELINE_DATASET_VERSION,
+    (dataset) => openTimelineDataset(dataset),
+  );
 
 /**
  * Opens a table dataset of the app by its name, as `loadCalendarDataset`
  * opens a calendar's: once, so any number of tables read one copy of its
  * rows.
  */
-export const loadTableDataset: (name: string) => Promise<OpenTable> = loader(
-  "table",
-  (bundle: TableBundle) => openTableDataset(bundle),
+export const loadTableDataset: (name: string) => Promise<OpenTable> = loader<
+  TableBundle,
+  OpenTable
+>(TABLE_DATASET_KIND, TABLE_DATASET_VERSION, (dataset) =>
+  openTableDataset(dataset),
 );
 
 /**
@@ -124,7 +167,11 @@ export const loadTableDataset: (name: string) => Promise<OpenTable> = loader(
  * explorers read one copy of its files.
  */
 export const loadExplorerDataset: (name: string) => Promise<OpenExplorer> =
-  loader("explorer", (bundle: ExplorerBundle) => openExplorerDataset(bundle));
+  loader<ExplorerBundle, OpenExplorer>(
+    EXPLORER_DATASET_KIND,
+    EXPLORER_DATASET_VERSION,
+    (dataset) => openExplorerDataset(dataset),
+  );
 
 /**
  * Defines the adapter of a calendar block: a block that names one of the

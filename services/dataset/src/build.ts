@@ -7,21 +7,31 @@ import { DATASET_PATH } from "./constants";
 type Indexed<R> = Omit<Field<R>, "label"> & Partial<Pick<Field<R>, "label">>;
 
 /**
- * Builds what every dataset holds: indexes the records for the search,
- * as `@zoobzio/search` indexes records, and keeps what the query calls
- * each field. A dataset with a `path` is indexed by it too, under
- * `DATASET_PATH`, and the query is told of it where it has a label. The records are indexed in the order they are given, so a
- * search answers with their places in it. The result is plain JSON, and
- * holds nothing of the definition's functions: what they gave is in it.
+ * Builds a dataset: indexes the records for the search, as
+ * `@zoobzio/search` indexes records, keeps what the query calls each
+ * field, and holds the records and the service's config beside them. A
+ * dataset with a `path` is indexed by it too, under `DATASET_PATH`, and
+ * the query is told of it where it has a label. The records are indexed
+ * in the order they are given, so a search answers with their places in
+ * it. The result is plain JSON, and holds nothing of the definition's
+ * functions: what they gave is in it.
  *
  * Throws where a field names an operator its matcher has none of, and
  * where a dataset with a path has a field of the path's key.
  */
-export const buildDataset = <R, K extends string>(
-  records: readonly R[],
+export const buildDataset = <R, K extends string, C>(
+  records: R[],
   { search, stopWords, fields = {}, path }: Searching<R>,
-  { kind, version, words, timeZone, locale, now }: BuildOptions<R, K>,
-): Bundle<K> => {
+  {
+    kind,
+    version,
+    words,
+    timeZone,
+    locale,
+    config,
+    now,
+  }: BuildOptions<R, K, C>,
+): Bundle<K, R, C> => {
   const built = (now ?? (() => new Date()))();
   if (path !== undefined && fields[DATASET_PATH] !== undefined)
     throw new Error(
@@ -78,5 +88,7 @@ export const buildDataset = <R, K extends string>(
       timeZone,
       locale,
     }),
+    config,
+    records,
   };
 };

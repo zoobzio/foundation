@@ -92,7 +92,7 @@ describe("buildAll", () => {
     const dataset = openCalendarDataset(
       JSON.parse(await readFile(join(to, file), "utf8")),
     );
-    expect(dataset.bundle.entries.map((entry) => entry.uid)).toEqual([
+    expect(dataset.bundle.records.map((entry) => entry.uid)).toEqual([
       "standup",
     ]);
     expect(dataset.config.fields?.team?.values).toEqual(["Platform"]);

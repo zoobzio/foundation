@@ -9,8 +9,9 @@ import type {
   OpenDataset,
   RecordData,
 } from "./types";
+import type { Service as DatasetService } from "@zoobzio/dataset";
 
-import { buildDataset, openDataset } from "@zoobzio/dataset";
+import { buildDataset, openDataset, valueOf } from "@zoobzio/dataset";
 import {
   TIMELINE_DATASET_KIND,
   TIMELINE_DATASET_VERSION,
@@ -22,10 +23,6 @@ import {
   TIMELINE_DEFAULT_TIME_ZONE,
 } from "./constants";
 import { timeOf } from "./util";
-
-/** The value of a property of a record, by the property's name. */
-const valueOf = (record: object, property: string): unknown =>
-  Object.entries(record).find(([name]) => name === property)?.[1];
 
 /**
  * Defines a timeline dataset: how an app builds the records a timeline
@@ -91,14 +88,11 @@ export const buildTimelineDataset = async <T extends RecordData>(
     return value == null ? null : String(value);
   };
 
-  return {
-    ...buildDataset(records, dataset, {
-      kind: TIMELINE_DATASET_KIND,
-      version: TIMELINE_DATASET_VERSION,
-      words: name,
-      ...context,
-      ...(options.now && { now: options.now }),
-    }),
+  return buildDataset(records, dataset, {
+    kind: TIMELINE_DATASET_KIND,
+    version: TIMELINE_DATASET_VERSION,
+    words: name,
+    ...context,
     config: {
       ...(key !== undefined && { key }),
       ...(at !== undefined && { at }),
@@ -109,8 +103,8 @@ export const buildTimelineDataset = async <T extends RecordData>(
       ...(timeZone !== undefined && { timeZone }),
       ...(locale !== undefined && { locale }),
     },
-    records,
-  };
+    ...(options.now && { now: options.now }),
+  });
 };
 
 /**
@@ -120,45 +114,35 @@ export const buildTimelineDataset = async <T extends RecordData>(
  * index finds them, in the order the timeline runs. The cursor is how
  * many of them came before.
  *
- * What a search found is kept until another is asked, so the batches of
- * one search are cut from one answer.
+ * What a search found is kept by the dataset until another is asked, so
+ * the batches of one search are cut from one answer.
  *
+ * It is handed the bundle, or the dataset service an app loaded it into.
  * Open a dataset once and hand it to each timeline over it. The records
  * are the bundle's own, shared by all of them.
  */
 export const openTimelineDataset = <T extends RecordData>(
-  bundle: DatasetBundle<T>,
+  source: DatasetBundle<T> | DatasetService<DatasetBundle<T>>,
   options: DatasetOptions = {},
 ): OpenDataset<T> => {
-  const { index, query } = openDataset(bundle, {
-    kind: TIMELINE_DATASET_KIND,
-    version: TIMELINE_DATASET_VERSION,
-    timeZone: bundle.config.timeZone ?? TIMELINE_DEFAULT_TIME_ZONE,
-    ...(options.now && { now: options.now }),
-  });
-
-  let asked = "";
-  let found: number[] | null = null;
+  const { dataset, bundle, query } = openDataset(
+    source,
+    { kind: TIMELINE_DATASET_KIND, version: TIMELINE_DATASET_VERSION },
+    options,
+  );
 
   const search = ({
     cursor,
     limit,
-    query,
+    query: text,
     filters,
   }: FetchParams): FetchResult<T> => {
-    const asking = JSON.stringify([query, filters]);
-    if (found === null || asking !== asked) {
-      found = index.search({ text: query, filters });
-      asked = asking;
-    }
+    const found = dataset.search({ text, filters });
     const from = Math.max(0, Number(cursor ?? 0) || 0);
     const size = limit > 0 ? limit : TIMELINE_DEFAULT_LIMIT;
     const to = from + size;
     return {
-      data: found.slice(from, to).flatMap((at) => {
-        const record = bundle.records[at];
-        return record === undefined ? [] : [record];
-      }),
+      data: dataset.read(found.slice(from, to)),
       cursor: to < found.length ? String(to) : null,
     };
   };
@@ -166,6 +150,7 @@ export const openTimelineDataset = <T extends RecordData>(
   const config: Config<T> = { ...bundle.config, ...query };
 
   return {
+    dataset,
     bundle,
     config,
     actions: { fetch: async (params) => search(params) },

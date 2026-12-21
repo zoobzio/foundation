@@ -71,7 +71,7 @@ describe("loadCalendarDataset", () => {
     vi.stubGlobal("fetch", fetch);
     const dataset = await loadCalendarDataset("events");
     expect(fetch).toHaveBeenCalledWith(path);
-    expect(dataset.bundle.entries.map((entry) => entry.uid)).toEqual([
+    expect(dataset.bundle.records.map((entry) => entry.uid)).toEqual([
       "standup",
     ]);
   });

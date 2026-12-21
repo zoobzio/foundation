@@ -223,18 +223,18 @@ already), and the dataset fixes the `timeZone`, the `locale`, the
 The bundle holds none of the definition's functions, only what they gave.
 
 The query gives a field and an operator no meaning, and a backend usually
-does. Here the dataset does, through [`@zoobzio/search`](../../packages/search/),
+does. Here the dataset does, through [`@zoobzio/search`](../search/),
 which indexes the entries as the dataset is built and answers the search
 in a browser. What every kind of dataset has in common, its fields
 and the form of its bundle, is
-[`@zoobzio/dataset`'s](../../packages/dataset/). `search` names the words of an entry the free text is
+[`@zoobzio/dataset`'s](../dataset/). `search` names the words of an entry the free text is
 looked for in, its title and its description by default, and `false`
 leaves the dataset with none; `stopWords` are the words left out of it,
 English's by default for an English locale. Each of `fields` is a field of the query,
 its `label`, and how the index reads it off an entry: `read` gives one
 value, many, or none, `match` names the matcher its operators belong to,
 `text`, `number`, `date`, or `datetime`, and `operators` are the ones
-the field offers. [The matchers](../../packages/search/#matchers) and what each
+the field offers. [The matchers](../search/#matchers) and what each
 operator compares are the index's.
 
 A `text` field suggests every value the entries hold, a `date` or
@@ -248,10 +248,13 @@ entry is answered whole, and any other where it meets the range. A field
 is read off the entry, never off one occurrence of it.
 `dataset.search(params)` is the same answer, at once.
 
-The bundle is `{ kind, version, built, config, fields, entries, spans,
-index }`: the entries, the span of each that does not recur, and the
-index over them.
+The bundle is `{ kind, version, built, fields, index, config, records,
+spans }`, as [`@zoobzio/dataset`](../dataset/#building)
+builds one, and `spans` beside it: the entries are its `records`, and
+`spans` holds the span of each that does not recur.
 
+`openCalendarDataset` takes the bundle, or the [`DatasetService`](../dataset/) an
+app loaded it into, which holds the bundle and keeps what a search found.
 Open a dataset once and hand it to each calendar over it: each has a
 container of its own, and all of them read one copy of the entries. A
 dataset has no `save` and no `refresh`: a command changes the entries of

@@ -9,6 +9,8 @@ event emitter, the state container proxy, and their types) live in
 | ---------------------------------- | -------------------------------------------------------------------------------------------------------------- |
 | [`@zoobzio/query`](./query/)       | Query service: committed text and field filters over a field schema, plus a draft that composes them           |
 | [`@zoobzio/sync`](./sync/)         | Sync service: a polling interval a visitor sets, the mark of the last sync, the loop that polls since          |
+| [`@zoobzio/search`](./search/)     | Search service: records read into an index as they are added, free text and field filters, snapshots           |
+| [`@zoobzio/dataset`](./dataset/)   | Dataset service: the records of a service built ahead, loaded once, the search of them, and what it found      |
 | [`@zoobzio/browser`](./browser/)   | Browser service: folder trail navigation, file sort, selection, search, action joins                           |
 | [`@zoobzio/explorer`](./explorer/) | Explorer service: a folder tree a branch at a time, expand and collapse, sort, selection, search, datasets     |
 | [`@zoobzio/form`](./form/)         | Form service: payload, per-key validation, touched tracking, submit lifecycle                                  |

@@ -1,60 +1,110 @@
 # @zoobzio/search
 
-The search the headless services share where there is no backend to ask.
-Pure TypeScript, no framework dependency, and no state: records are
-indexed once, as an app is built, into plain JSON, and the index is
-opened in a browser to answer the free text and the field filters a
-[`@zoobzio/query`](../../services/query/) carries.
+Headless search service. Pure TypeScript, no framework dependency.
 
-The query gives a field and an operator no meaning, and a backend usually
-does. Here the index does. A service that reads a dataset built ahead,
-[`@zoobzio/calendar`](../../services/calendar/#datasets) and
-[`@zoobzio/timeline`](../../services/timeline/#datasets), builds its
-index with this and answers its fetch from it.
+The search of records a consumer has in hand, where there is no backend
+to ask: `SearchService` reads records into an index as they are added,
+and answers the free text and the field filters a
+[`@zoobzio/query`](../query/) carries with the keys of the records they
+leave. The query gives a field and an operator no meaning, and a backend
+usually does. Here the search does.
+
+It holds no record, and decides nothing of when records are read. A
+consumer with its records at hand loads them where it runs, and adds and
+removes as they change. An app that knows its records as it is built
+loads them there, serves the [snapshot](#building-ahead) as a file, and
+restores it in a browser, which then reads no record at all: so a
+[`@zoobzio/dataset`](../dataset/) does.
 
 ## Usage
+
+```ts
+import { SearchService, createSearchState } from "@zoobzio/search";
+
+const search = new SearchService<Talk>(
+  "talks",
+  { timeZone: "Europe/Amsterdam" },
+  createSearchState(), // or a reactive proxy around it
+  {
+    key: (talk) => talk.slug,
+    text: (talk) => [talk.title, talk.summary],
+    fields: {
+      tag: { read: (talk) => talk.tags },
+      minutes: {
+        match: "number",
+        read: (talk) => talk.minutes,
+        operators: ["over", "under"],
+      },
+      given: {
+        match: "date",
+        read: (talk) => talk.given,
+        operators: ["on", "before", "after"],
+      },
+    },
+  },
+);
+
+search.load(talks);
+search.search({
+  text: "shepherd",
+  filters: [{ key: "minutes", op: "over", value: "30" }],
+}); // ["good-shepherd"]: the keys of the records found
+search.values("tag"); // every tag the records hold: what a value stage suggests
+```
+
+`new SearchService(id, config, state, actions, options?)`: `config` is
+plain data, the zone, the locale, and the stop words; `actions` are how a
+record is read, its `key`, its `text`, and its `fields`.
+
+## Records
+
+| Method          | Does                                                              |
+| --------------- | ----------------------------------------------------------------- |
+| `load(records)` | Holds these records, and none of the ones before them             |
+| `add(records)`  | Adds one or several; one of a key it holds takes that one's place |
+| `remove(keys)`  | Takes out the record of a key, or of each of several              |
+| `has(key)`      | Whether it holds a record of a key                                |
+
+A record is read once, as it is added, and known from then on by its
+key: what `key(record)` gives, a string or a number. The consumer keeps
+the records, and reads the ones a search found by their keys. With no
+`key` a record is known by a count, from zero, so the records of one
+`load` are known by their places among them.
+
+The records are in the order they were added, and one put over another
+keeps its place. Each change moves `revision` and emits `changed`.
+
+## Building ahead
 
 ```ts
 import { buildIndex, openIndex } from "@zoobzio/search";
 
 // As the app is built.
-const index = buildIndex(talks, {
-  text: (talk) => [talk.title, talk.summary],
-  fields: {
-    tag: { read: (talk) => talk.tags },
-    minutes: {
-      match: "number",
-      read: (talk) => talk.minutes,
-      operators: ["over", "under"],
-    },
-    given: {
-      match: "date",
-      read: (talk) => talk.given,
-      operators: ["on", "before", "after"],
-    },
-  },
-  timeZone: "Europe/Amsterdam",
-});
+const index = buildIndex(talks, definition); // load, then snapshot
 JSON.stringify(index); // a file the app serves, beside the records
 
 // In a browser.
-const search = openIndex(index);
-search.search({
-  text: "shepherd",
-  filters: [{ key: "minutes", op: "over", value: "30" }],
-}); // [1]: the places of the records found
-search.values("tag"); // every tag the records hold: what a value stage suggests
+const search = openIndex(index); // a service, restored
 ```
 
-A record is known by its place among the records, so an index is served
-with the records it was built over, in the same order, and a search
-answers with places.
+`snapshot()` is what the search holds as plain JSON, and `restore(index)`
+holds what a snapshot held: the records' values and words, the fields,
+the zone, the locale, and the stop words. A search that was restored is
+asked as any other, and needs no wiring: nothing is read. It takes a
+record out the same; to add one it needs the wiring that reads it, and
+throws without.
+
+`buildIndex(records, definition)` and `openIndex(index)` are the two
+ends of that, each over a service with a plain container.
+`searchOf(definition)` is the service itself. A `definition` is the
+config and the wiring as one piece.
 
 ## The definition
 
-All of it runs as the index is built, and the index holds none of its
+The wiring runs as a record is added, and a snapshot holds none of its
 functions, only what they gave.
 
+- `key(record)`: what a record is known by. A count without it.
 - `text(record)`: the words of a record the free text is looked for in,
   a string or several. Without it the index holds no words.
 - `fields`: the fields a filter names, by key. `read(record)` gives one
@@ -71,8 +121,8 @@ functions, only what they gave.
 - `locale`: the locale a `text` field's values, and the folders of a
   `path` field, are sorted in. Defaults to `en-US`.
 
-`buildIndex` throws where a field names an operator its matcher has none
-of, or a default it does not offer.
+A service throws as it is made where a field names an operator its
+matcher has none of, or a default it does not offer.
 
 ## Matchers
 
@@ -114,6 +164,7 @@ search.search({ text: "logo", filters: [{ key: "dir", value: "media" }] });
 const found = search.search({ text: "logo" }); // once, over the whole tree
 search.branch("dir", "media", found);
 // { records: [3], folders: [{ key: "logos", path: "media/logos", count: 2 }] }
+// The records here have no key of their own: each is known by its place.
 ```
 
 A record is in one place, so `read` gives one path: its folders from the
@@ -134,7 +185,7 @@ folders of one parent in the index's locale. A sort by the field orders
 records so, and `values` lists the folders so.
 
 `branch(key, path, records)` is what a tree draws: one branch of it,
-cut from what a search found. Of the records handed it, the places a
+cut from what a search found. Of the records handed it, the keys a
 `search` answered with, it gives the `records` in the folder at the path
 itself, in the order they were found, and the `folders` right under it
 that the rest are in or under, each with its `key`, its `path`, and the
@@ -144,8 +195,10 @@ index, and cuts every branch it shows from that one answer.
 
 ## Searching
 
-`search({ text, filters }, order?)` answers with the places of the
-records every term of the text is found in and every filter passes.
+`search({ text, filters }, order?)` answers with the keys of the
+records every term of the text is found in and every filter passes. What
+it found is kept until another search is asked or the records change, so
+a consumer that asks page after page of one search searches once.
 
 The text is asked of an index of terms, [MiniSearch](https://github.com/lucaong/minisearch)'s:
 a term matches the words it begins, as a visitor is still typing it, and
@@ -203,22 +256,43 @@ through a sorted list sorts it once.
 order. `fields` is each field's matcher and operators, `text` whether the
 index holds words, and `size` how many records it was built over.
 
-## The index
+## State and events
 
-Plain JSON: `{ version, size, engine, stops, fields }`. `engine` is the
-index of terms, in the form its library serializes, and `null` with no
-`text`; `stops` is the words it was built without, so a search leaves
-out what the build did.
-Each of `fields` holds its matcher, its `values`, each once and in order,
-and `rows`, for each record the places of its values among them.
+`createSearchState()` builds the container: `size`, how many records
+the search holds, and `revision`, which counts the changes to them. The
+index is no part of it: it is large, so the service holds it beside the
+container, where no reactive proxy walks it. The service reads and
+writes the container through the `options` middleware, as every service
+does.
 
-The form is the library's as much as this package's: an index is opened
-by the version of the package that built it. `openIndex` throws for an
-index of another `SEARCH_VERSION`, which moves with the library's form;
-a build writes the index anew, so nothing is carried between versions.
+- `change`: a field of the container was written.
+- `changed`: the records changed, by a load, an add, a remove, or a restore. `{ id, size, revision }`.
 
-An index adds to what a browser downloads, by roughly two thirds of the
-records' own size in a typical case, and is loaded once as it is opened.
-What it buys is a search that stays as fast over a hundred thousand
-records as over a hundred, and one that forgives a term half typed or
-misspelled.
+## The snapshot
+
+Plain JSON: `{ version, size, keys, timeZone, locale, engine, stops,
+fields }`. `keys` is what each record is known by, in their order, left
+out where each is known by its place. `engine` is the index of terms, in
+the form its library serializes, and `null` with no `text`; `stops` is
+the words it leaves out, so a search restored leaves out what the build
+did. Each of `fields` holds its matcher, its `values`, each once and in
+order, and `rows`, for each record the places of its values among them.
+
+The form is the library's as much as this package's: a snapshot is
+restored by the version of the package that took it. `restore` throws
+for one of another `SEARCH_VERSION`, which moves with the library's
+form; a build writes its snapshot anew, so nothing is carried between
+versions.
+
+A snapshot adds to what a browser downloads, by roughly two thirds of
+the records' own size in a typical case, and is loaded once as it is
+restored. What it buys is a search that stays as fast over a hundred
+thousand records as over a hundred, and one that forgives a term half
+typed or misspelled.
+
+## What a change costs
+
+The index of terms takes a record in, and lets one go, as it happens.
+The fields are put in order again the first time something is asked
+after a change, all of them at once: adding ten thousand records one at
+a time costs one ordering, where the search is asked after the last.

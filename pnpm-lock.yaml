@@ -354,6 +354,9 @@ importers:
       '@zoobzio/code':
         specifier: workspace:*
         version: link:../../services/code
+      '@zoobzio/dataset':
+        specifier: workspace:*
+        version: link:../../services/dataset
       '@zoobzio/editor':
         specifier: workspace:*
         version: link:../../services/editor
@@ -564,18 +567,6 @@ importers:
         specifier: 'catalog:'
         version: 5.0.3(@types/node@26.6.6)(@vitest/coverage-v8@5.0.3)(happy-dom@20.10.6)(vite@8.3.5(@types/node@26.6.6)(esbuild@0.28.1)(jiti@2.7.0)(terser@5.49.0)(yaml@2.9.1))
 
-  packages/dataset:
-    dependencies:
-      '@zoobzio/kit':
-        specifier: workspace:*
-        version: link:../kit
-      '@zoobzio/query':
-        specifier: workspace:*
-        version: link:../../services/query
-      '@zoobzio/search':
-        specifier: workspace:*
-        version: link:../search
-
   packages/icons:
     dependencies:
       icon-sheets:
@@ -684,15 +675,6 @@ importers:
         specifier: 'catalog:'
         version: 4.6.7
 
-  packages/search:
-    dependencies:
-      minisearch:
-        specifier: 'catalog:'
-        version: 7.2.0
-      temporal-polyfill:
-        specifier: 'catalog:'
-        version: 1.0.8
-
   packages/theme:
     dependencies:
       '@untheme/aurora':
@@ -765,7 +747,7 @@ importers:
     dependencies:
       '@zoobzio/dataset':
         specifier: workspace:*
-        version: link:../../packages/dataset
+        version: link:../dataset
       '@zoobzio/kit':
         specifier: workspace:*
         version: link:../../packages/kit
@@ -796,6 +778,18 @@ importers:
       '@zoobzio/kit':
         specifier: workspace:*
         version: link:../../packages/kit
+
+  services/dataset:
+    dependencies:
+      '@zoobzio/kit':
+        specifier: workspace:*
+        version: link:../../packages/kit
+      '@zoobzio/query':
+        specifier: workspace:*
+        version: link:../query
+      '@zoobzio/search':
+        specifier: workspace:*
+        version: link:../search
 
   services/editor:
     dependencies:
@@ -831,7 +825,7 @@ importers:
     dependencies:
       '@zoobzio/dataset':
         specifier: workspace:*
-        version: link:../../packages/dataset
+        version: link:../dataset
       '@zoobzio/kit':
         specifier: workspace:*
         version: link:../../packages/kit
@@ -915,6 +909,18 @@ importers:
         specifier: 'catalog:'
         version: 0.3.0
 
+  services/search:
+    dependencies:
+      '@zoobzio/kit':
+        specifier: workspace:*
+        version: link:../../packages/kit
+      minisearch:
+        specifier: 'catalog:'
+        version: 7.2.0
+      temporal-polyfill:
+        specifier: 'catalog:'
+        version: 1.0.8
+
   services/sync:
     dependencies:
       '@zoobzio/kit':
@@ -928,7 +934,7 @@ importers:
         version: 9.3.1
       '@zoobzio/dataset':
         specifier: workspace:*
-        version: link:../../packages/dataset
+        version: link:../dataset
       '@zoobzio/kit':
         specifier: workspace:*
         version: link:../../packages/kit
@@ -946,7 +952,7 @@ importers:
     dependencies:
       '@zoobzio/dataset':
         specifier: workspace:*
-        version: link:../../packages/dataset
+        version: link:../dataset
       '@zoobzio/kit':
         specifier: workspace:*
         version: link:../../packages/kit

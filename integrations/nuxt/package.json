@@ -53,6 +53,7 @@
     "@zoobzio/blocks": "workspace:*",
     "@zoobzio/browser": "workspace:*",
     "@zoobzio/calendar": "workspace:*",
+    "@zoobzio/dataset": "workspace:*",
     "@zoobzio/code": "workspace:*",
     "@zoobzio/editor": "workspace:*",
     "@zoobzio/explorer": "workspace:*",

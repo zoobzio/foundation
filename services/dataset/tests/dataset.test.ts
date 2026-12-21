@@ -1,11 +1,14 @@
-// What every dataset holds is built once and opened in a browser: the
-// tests build one over a few records, send it through JSON as a served
-// file is, and read the index and the query's config off the open one.
+// A dataset is built once and opened in a browser: the tests build one
+// over a few records, send it through JSON as a served file is, and read
+// the index and the query's config off the open one.
 import { describe, expect, it } from "vitest";
 import { buildDataset } from "../src/build";
 import { openDataset } from "../src/open";
 import { DATASET_PATH } from "../src/constants";
 import type { Bundle, Searching } from "../src/types";
+
+type Settings = { title: string };
+type Built = Bundle<"talks", Talk, Settings>;
 
 type Talk = { title: string; speaker: string; minutes: number; given: string };
 
@@ -32,7 +35,7 @@ const searching: Searching<Talk> = {
   },
 };
 
-const build = (overrides: Searching<Talk> = {}): Bundle<"talks"> =>
+const build = (overrides: Searching<Talk> = {}): Built =>
   JSON.parse(
     JSON.stringify(
       buildDataset(
@@ -44,19 +47,15 @@ const build = (overrides: Searching<Talk> = {}): Bundle<"talks"> =>
           words: (talk) => talk.title,
           timeZone: "UTC",
           locale: "en-US",
+          config: { title: "Talks" },
           now: () => NOW,
         },
       ),
     ),
   );
 
-const open = (bundle: Bundle = build()) =>
-  openDataset(bundle, {
-    kind: "talks",
-    version: 3,
-    timeZone: "UTC",
-    now: () => NOW,
-  });
+const open = (bundle: Built = build()) =>
+  openDataset(bundle, { kind: "talks", version: 3 }, { now: () => NOW });
 
 describe("buildDataset", () => {
   it("is stamped with its kind, its version, and when it was built", () => {
@@ -64,6 +63,14 @@ describe("buildDataset", () => {
     expect(bundle.kind).toBe("talks");
     expect(bundle.version).toBe(3);
     expect(bundle.built).toBe("2026-03-05T12:00:00Z");
+  });
+
+  it("holds the records, the service's config, and the zone and the locale they were indexed in", () => {
+    const bundle = build();
+    expect(bundle.records).toEqual(talks);
+    expect(bundle.config).toEqual({ title: "Talks" });
+    expect(bundle.index.timeZone).toBe("UTC");
+    expect(bundle.index.locale).toBe("en-US");
   });
 
   it("keeps what the query calls each field, and what was said of its values", () => {
@@ -174,7 +181,7 @@ describe("openDataset", () => {
   });
 
   it("does not open another kind, or another version", () => {
-    expect(() => open({ ...build(), kind: "calendar" })).toThrow(
+    expect(() => open({ ...build(), kind: "calendar" as "talks" })).toThrow(
       "Not a talks dataset: calendar",
     );
     expect(() => open({ ...build(), version: 2 })).toThrow(
@@ -185,7 +192,7 @@ describe("openDataset", () => {
 
 describe("a dataset with a path", () => {
   const filed = (path: Searching<Talk>["path"]) => build({ path });
-  const under = (bundle: Bundle, value: string) =>
+  const under = (bundle: Built, value: string) =>
     open(bundle).index.search({
       filters: [{ key: DATASET_PATH, op: "under", value }],
     });

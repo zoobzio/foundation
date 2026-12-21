@@ -1,5 +1,7 @@
 import type { ColumnType, SortDirection, StateKey } from "./types";
 
+import { DATASET_MATCHES } from "@zoobzio/dataset";
+
 /** Default file sort direction. */
 export const EXPLORER_DEFAULT_SORT_DIRECTION: SortDirection = "asc";
 
@@ -47,7 +49,7 @@ export const EXPLORER_STATE_FIELDS: Record<StateKey, null> = {
 export const EXPLORER_DATASET_KIND = "explorer";
 
 /** The version of the bundle's form. A bundle of another is not opened. */
-export const EXPLORER_DATASET_VERSION = 1;
+export const EXPLORER_DATASET_VERSION = 2;
 
 /**
  * The matcher of `@zoobzio/search` a dataset compares a column's values
@@ -58,16 +60,4 @@ export const EXPLORER_DATASET_VERSION = 1;
 export const EXPLORER_DATASET_MATCHES: Record<
   ColumnType,
   "text" | "number" | "date" | "datetime" | null
-> = {
-  text: "text",
-  enum: "text",
-  boolean: "text",
-  url: "text",
-  number: "number",
-  currency: "number",
-  filesize: "number",
-  date: "date",
-  datetime: "datetime",
-  image: null,
-  action: null,
-};
+> = DATASET_MATCHES;
