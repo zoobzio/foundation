@@ -2,20 +2,12 @@
 // from a definition, sends it through JSON as a served file is, and asks
 // the opened dataset what a calendar would.
 import { describe, expect, it, vi } from "vitest";
-import {
-  buildCalendarDataset,
-  defineCalendarDataset,
-  openCalendarDataset,
-} from "../src/dataset";
+import { buildSeriesDataset, defineSeriesDataset } from "@zoobzio/dataset";
+import type { Field, SeriesBundle, SeriesDefinition } from "@zoobzio/dataset";
+import { openCalendarDataset } from "../src/dataset";
 import { CalendarService } from "../src/service";
 import { createCalendarState } from "../src/state";
-import type {
-  DatasetBundle,
-  DatasetDefinition,
-  DatasetField,
-  Doc,
-  FetchParams,
-} from "../src/types";
+import type { FetchParams } from "../src/types";
 import type { JSCalendar } from "../src";
 import { event } from "./data";
 
@@ -47,7 +39,7 @@ const entries = (): JSCalendar.Entry[] => [
   }),
 ];
 
-const fields: Record<string, DatasetField> = {
+const fields: Record<string, Field<JSCalendar.Entry>> = {
   team: {
     label: "Team",
     read: (entry) => Object.keys(entry.categories ?? {}),
@@ -68,11 +60,20 @@ const fields: Record<string, DatasetField> = {
   },
 };
 
+// A series of entries: each record is read by what an entry calls it.
 const build = async (
-  overrides: Partial<Omit<DatasetDefinition<Doc>, "read">> = {},
-): Promise<DatasetBundle> => {
-  const bundle = await buildCalendarDataset(
-    defineCalendarDataset({ load: entries, fields, ...overrides }),
+  overrides: Partial<SeriesDefinition<JSCalendar.Entry>> = {},
+): Promise<SeriesBundle<JSCalendar.Entry>> => {
+  const bundle = await buildSeriesDataset(
+    defineSeriesDataset<JSCalendar.Entry>({
+      load: entries,
+      key: "uid",
+      at: "start",
+      label: "title",
+      search: (entry) => [entry.title, entry.description],
+      fields,
+      ...overrides,
+    }),
     { now: () => NOW },
   );
   return JSON.parse(JSON.stringify(bundle));
@@ -86,125 +87,6 @@ const params = (overrides: Partial<FetchParams> = {}): FetchParams => ({
 });
 
 const uids = (found: JSCalendar.Entry[]) => found.map((entry) => entry.uid);
-
-describe("defineCalendarDataset", () => {
-  it("marks the definition as a calendar's, with the identity reader", () => {
-    const dataset = defineCalendarDataset({ load: entries });
-    expect(dataset.kind).toBe("calendar");
-    const source = entries();
-    expect(dataset.read(source, { timeZone: "UTC", locale: "en-US" })).toBe(
-      source,
-    );
-  });
-
-  it("keeps a reader of the consumer's own form", async () => {
-    const dataset = defineCalendarDataset({
-      load: () => ({ items: entries() }),
-      read: (source: { items: JSCalendar.Entry[] }) => source.items,
-    });
-    const bundle = await buildCalendarDataset(dataset);
-    expect(uids(bundle.records)).toEqual(["standup", "review", "launch"]);
-  });
-});
-
-describe("buildCalendarDataset", () => {
-  it("hands the load the zone and the locale the dataset reads in", async () => {
-    const load = vi.fn(entries);
-    await build({ load, timeZone: "Europe/Amsterdam", locale: "nl-NL" });
-    expect(load).toHaveBeenCalledWith({
-      timeZone: "Europe/Amsterdam",
-      locale: "nl-NL",
-    });
-  });
-
-  it("holds the config, the stamp, and nothing of the functions", async () => {
-    const bundle = await build({ timeZone: "Europe/Amsterdam", view: "week" });
-    expect(bundle.kind).toBe("calendar");
-    expect(bundle.version).toBe(2);
-    expect(bundle.built).toBe("2026-03-04T12:00:00Z");
-    expect(bundle.config).toEqual({
-      timeZone: "Europe/Amsterdam",
-      view: "week",
-    });
-    expect(bundle.fields.team).toEqual({ label: "Team" });
-    expect(JSON.parse(JSON.stringify(bundle))).toEqual(bundle);
-  });
-
-  it("indexes each field off each entry, by its matcher", async () => {
-    const { index } = await build({ timeZone: "Europe/Amsterdam" });
-    expect(index.size).toBe(3);
-    expect(index.fields.team).toEqual({
-      match: "text",
-      operators: ["is", "is not", "contains"],
-      defaultOperator: "is",
-      values: ["Design", "Platform"],
-      rows: [[1, 0], [0], [1]],
-    });
-    expect(index.fields.priority?.values).toEqual([1, 5, 9]);
-    // An instant is the day it is in the dataset's zone.
-    expect(index.fields.updated?.values).toEqual([
-      "2026-02-02",
-      "2026-02-10",
-      "2026-03-01",
-    ]);
-  });
-
-  it("indexes the words of each entry, and spans the ones that do not recur", async () => {
-    const bundle = await build();
-    expect(bundle.index.engine).not.toBeNull();
-    expect((await build({ search: false })).index.engine).toBeNull();
-    expect(bundle.spans).toEqual([
-      null,
-      ["2026-03-10T14:00:00Z", "2026-03-10T15:00:00Z"],
-      ["2026-05-01T10:00:00Z", "2026-05-01T11:00:00Z"],
-    ]);
-  });
-
-  it("suggests what a field is told to, or nothing", async () => {
-    const bundle = await build({
-      fields: {
-        team: { ...fields.team!, values: ["Design"] },
-        free: { label: "Free", read: (entry) => entry.title, values: false },
-      },
-    });
-    expect(bundle.fields.team?.values).toEqual(["Design"]);
-    expect(bundle.fields.free).toEqual({ label: "Free", free: true });
-    const { config } = openCalendarDataset(bundle);
-    expect(config.fields?.team?.values).toEqual(["Design"]);
-    expect(config.fields?.free?.values).toBeUndefined();
-  });
-
-  it("rejects an operator the matcher has none of", async () => {
-    await expect(
-      build({
-        fields: {
-          team: { label: "Team", read: () => null, operators: ["over"] },
-        },
-      }),
-    ).rejects.toThrow(/"team".*"over"/);
-  });
-
-  it("rejects a default operator the field does not offer", async () => {
-    await expect(
-      build({
-        fields: {
-          team: {
-            label: "Team",
-            read: () => null,
-            operators: ["is"],
-            defaultOperator: "contains",
-          },
-        },
-      }),
-    ).rejects.toThrow(/"team".*"contains"/);
-  });
-
-  it("rejects where the load does", async () => {
-    await expect(
-      build({ load: () => Promise.reject(new Error("down")) }),
-    ).rejects.toThrow("down");
-  });
-});
 
 describe("openCalendarDataset", () => {
   it("answers with the recurring entries whole and the rest inside the range", async () => {
@@ -329,6 +211,20 @@ describe("openCalendarDataset", () => {
     });
   });
 
+  it("suggests what a field is told to, or nothing", async () => {
+    const bundle = await build({
+      fields: {
+        team: { ...fields.team!, values: ["Design"] },
+        free: { label: "Free", read: (entry) => entry.title, values: false },
+      },
+    });
+    expect(bundle.fields.team?.values).toEqual(["Design"]);
+    expect(bundle.fields.free).toEqual({ label: "Free", free: true });
+    const { config } = openCalendarDataset(bundle);
+    expect(config.fields?.team?.values).toEqual(["Design"]);
+    expect(config.fields?.free?.values).toBeUndefined();
+  });
+
   it("gives the query its fields, and days to a date field", async () => {
     const { config } = openCalendarDataset(await build(), { now: () => NOW });
     expect(config.searchable).toBe(true);
@@ -357,11 +253,79 @@ describe("openCalendarDataset", () => {
   it("does not open another kind, or another version", async () => {
     const bundle = await build();
     expect(() =>
-      openCalendarDataset({ ...bundle, kind: "table" as "calendar" }),
-    ).toThrow(/Not a calendar dataset/);
+      openCalendarDataset({ ...bundle, kind: "records" as "series" }),
+    ).toThrow(/Not a series dataset/);
     expect(() => openCalendarDataset({ ...bundle, version: 3 })).toThrow(
       /version 3/,
     );
+  });
+
+  it("makes an event of a record that is no entry, by what the series reads of it", async () => {
+    type Shift = { id: number; who: string; from: unknown; to?: string };
+    const shifts: Shift[] = [
+      {
+        id: 1,
+        who: "Ada",
+        from: "2026-03-10T09:00:00Z",
+        to: "2026-03-10T17:30:00Z",
+      },
+      { id: 2, who: "Grace", from: "2026-03-12" },
+      { id: 3, who: "Alan", from: "2026-03-14T08:00:00" },
+      { id: 4, who: "Nobody", from: "whenever" },
+    ];
+    const bundle: SeriesBundle<Shift> = JSON.parse(
+      JSON.stringify(
+        await buildSeriesDataset(
+          defineSeriesDataset<Shift>({
+            load: () => shifts,
+            at: "from",
+            end: "to",
+            label: "who",
+            timeZone: "Europe/Amsterdam",
+          }),
+          { now: () => NOW },
+        ),
+      ),
+    );
+    const { search, config } = openCalendarDataset(bundle);
+    expect(config.timeZone).toBe("Europe/Amsterdam");
+    expect(search(params())).toEqual([
+      {
+        "@type": "Event",
+        uid: "1",
+        updated: "2026-03-04T12:00:00Z",
+        // 09:00 UTC, as Amsterdam reads it.
+        start: "2026-03-10T10:00:00",
+        timeZone: "Europe/Amsterdam",
+        title: "Ada",
+        duration: "PT8H30M",
+      },
+      {
+        "@type": "Event",
+        uid: "2",
+        updated: "2026-03-04T12:00:00Z",
+        start: "2026-03-12T00:00:00",
+        timeZone: "Europe/Amsterdam",
+        title: "Grace",
+        showWithoutTime: true,
+      },
+      {
+        "@type": "Event",
+        uid: "3",
+        updated: "2026-03-04T12:00:00Z",
+        start: "2026-03-14T08:00:00",
+        timeZone: "Europe/Amsterdam",
+        title: "Alan",
+      },
+    ]);
+    expect(uids(search(params({ query: "grace" })))).toEqual(["2"]);
+  });
+
+  it("reads the dataset service it is handed, as any other reader of the series does", async () => {
+    const first = openCalendarDataset(await build());
+    const second = openCalendarDataset(first.dataset);
+    expect(second.dataset).toBe(first.dataset);
+    expect(uids(second.search(params()))).toEqual(["standup", "review"]);
   });
 
   it("serves any number of calendars, each its own", async () => {

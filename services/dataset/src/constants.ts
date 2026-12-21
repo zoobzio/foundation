@@ -40,3 +40,23 @@ export const DATASET_MATCHES: Record<
   image: null,
   action: null,
 };
+
+/** The zone and the locale a dataset is read in where its definition names none. */
+export const DATASET_DEFAULT_TIME_ZONE = "UTC";
+export const DATASET_DEFAULT_LOCALE = "en-US";
+
+/**
+ * A records dataset, as a dataset service is told of one: the kind a
+ * build tells it by, and the version of its form.
+ */
+export const RECORDS_DATASET = { kind: "records", version: 1 } as const;
+
+/** A directory dataset, as a dataset service is told of one. */
+export const DIRECTORY_DATASET = { kind: "directory", version: 1 } as const;
+
+/** A series dataset, as a dataset service is told of one. */
+export const SERIES_DATASET = { kind: "series", version: 1 } as const;
+
+/** The properties a series reads a record by where its definition names none. */
+export const SERIES_DEFAULT_KEY = "id";
+export const SERIES_DEFAULT_AT = "at";

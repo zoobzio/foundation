@@ -4,7 +4,7 @@
 // What it answers is built into a file the app serves, and every table
 // block that names `sermons` reads that one file, a page at a time: the
 // search, the sorts, and the pages are answered in the visitor's browser.
-import { defineTableDataset } from "@zoobzio/table";
+import { defineRecordsDataset } from "@zoobzio/dataset";
 
 /** A sermon of the archive, as the backend serves one. */
 type Sermon = {
@@ -33,7 +33,7 @@ const TITLES = [
 
 const started = Date.now() - HOUR;
 
-export default defineTableDataset<Sermon>({
+export default defineRecordsDataset<Sermon>({
   // As a table with no sort shows them: the latest first.
   load: () =>
     Array.from({ length: 60 }, (_, index) => ({
@@ -48,34 +48,30 @@ export default defineTableDataset<Sermon>({
     })),
   key: "slug",
   columns: [
-    { accessorKey: "title", size: 220, meta: { label: "Title" } },
-    { accessorKey: "speaker", meta: { label: "Speaker", type: "enum" } },
-    { accessorKey: "series", meta: { label: "Series", type: "enum" } },
+    { key: "title", label: "Title", sortable: true },
+    { key: "speaker", label: "Speaker", type: "enum", sortable: true },
+    { key: "series", label: "Series", type: "enum", sortable: true },
     {
-      accessorKey: "minutes",
-      size: 96,
-      meta: {
-        label: "Minutes",
-        type: "number",
-        operators: ["over", "under"],
-        defaultOperator: "over",
-      },
+      key: "minutes",
+      label: "Minutes",
+      type: "number",
+      sortable: true,
+      operators: ["over", "under"],
+      defaultOperator: "over",
     },
     {
-      accessorKey: "given",
-      meta: {
-        label: "Given",
-        type: "datetime",
-        operators: ["on", "before", "after"],
-      },
+      key: "given",
+      label: "Given",
+      type: "datetime",
+      sortable: true,
+      operators: ["on", "before", "after"],
     },
     {
-      accessorKey: "recorded",
-      size: 104,
-      meta: { label: "Recorded", type: "boolean" },
+      key: "recorded",
+      label: "Recorded",
+      type: "boolean",
       read: (sermon) => (sermon.recorded ? "Yes" : "No"),
     },
   ],
-  initialState: { sorting: [{ id: "given", desc: true }] },
   search: (sermon) => [sermon.title, sermon.speaker],
 });

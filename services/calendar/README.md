@@ -175,90 +175,77 @@ polls only while a view watches it; see its README for the loop.
 
 ## Datasets
 
-A calendar with no backend behind it reads a **dataset**: its entries,
-built once into a file an app serves beside its pages, with what a search
-asks of each read off it ahead. A dataset is defined, built, and opened:
+A calendar with no backend behind it reads a **series dataset**: records
+in time, built once into a file an app serves beside its pages. The
+dataset is [`@zoobzio/dataset`'s](../dataset/#a-series), which defines
+it and builds it; a [timeline](../timeline/#datasets) reads the same
+one. The calendar opens it:
 
 ```ts
-import {
-  buildCalendarDataset,
-  defineCalendarDataset,
-  openCalendarDataset,
-} from "@zoobzio/calendar";
+import { buildSeriesDataset, defineSeriesDataset } from "@zoobzio/dataset";
+import { openCalendarDataset } from "@zoobzio/calendar";
 
-// As the app is built.
-const events = defineCalendarDataset({
-  load: () => api.events(),
-  timeZone: "Europe/Amsterdam",
-  fields: {
-    team: {
-      label: "Team",
-      read: (entry) => Object.keys(entry.categories ?? {}),
+// As the app is built: a series of JSCalendar entries.
+const bundle = await buildSeriesDataset(
+  defineSeriesDataset<JSCalendar.Entry>({
+    load: () => api.events(),
+    key: "uid",
+    at: "start",
+    label: "title",
+    timeZone: "Europe/Amsterdam",
+    fields: {
+      group: {
+        label: "Group",
+        read: (entry) => Object.keys(entry.categories ?? {}),
+      },
     },
-    updated: {
-      label: "Updated",
-      match: "date",
-      read: (entry) => entry.updated,
-      operators: ["on", "before", "after"],
-    },
-  },
-});
-const bundle = await buildCalendarDataset(events); // plain JSON
+  }),
+);
 
 // In a browser.
 const dataset = openCalendarDataset(bundle);
+const config = {
+  ...dataset.config,
+  firstDayOfWeek: "mo",
+  view: "week",
+} as const;
 const calendar = new CalendarService(
   "events",
-  dataset.config,
-  createCalendarState(dataset.config),
+  config,
+  createCalendarState(config),
   dataset.actions,
 );
 ```
 
-The definition is how the entries are had, and all of it runs in the
-build: `load` fetches them, in the consumer's form, `read` is the reader
-that takes them to JSCalendar (none for entries that are JSCalendar
-already), and the dataset fixes the `timeZone`, the `locale`, the
-`firstDayOfWeek`, the `views`, and the `view` of every calendar over it.
-The bundle holds none of the definition's functions, only what they gave.
+`openCalendarDataset` answers with the `config` and the `actions` of a
+calendar over the dataset: the series' `timeZone` and `locale`, the
+query's `fields`, the identity codec, and a `fetch`. The views a
+calendar has, the one it opens in, and the day its week starts on are
+the calendar's own, laid over the config.
 
-The query gives a field and an operator no meaning, and a backend usually
-does. Here the dataset does, through [`@zoobzio/search`](../search/),
-which indexes the entries as the dataset is built and answers the search
-in a browser. What every kind of dataset has in common, its fields
-and the form of its bundle, is
-[`@zoobzio/dataset`'s](../dataset/). `search` names the words of an entry the free text is
-looked for in, its title and its description by default, and `false`
-leaves the dataset with none; `stopWords` are the words left out of it,
-English's by default for an English locale. Each of `fields` is a field of the query,
-its `label`, and how the index reads it off an entry: `read` gives one
-value, many, or none, `match` names the matcher its operators belong to,
-`text`, `number`, `date`, or `datetime`, and `operators` are the ones
-the field offers. [The matchers](../search/#matchers) and what each
-operator compares are the index's.
+A record of the series is read as an entry one of two ways:
 
-A `text` field suggests every value the entries hold, a `date` or
-`datetime` field days, through the query's `dateValues`; `values: false` leaves a field
-free entry, and a list is suggested as given.
+- A record that is a JSCalendar entry already, an `Event` or a `Task`
+  with a `uid`, is the entry, with all it says: its duration, what it
+  recurs by, its zone. A series of entries is read by `uid`, `start`,
+  and `title`, as above.
+- Any other record is an event made of what the series reads of it: told
+  by its `key`, called by its `label`, starting at its `at` as the
+  dataset's zone reads it, and lasting until its `end` where the series
+  names one. A time written as a day alone, `2026-03-12`, is a day with
+  no time. A record whose time does not read as one is no entry.
 
-An open dataset answers a fetch from its index: a term of the free text
-matches the words it begins and, where it is long, the words it nearly
-spells, every term must be found and every filter must pass, a recurring
-entry is answered whole, and any other where it meets the range. A field
-is read off the entry, never off one occurrence of it.
-`dataset.search(params)` is the same answer, at once.
+So the posts of a timeline are events on a calendar, a day each, and the
+entries of a calendar are records of a timeline, each once, where it
+first starts.
 
-The bundle is `{ kind, version, built, fields, index, config, records,
-spans }`, as [`@zoobzio/dataset`](../dataset/#building)
-builds one, and `spans` beside it: the entries are its `records`, and
-`spans` holds the span of each that does not recur.
+The fetch is answered from the dataset's index: the entries the free
+text and the filters leave, a recurring one whole and any other where it
+meets the range. `dataset.search(params)` is the same answer, at once.
 
-`openCalendarDataset` takes the bundle, or the [`DatasetService`](../dataset/) an
-app loaded it into, which holds the bundle and keeps what a search found.
-Open a dataset once and hand it to each calendar over it: each has a
-container of its own, and all of them read one copy of the entries. A
-dataset has no `save` and no `refresh`: a command changes the entries of
-the calendar it was called on, and nothing else.
+It takes the bundle, or the [`DatasetService`](../dataset/) an app
+loaded it into: hand a calendar and a timeline the one service, and both
+read one copy of the records.
 
 ## Occurrences
 

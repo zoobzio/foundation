@@ -802,60 +802,48 @@ and a block's `draw` are checked against them:
 | `list`     | `block-list.vue`     | `{ heading, items, action }`: an entry per row, each with a time              | `ordered`, `time` (locale, zone, date, time) |
 | `embed`    | `block-embed.vue`    | `{ src, title }`: a frame, for an `http`, `https`, or same-site address alone | `ratio`, `loading`, `fullscreen`             |
 | `calendar` | `block-calendar.vue` | `{ dataset, heading, clauses }`: a calendar over a dataset, by its name       | `view`, `search`                             |
-| `timeline` | `block-timeline.vue` | `{ dataset, heading, clauses }`: a timeline over a dataset, by its name       | `group`, `search`                            |
+| `timeline` | `block-timeline.vue` | `{ dataset, heading, clauses }`: a timeline over a dataset, by its name       | `group`, `limit`, `search`                   |
 | `table`    | `block-table.vue`    | `{ dataset, heading, clauses }`: a table over a dataset, by its name          | `pageSize`, `search`                         |
 | `explorer` | `block-explorer.vue` | `{ dataset, heading, clauses }`: an explorer over a dataset, by its name      | `search`                                     |
 | `browser`  | `block-browser.vue`  | `{ dataset, heading, clauses }`: a browser over a dataset, by its name        | `search`                                     |
 
-The calendar block draws a calendar over a
-[dataset](../../services/calendar/#datasets) of `@zoobzio/calendar`, and
-holds the dataset's name alone: a page carries none of its entries. Its
-`load` prop opens a dataset by name, `(dataset) => Promise<OpenDataset>`,
-and is asked once the block is mounted, so a page built ahead draws the
-block as `pending` and the calendar opens on the visitor's today. Each
-block has a calendar service and a container of its own, so blocks over
-one dataset share its entries and nothing of where each stands. `clauses`
-are what the search starts from, `view` the view the calendar opens in
-(`default` is the dataset's), and `search` whether the search is drawn.
-The root carries `data-status`: `pending`, `ready`, or `failed`, each of
-the last two a slot. `useBlockCalendar` is the same over a consumer's own
-component. A `load` reaches the block through the blocks' `pt.renderer`,
-or from a layer's wrapper, as `@zoobzio/nuxt`'s does.
+The last five draw a service over a [dataset](../../services/dataset/)
+of `@zoobzio/dataset`, built ahead, and hold the dataset's name alone: a
+page carries none of its records. There are three kinds of dataset, and
+the blocks over one kind read the same dataset: the calendar and the
+timeline block a [series](../../services/dataset/#a-series), the table
+block [records](../../services/dataset/#records), and the explorer and
+the browser block a [directory](../../services/dataset/#a-directory). So
+a page may show one dataset two ways.
 
-The timeline block is the same over a
-[dataset](../../services/timeline/#datasets) of `@zoobzio/timeline`: the
-dataset's name alone, a `load` asked once the block is mounted, a
-timeline service and a container to a block, and `data-status` on the
-root. The records are read a batch at a time, the latest first unless the
-dataset says otherwise. `group` is what the records are grouped under
-(`default` is the dataset's), and `useBlockTimeline` is the same over a
-consumer's own component.
+Each is the same to use. Its `load` prop opens a dataset by name,
+`(dataset) => Promise<OpenDataset>` of its service, and is asked once
+the block is mounted, so a page built ahead draws the block as
+`pending`. Each block has a service and a container of its own, so
+blocks over one dataset share its records and nothing of where each
+stands. `clauses` are what the search starts from, and `search` whether
+the search is drawn. The root carries `data-status`: `pending`,
+`ready`, or `failed`, each of the last two a slot. A `load` reaches the
+block through the blocks' `pt.renderer`, or from a layer's wrapper, as
+`@zoobzio/nuxt`'s does. `useBlockCalendar`, `useBlockTimeline`,
+`useBlockTable`, `useBlockExplorer`, and `useBlockBrowser` are each the
+same over a consumer's own component.
 
-The table block is the same over a
-[dataset](../../services/table/#datasets) of `@zoobzio/table`: the
-dataset's name alone, a `load` asked once the block is mounted, a table
-service and a container to a block, and `data-status` on the root. The
-rows are searched, sorted, and paged in the visitor's browser, a page at
-a time. `pageSize` is how many rows a page holds (with none stored it is the
-dataset's), and `useBlockTable` is the same over a consumer's own
-component.
+What a block shows of the dataset is the block's `draw`, as the dataset
+says nothing of it, and `default` is the service's own:
 
-The explorer block is the same over a
-[dataset](../../services/explorer/#datasets) of `@zoobzio/explorer`: the
-dataset's name alone, a `load` asked once the block is mounted, an
-explorer service and a container to a block, and `data-status` on the
-root. The tree is opened, searched, and sorted in the visitor's browser,
-a branch at a time, and `useBlockExplorer` is the same over a consumer's
-own component.
-
-The browser block is the same over a
-[dataset](../../services/browser/#datasets) of `@zoobzio/browser`: the
-dataset's name alone, a `load` asked once the block is mounted, a
-browser service and a container to a block, and `data-status` on the
-root. The folders are opened, searched, and sorted in the visitor's
-browser, a folder at a time, and a search goes with the visitor into the
-folder they open. `useBlockBrowser` is the same over a consumer's own
-component.
+- The calendar block opens on the visitor's today. `view` is the view it
+  opens in.
+- The timeline block reads the records a batch at a time, the latest
+  first. `group` is what they are grouped under, and `limit` how many a
+  batch reads.
+- The table block searches, sorts, and pages the rows in the visitor's
+  browser, as they were loaded until a visitor sorts them. `pageSize` is
+  how many rows a page holds.
+- The explorer block opens, searches, and sorts the tree a branch at a
+  time.
+- The browser block opens, searches, and sorts the folders a folder at a
+  time, and a search goes with the visitor into the folder they open.
 
 A card and a list entry are named regions an adapter maps what it has
 onto: `media` (a card) or `time` (an entry), `eyebrow`, `title`,

@@ -15,6 +15,7 @@
     "@zoobzio/blocks": "workspace:*",
     "@zoobzio/browser": "workspace:*",
     "@zoobzio/calendar": "workspace:*",
+    "@zoobzio/dataset": "workspace:*",
     "@zoobzio/explorer": "workspace:*",
     "@zoobzio/form": "workspace:*",
     "@zoobzio/icons": "workspace:*",

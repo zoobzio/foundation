@@ -16,91 +16,81 @@ type NameOf<Kind extends string> = [DatasetsOf<Kind>] extends [never]
   : DatasetsOf<Kind>;
 
 /**
- * The name of a calendar dataset of the app. Any name where the app
- * defines none, as in the layer itself.
+ * The name of a series dataset of the app, which a calendar and a
+ * timeline read. Any name where the app defines none, as in the layer
+ * itself.
  */
-export type CalendarDatasetName = NameOf<"calendar">;
+export type SeriesDatasetName = NameOf<"series">;
 
 /**
- * The name of a timeline dataset of the app. Any name where the app
- * defines none, as in the layer itself.
+ * The name of a records dataset of the app, which a table reads. Any
+ * name where the app defines none, as in the layer itself.
  */
-export type TimelineDatasetName = NameOf<"timeline">;
+export type RecordsDatasetName = NameOf<"records">;
+
+/**
+ * The name of a directory dataset of the app, which an explorer and a
+ * browser read. Any name where the app defines none, as in the layer
+ * itself.
+ */
+export type DirectoryDatasetName = NameOf<"directory">;
 
 /**
  * What `defineCalendarBlock` takes, each optional: what a builder lists
  * the block by, the adapter's settings over the renderer's, the datasets
- * a block of the type may name, all of the app's calendars without them,
+ * a block of the type may name, all of the app's series without them,
  * and the clauses every such block's search starts from.
  */
 export type CalendarBlockOptions = AdapterMeta & {
   draw?: DeepPartial<DrawOf<"calendar">>;
-  datasets?: readonly CalendarDatasetName[];
+  datasets?: readonly SeriesDatasetName[];
   clauses?: Clause[];
 };
 
 /**
  * What `defineTimelineBlock` takes, each optional: what a builder lists
  * the block by, the adapter's settings over the renderer's, the datasets
- * a block of the type may name, all of the app's timelines without them,
+ * a block of the type may name, all of the app's series without them,
  * and the clauses every such block's search starts from.
  */
 export type TimelineBlockOptions = AdapterMeta & {
   draw?: DeepPartial<DrawOf<"timeline">>;
-  datasets?: readonly TimelineDatasetName[];
+  datasets?: readonly SeriesDatasetName[];
   clauses?: Clause[];
 };
-
-/**
- * The name of a table dataset of the app. Any name where the app defines
- * none, as in the layer itself.
- */
-export type TableDatasetName = NameOf<"table">;
 
 /**
  * What `defineTableBlock` takes, each optional: what a builder lists the
  * block by, the adapter's settings over the renderer's, the datasets a
- * block of the type may name, all of the app's tables without them, and
+ * block of the type may name, all of the app's records datasets without them, and
  * the clauses every such block's search starts from.
  */
 export type TableBlockOptions = AdapterMeta & {
   draw?: DeepPartial<DrawOf<"table">>;
-  datasets?: readonly TableDatasetName[];
+  datasets?: readonly RecordsDatasetName[];
   clauses?: Clause[];
 };
-
-/**
- * The name of an explorer dataset of the app. Any name where the app
- * defines none, as in the layer itself.
- */
-export type ExplorerDatasetName = NameOf<"explorer">;
 
 /**
  * What `defineExplorerBlock` takes, each optional: what a builder lists
  * the block by, the adapter's settings over the renderer's, the datasets
- * a block of the type may name, all of the app's explorers without them,
+ * a block of the type may name, all of the app's directories without them,
  * and the clauses every such block's search starts from.
  */
 export type ExplorerBlockOptions = AdapterMeta & {
   draw?: DeepPartial<DrawOf<"explorer">>;
-  datasets?: readonly ExplorerDatasetName[];
+  datasets?: readonly DirectoryDatasetName[];
   clauses?: Clause[];
 };
 
 /**
- * The name of a browser dataset of the app. Any name where the app
- * defines none, as in the layer itself.
- */
-export type BrowserDatasetName = NameOf<"browser">;
-
-/**
  * What `defineBrowserBlock` takes, each optional: what a builder lists
  * the block by, the adapter's settings over the renderer's, the datasets
- * a block of the type may name, all of the app's browsers without them,
+ * a block of the type may name, all of the app's directories without them,
  * and the clauses every such block's search starts from.
  */
 export type BrowserBlockOptions = AdapterMeta & {
   draw?: DeepPartial<DrawOf<"browser">>;
-  datasets?: readonly BrowserDatasetName[];
+  datasets?: readonly DirectoryDatasetName[];
   clauses?: Clause[];
 };

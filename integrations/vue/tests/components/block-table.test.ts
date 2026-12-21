@@ -3,19 +3,17 @@
 // that opens it, and reads what a visitor sees.
 import { describe, expect, it, vi } from "vitest";
 import { flushPromises, mount } from "@vue/test-utils";
-import {
-  buildTableDataset,
-  defineTableDataset,
-  openTableDataset,
-} from "@zoobzio/table";
+import { buildRecordsDataset, defineRecordsDataset } from "@zoobzio/dataset";
+import { openTableDataset } from "@zoobzio/table";
 import type { OpenDataset } from "@zoobzio/table";
 import BlockTable from "../../src/components/block-table.vue";
 
 type Order = { id: string; customer: string; total: number; placed: string };
 
+// As a table with no sort shows them: the latest first.
 const orders: Order[] = [
-  { id: "a", customer: "Ada", total: 40, placed: "2026-03-02T09:00:00Z" },
   { id: "b", customer: "Grace", total: 15, placed: "2026-03-02T16:00:00Z" },
+  { id: "a", customer: "Ada", total: 40, placed: "2026-03-02T09:00:00Z" },
   { id: "c", customer: "Ada", total: 120, placed: "2026-03-01T09:00:00Z" },
 ];
 
@@ -25,26 +23,21 @@ const open = async (): Promise<OpenDataset> =>
   openTableDataset(
     JSON.parse(
       JSON.stringify(
-        await buildTableDataset(
-          defineTableDataset<Order>({
+        await buildRecordsDataset(
+          defineRecordsDataset<Order>({
             load: () => orders,
             key: "id",
             columns: [
-              { accessorKey: "id", meta: { label: "Order" } },
-              { accessorKey: "customer", meta: { label: "Customer" } },
+              { key: "id", label: "Order" },
+              { key: "customer", label: "Customer" },
+              { key: "total", label: "Total", type: "number", sortable: true },
               {
-                accessorKey: "total",
-                meta: { label: "Total", type: "number" },
-              },
-              {
-                accessorKey: "placed",
-                meta: { label: "Placed", type: "datetime" },
+                key: "placed",
+                label: "Placed",
+                type: "datetime",
+                sortable: true,
               },
             ],
-            initialState: {
-              sorting: [{ id: "placed", desc: true }],
-              pagination: { pageIndex: 0, pageSize: 2 },
-            },
           }),
         ),
       ),
@@ -55,7 +48,7 @@ const make = async (props: Record<string, unknown> = {}, slots = {}) => {
   const opened = await open();
   const load = vi.fn(async () => opened);
   const wrapper = mount(BlockTable, {
-    props: { dataset: "orders", load, ...props },
+    props: { dataset: "orders", load, draw: { pageSize: 2 }, ...props },
     slots,
   });
   return { wrapper, load };
@@ -77,7 +70,7 @@ describe("block table", () => {
     expect(load).toHaveBeenCalledWith("orders");
   });
 
-  it("draws a table over the dataset, as it is sorted, under its heading", async () => {
+  it("draws a table over the dataset, as it was loaded, under its heading", async () => {
     const { wrapper } = await make({ heading: "Orders" });
     await flushPromises();
     expect(wrapper.attributes("data-status")).toBe("ready");
@@ -100,13 +93,13 @@ describe("block table", () => {
     expect(ids(wrapper)).toEqual(["c", "a"]);
   });
 
-  it("holds as many rows a page as the draw names, and as the dataset does without one", async () => {
+  it("holds as many rows a page as the draw names, and as a table does without one", async () => {
     const drawn = await make({ draw: { pageSize: 1 } });
     await flushPromises();
     expect(ids(drawn.wrapper)).toEqual(["b"]);
-    const plain = await make();
+    const plain = await make({ draw: {} });
     await flushPromises();
-    expect(ids(plain.wrapper)).toEqual(["b", "a"]);
+    expect(ids(plain.wrapper)).toEqual(["b", "a", "c"]);
   });
 
   it("starts its search from the clauses, and draws none where told", async () => {
@@ -122,8 +115,9 @@ describe("block table", () => {
   it("gives each block a table of its own over one dataset", async () => {
     const opened = await open();
     const load = async () => opened;
-    const one = mount(BlockTable, { props: { dataset: "orders", load } });
-    const two = mount(BlockTable, { props: { dataset: "orders", load } });
+    const props = { dataset: "orders", load, draw: { pageSize: 2 } };
+    const one = mount(BlockTable, { props });
+    const two = mount(BlockTable, { props });
     await flushPromises();
     two.vm.ctx.table?.table.nextPage();
     await flushPromises();

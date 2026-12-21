@@ -49,14 +49,14 @@ describe("scan", () => {
 describe("build", () => {
   it("builds a dataset by its kind, under a name that carries its hash", async () => {
     const builder = vi.fn(async () => ({ built: true }));
-    const built = await build(events, { calendar: builder }, load);
+    const built = await build(events, { series: builder }, load);
     expect(builder).toHaveBeenCalledWith(
-      expect.objectContaining({ kind: "calendar", timeZone: "UTC" }),
+      expect.objectContaining({ kind: "series", timeZone: "UTC" }),
     );
-    expect(built.kind).toBe("calendar");
+    expect(built.kind).toBe("series");
     expect(built.json).toBe('{"built":true}');
     expect(built.file).toMatch(/^events\.[0-9a-f]{10}\.json$/);
-    const again = await build(events, { calendar: builder }, load);
+    const again = await build(events, { series: builder }, load);
     expect(again.file).toBe(built.file);
   });
 
@@ -67,16 +67,12 @@ describe("build", () => {
   });
 
   it("rejects a kind nothing builds", async () => {
-    await expect(build(events, {}, load)).rejects.toThrow(/"calendar"/);
+    await expect(build(events, {}, load)).rejects.toThrow(/"series"/);
   });
 
   it("rejects where the builder does", async () => {
     await expect(
-      build(
-        events,
-        { calendar: () => Promise.reject(new Error("down")) },
-        load,
-      ),
+      build(events, { series: () => Promise.reject(new Error("down")) }, load),
     ).rejects.toThrow("down");
   });
 });
@@ -86,7 +82,7 @@ describe("buildAll", () => {
     const to = await out();
     const manifest = await buildAll([events], to, "/_datasets", BUILDERS, load);
     expect(Object.keys(manifest)).toEqual(["events"]);
-    expect(manifest.events?.kind).toBe("calendar");
+    expect(manifest.events?.kind).toBe("series");
     const file = manifest.events?.path.replace("/_datasets/", "") ?? "";
     expect(await readdir(to)).toEqual([file]);
     const dataset = openCalendarDataset(

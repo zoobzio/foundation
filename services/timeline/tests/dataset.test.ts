@@ -2,18 +2,12 @@
 // from a definition, sends it through JSON as a served file is, and asks
 // the opened dataset what a timeline would.
 import { describe, expect, it, vi } from "vitest";
-import {
-  buildTimelineDataset,
-  defineTimelineDataset,
-  openTimelineDataset,
-} from "../src/dataset";
+import { buildSeriesDataset, defineSeriesDataset } from "@zoobzio/dataset";
+import type { SeriesBundle, SeriesDefinition } from "@zoobzio/dataset";
+import { openTimelineDataset } from "../src/dataset";
 import { TimelineService } from "../src/service";
 import { createTimelineState } from "../src/state";
-import type {
-  DatasetBundle,
-  DatasetDefinition,
-  FetchParams,
-} from "../src/types";
+import type { Config, FetchParams } from "../src/types";
 import type { Commit } from "./data";
 import { commit } from "./data";
 
@@ -34,7 +28,7 @@ const loaded = (): Commit[] => [
   }),
 ];
 
-const definition: DatasetDefinition<Commit> = {
+const definition: SeriesDefinition<Commit> = {
   load: loaded,
   key: "sha",
   label: "message",
@@ -50,10 +44,10 @@ const definition: DatasetDefinition<Commit> = {
 };
 
 const build = async (
-  overrides: Partial<DatasetDefinition<Commit>> = {},
-): Promise<DatasetBundle<Commit>> => {
-  const bundle = await buildTimelineDataset(
-    defineTimelineDataset({ ...definition, ...overrides }),
+  overrides: Partial<SeriesDefinition<Commit>> = {},
+): Promise<SeriesBundle<Commit>> => {
+  const bundle = await buildSeriesDataset(
+    defineSeriesDataset({ ...definition, ...overrides }),
     { now: () => NOW },
   );
   return JSON.parse(JSON.stringify(bundle));
@@ -69,96 +63,6 @@ const params = (overrides: Partial<FetchParams> = {}): FetchParams => ({
 
 const shas = (records: Commit[]) => records.map((held) => held.sha);
 
-describe("defineTimelineDataset", () => {
-  it("marks the definition as a timeline's", () => {
-    expect(defineTimelineDataset(definition).kind).toBe("timeline");
-  });
-});
-
-describe("buildTimelineDataset", () => {
-  it("hands the load the zone and the locale the dataset reads in", async () => {
-    const load = vi.fn(loaded);
-    await build({ load, timeZone: "Europe/Amsterdam", locale: "nl-NL" });
-    expect(load).toHaveBeenCalledWith({
-      timeZone: "Europe/Amsterdam",
-      locale: "nl-NL",
-    });
-  });
-
-  it("puts the records in the order the timeline runs", async () => {
-    expect(shas((await build()).records)).toEqual([
-      "e5",
-      "d4",
-      "c3",
-      "b2",
-      "a1",
-    ]);
-    expect(shas((await build({ order: "asc" })).records)).toEqual([
-      "a1",
-      "b2",
-      "c3",
-      "d4",
-      "e5",
-    ]);
-  });
-
-  it("keeps records of one time as they were loaded, and one of no time last", async () => {
-    const load = () => [
-      commit("none", "not a time"),
-      commit("first", "2026-03-04T09:00:00Z"),
-      commit("second", "2026-03-04T09:00:00Z"),
-      commit("later", "2026-03-05T09:00:00Z"),
-    ];
-    expect(shas((await build({ load })).records)).toEqual([
-      "later",
-      "first",
-      "second",
-      "none",
-    ]);
-    expect(shas((await build({ load, order: "asc" })).records)).toEqual([
-      "first",
-      "second",
-      "later",
-      "none",
-    ]);
-  });
-
-  it("holds the config, the stamp, and nothing of the functions", async () => {
-    const bundle = await build({ group: "month", limit: 2 });
-    expect(bundle.kind).toBe("timeline");
-    expect(bundle.version).toBe(2);
-    expect(bundle.built).toBe("2026-03-05T12:00:00Z");
-    expect(bundle.config).toEqual({
-      key: "sha",
-      label: "message",
-      group: "month",
-      limit: 2,
-    });
-    expect(bundle.fields).toEqual({
-      author: { label: "Author" },
-      at: { label: "Made" },
-    });
-    expect(bundle.index.size).toBe(5);
-    expect(bundle.index.fields.author?.values).toEqual(["ada", "grace"]);
-  });
-
-  it("rejects an operator the matcher has none of", async () => {
-    await expect(
-      build({
-        fields: {
-          author: { label: "Author", read: () => null, operators: ["over"] },
-        },
-      }),
-    ).rejects.toThrow(/"author".*"over"/);
-  });
-
-  it("rejects where the load does", async () => {
-    await expect(
-      build({ load: () => Promise.reject(new Error("down")) }),
-    ).rejects.toThrow("down");
-  });
-});
-
 describe("openTimelineDataset", () => {
   it("answers a batch at a time, the cursor how many came before", async () => {
     const { search } = openTimelineDataset(await build());
@@ -171,6 +75,31 @@ describe("openTimelineDataset", () => {
     const last = search(params({ limit: 2, cursor: second.cursor ?? null }));
     expect(shas(last.data)).toEqual(["a1"]);
     expect(last.cursor).toBeNull();
+  });
+
+  it("runs the earliest first where it is told to, a record of no time last either way", async () => {
+    const load = () => [
+      commit("none", "not a time"),
+      commit("first", "2026-03-04T09:00:00Z"),
+      commit("second", "2026-03-04T09:00:00Z"),
+      commit("later", "2026-03-05T09:00:00Z"),
+    ];
+    const { search } = openTimelineDataset(await build({ load }));
+    expect(shas(search(params()).data)).toEqual([
+      "later",
+      "second",
+      "first",
+      "none",
+    ]);
+    expect(shas(search(params(), "asc").data)).toEqual([
+      "first",
+      "second",
+      "later",
+      "none",
+    ]);
+    expect(shas(search(params({ limit: 2, cursor: "2" }), "asc").data)).toEqual(
+      ["later", "none"],
+    );
   });
 
   it("has no batch after one that reaches the end", async () => {
@@ -236,11 +165,12 @@ describe("openTimelineDataset", () => {
   });
 
   it("gives the query its fields, and days to a date field", async () => {
-    const { config } = openTimelineDataset(await build({ limit: 2 }), {
+    const { config } = openTimelineDataset(await build(), {
       now: () => NOW,
     });
     expect(config.key).toBe("sha");
-    expect(config.limit).toBe(2);
+    expect(config.label).toBe("message");
+    expect(config).not.toHaveProperty("limit");
     expect(config.searchable).toBe(true);
     expect(config.fields?.author).toEqual({
       label: "Author",
@@ -253,20 +183,22 @@ describe("openTimelineDataset", () => {
   it("does not open another kind, or another version", async () => {
     const bundle = await build();
     expect(() =>
-      openTimelineDataset({ ...bundle, kind: "calendar" as "timeline" }),
-    ).toThrow(/Not a timeline dataset/);
+      openTimelineDataset({ ...bundle, kind: "records" as "series" }),
+    ).toThrow(/Not a series dataset/);
     expect(() => openTimelineDataset({ ...bundle, version: 3 })).toThrow(
       /version 3/,
     );
   });
 
   it("serves any number of timelines, each its own", async () => {
-    const dataset = openTimelineDataset(await build({ limit: 2 }));
-    const make = (id: string) =>
+    const dataset = openTimelineDataset(await build());
+    // The size of a batch is the timeline's, laid over the dataset's.
+    const config: Config<Commit> = { ...dataset.config, limit: 2 };
+    const make = (id: string, order?: "asc") =>
       new TimelineService<Commit>(
         id,
-        dataset.config,
-        createTimelineState(dataset.config),
+        { ...config, ...(order && { order }) },
+        createTimelineState(config),
         { ...dataset.actions, now: () => NOW },
       );
     const one = make("one");
@@ -288,5 +220,10 @@ describe("openTimelineDataset", () => {
       "2026-03-03",
       "2026-02-27",
     ]);
+
+    // And a third runs the same records the other way.
+    const up = make("up", "asc");
+    await up.init();
+    expect(shas(up.records)).toEqual(["a1", "b2"]);
   });
 });

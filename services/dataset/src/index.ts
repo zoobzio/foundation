@@ -7,6 +7,14 @@ export { openDataset } from "./open";
 export { queryOf } from "./query";
 export { columnsOf, valueOf } from "./columns";
 export { foldersAt, treeOf } from "./tree";
+export {
+  buildDirectoryDataset,
+  buildRecordsDataset,
+  buildSeriesDataset,
+  defineDirectoryDataset,
+  defineRecordsDataset,
+  defineSeriesDataset,
+} from "./kinds";
 export type {
   Searched,
   TreeBranch,

@@ -1,25 +1,17 @@
-import type {
-  Config,
-  Dataset,
-  DatasetBundle,
-  DatasetDefinition,
-  DatasetOptions,
-  Doc,
-  FetchParams,
-  OpenDataset,
-  Reader,
-} from "./types";
-import type { Service as DatasetService } from "@zoobzio/dataset";
+import type { Config, DatasetOptions, FetchParams, OpenDataset } from "./types";
+import type { SeriesBundle, Service as DatasetService } from "@zoobzio/dataset";
 import type { JSCalendar } from "@zoobzio/time";
 
-import { buildDataset, openDataset } from "@zoobzio/dataset";
-import { expand, recurs } from "@zoobzio/time";
 import {
-  CALENDAR_DATASET_KIND,
-  CALENDAR_DATASET_VERSION,
-  CALENDAR_DEFAULT_LOCALE,
-  CALENDAR_DEFAULT_TIME_ZONE,
-} from "./constants";
+  SERIES_DATASET,
+  SERIES_DEFAULT_AT,
+  SERIES_DEFAULT_KEY,
+  openDataset,
+  valueOf,
+} from "@zoobzio/dataset";
+import { expand, local, normal, recurs } from "@zoobzio/time";
+import { Temporal } from "temporal-polyfill";
+import { CALENDAR_DEFAULT_TIME_ZONE } from "./constants";
 import { json } from "./json";
 
 type Entry = JSCalendar.Entry;
@@ -27,122 +19,154 @@ type Entry = JSCalendar.Entry;
 /** All of time an entry that does not recur may stand in. */
 const ALWAYS = { start: "0001-01-01T00:00:00Z", end: "9999-12-31T00:00:00Z" };
 
-/**
- * Defines a calendar dataset: how an app builds the entries a calendar
- * reads with no backend behind it. Entries that are JSCalendar already
- * need no reader.
- *
- * ```ts
- * export default defineCalendarDataset({
- *   load: () => api.events(),
- *   timeZone: "Europe/Amsterdam",
- *   fields: {
- *     team: { label: "Team", read: (entry) => Object.keys(entry.categories ?? {}) },
- *     updated: { label: "Updated", match: "date", read: (entry) => entry.updated,
- *       operators: ["on", "before", "after"] },
- *   },
- * });
- * ```
- */
-export function defineCalendarDataset(
-  definition: Omit<DatasetDefinition<Doc>, "read"> & { read?: Reader<Doc> },
-): Dataset<Doc>;
-export function defineCalendarDataset<I>(
-  definition: DatasetDefinition<I>,
-): Dataset<I>;
-export function defineCalendarDataset(
-  definition: Omit<DatasetDefinition<unknown>, "read"> & {
-    read?: Reader<never>;
-  },
-): unknown {
-  return {
-    ...definition,
-    read: definition.read ?? json.read,
-    kind: CALENDAR_DATASET_KIND,
-  };
-}
+/** A day, and a local date-time, as a record may write its time. */
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+const LOCAL = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?$/;
 
-/** The words of an entry the free text is looked for in, where a definition names none. */
-const words = (entry: Entry) => [entry.title, entry.description];
-
-/**
- * Builds a dataset: loads its entries, reads them, and indexes them for
- * the search, as `@zoobzio/search` indexes records. The bundle is plain
- * JSON, and holds nothing of the definition's functions: what they gave
- * is in it.
- *
- * Rejects where the load does, and where a field names an operator its
- * matcher has none of.
- */
-export const buildCalendarDataset = async <I>(
-  dataset: Dataset<I>,
-  options: DatasetOptions = {},
-): Promise<DatasetBundle> => {
-  const { timeZone, locale, firstDayOfWeek, views, view } = dataset;
-  const zone = timeZone ?? CALENDAR_DEFAULT_TIME_ZONE;
-  const context = { timeZone: zone, locale: locale ?? CALENDAR_DEFAULT_LOCALE };
-
-  const entries = dataset.read(await dataset.load(context), context);
-
-  return {
-    ...buildDataset(entries, dataset, {
-      kind: CALENDAR_DATASET_KIND,
-      version: CALENDAR_DATASET_VERSION,
-      words,
-      ...context,
-      config: {
-        ...(timeZone !== undefined && { timeZone }),
-        ...(locale !== undefined && { locale }),
-        ...(firstDayOfWeek !== undefined && { firstDayOfWeek }),
-        ...(views !== undefined && { views }),
-        ...(view !== undefined && { view }),
-      },
-      ...(options.now && { now: options.now }),
-    }),
-    spans: entries.map((entry) => {
-      if (recurs(entry)) return null;
-      const occurrence = expand([entry], ALWAYS, zone)[0]?.occurrence;
-      return occurrence ? [occurrence.start, occurrence.end] : null;
-    }),
-  };
+/** Whether a record is a JSCalendar entry already: it says so, and is told by a `uid`. */
+const entered = (record: unknown): record is Entry => {
+  const type = valueOf(record, "@type");
+  return (
+    (type === "Event" || type === "Task") &&
+    typeof valueOf(record, "uid") === "string"
+  );
 };
 
 /**
- * Opens a built dataset: the config and the actions of a calendar that
- * reads it, with nothing asked of a server. The fetch answers with the
- * entries the free text and the filters leave, as the dataset's index
- * finds them, a recurring one whole and any other where it meets the
- * range.
- *
- * It is handed the bundle, or the dataset service an app loaded it into.
- * Open a dataset once and hand it to each calendar over it. The entries
- * are the bundle's own, shared by all of them.
+ * A time of a record as a calendar holds one, in a zone: a day and a
+ * local date-time as they are written, and an instant, a count of
+ * milliseconds or a `Date` as the zone reads it. `null` for anything
+ * that does not read as a time.
  */
-export const openCalendarDataset = (
-  source: DatasetBundle | DatasetService<DatasetBundle>,
+const timeIn = (
+  value: unknown,
+  zone: string,
+): { at: Temporal.ZonedDateTime; day: boolean } | null => {
+  try {
+    if (typeof value === "string" && DAY.test(value))
+      return {
+        at: Temporal.PlainDate.from(value).toZonedDateTime(zone),
+        day: true,
+      };
+    if (typeof value === "string" && LOCAL.test(value))
+      return {
+        at: Temporal.PlainDateTime.from(value).toZonedDateTime(zone),
+        day: false,
+      };
+    if (
+      typeof value !== "string" &&
+      typeof value !== "number" &&
+      !(value instanceof Date)
+    )
+      return null;
+    const time = new Date(value).getTime();
+    return Number.isNaN(time)
+      ? null
+      : {
+          at: Temporal.Instant.fromEpochMilliseconds(time).toZonedDateTimeISO(
+            zone,
+          ),
+          day: false,
+        };
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * Opens a series dataset, as `@zoobzio/dataset` builds one: the config
+ * and the actions of a calendar that reads it, with nothing asked of a
+ * server. The fetch answers with the entries the free text and the
+ * filters leave, as the dataset's index finds them, a recurring one
+ * whole and any other where it meets the range.
+ *
+ * A record that is a JSCalendar entry already, an `Event` or a `Task`
+ * with a `uid`, is the entry: so a series of them, read by `uid`,
+ * `start`, and `title`, keeps all an entry says, what it recurs by
+ * among it. Any other record is an event made of what the series reads
+ * of it: told by its key, called by its label, starting at its time, as
+ * the dataset's zone reads it, and lasting until its `end` where it has
+ * one. A time written as a day alone is a day with no time. A record
+ * whose time does not read as one is no entry.
+ *
+ * It is handed the bundle, or the dataset service an app loaded it into:
+ * a calendar and a timeline read one series, so hand both the one
+ * service.
+ */
+export const openCalendarDataset = <T>(
+  source: SeriesBundle<T> | DatasetService<SeriesBundle<T>>,
   options: DatasetOptions = {},
-): OpenDataset => {
+): OpenDataset<T> => {
   const { dataset, bundle, query } = openDataset(
     source,
-    { kind: CALENDAR_DATASET_KIND, version: CALENDAR_DATASET_VERSION },
+    SERIES_DATASET,
     options,
   );
+  const { key, at, end, label, timeZone, locale } = bundle.config;
+  const zone = timeZone ?? CALENDAR_DEFAULT_TIME_ZONE;
+
+  /** A record as an entry, or none where it has no time to stand at. */
+  const entryOf = (record: T, place: number): Entry | null => {
+    if (entered(record)) return record;
+    const start = timeIn(valueOf(record, at ?? SERIES_DEFAULT_AT), zone);
+    if (!start) return null;
+    const uid = valueOf(record, key ?? SERIES_DEFAULT_KEY);
+    const title = label === undefined ? undefined : valueOf(record, label);
+    const until = end === undefined ? null : timeIn(valueOf(record, end), zone);
+    const lasts =
+      until && Temporal.ZonedDateTime.compare(until.at, start.at) > 0
+        ? start.at.until(until.at, { largestUnit: "hours" }).toString()
+        : null;
+    return {
+      "@type": "Event",
+      uid: uid == null ? String(place) : String(uid),
+      updated: bundle.built,
+      start: normal(local(start.at)),
+      timeZone: zone,
+      ...(title != null && { title: String(title) }),
+      ...(lasts && { duration: lasts }),
+      ...(start.day && { showWithoutTime: true }),
+    };
+  };
+
+  /** What was read of each record so far, by its place: an entry and its span. */
+  const read: ({ entry: Entry; span: [string, string] | null } | null)[] = [];
+
+  const held = (place: number) => {
+    if (place in read) return read[place] ?? null;
+    const record = bundle.records[place];
+    const entry = record === undefined ? null : entryOf(record, place);
+    let made: (typeof read)[number] = null;
+    if (entry) {
+      const occurrence = recurs(entry)
+        ? undefined
+        : expand([entry], ALWAYS, zone)[0]?.occurrence;
+      made = {
+        entry,
+        span: occurrence ? [occurrence.start, occurrence.end] : null,
+      };
+    }
+    read[place] = made;
+    return made;
+  };
 
   const search = ({ range, query: text, filters }: FetchParams): Entry[] =>
     dataset.search({ text, filters }).flatMap((at) => {
-      const place = Number(at);
-      const entry = bundle.records[place];
-      if (!entry) return [];
-      const span = bundle.spans[place];
-      if (span) {
-        const [start, end] = span;
+      const found = held(Number(at));
+      if (!found) return [];
+      if (found.span) {
+        const [start, end] = found.span;
         if (!(start < range.end && (end > range.start || start >= range.start)))
           return [];
       }
-      return [entry];
+      return [found.entry];
     });
 
-  const config: Config = { ...bundle.config, ...query };
+  const config: Config = {
+    ...(timeZone !== undefined && { timeZone }),
+    ...(locale !== undefined && { locale }),
+    ...query,
+  };
 
   return {
     dataset,

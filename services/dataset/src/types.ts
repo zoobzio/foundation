@@ -9,6 +9,7 @@ import type {
   Text,
 } from "@zoobzio/kit";
 import type { Field as QueryField, Literal } from "@zoobzio/query";
+import type { TreeFolder } from "./tree";
 import type {
   Field as SearchField,
   Index,
@@ -348,3 +349,211 @@ export type Opened<B extends Bundle = Bundle> = {
 export type OpenOptions = {
   now?: () => Date;
 };
+
+/**
+ * What a kind of dataset's `load` is handed: the zone and the locale
+ * the records are read in.
+ */
+export type Context = {
+  timeZone: string;
+  locale: string;
+};
+
+/**
+ * What building a dataset of a kind may be told: the clock the bundle is
+ * stamped by.
+ */
+export type KindOptions = {
+  now?: () => Date;
+};
+
+/**
+ * A column of a dataset whose records are shown in columns, as its
+ * definition names one: plain data, and how a search reads it off a
+ * record. An interface, so a layer may widen it by declaration merging,
+ * as it widens a service's own column: what a dataset holds of a column
+ * is handed to the service that reads it.
+ *
+ * - `key`: the property of a record the column shows, and the key a
+ *   filter on it carries.
+ * - `label`: what the column is called.
+ * - `type`: what a cell of it shows, and the matcher the search
+ *   compares its values by, see `DATASET_MATCHES`. `text` without one.
+ * - `align`: where a cell of it stands.
+ * - `sortable`: whether the records sort by it. `sortKey` is what a
+ *   sort by it is called, the key without one.
+ * - `filterable`: whether the query filters on it. Every column but an
+ *   `image` and an `action` one, unless it says otherwise.
+ * - `operators`, `defaultOperator`: the ones a filter on it carries, of
+ *   its matcher's.
+ * - `values`: what the value stage suggests: by default every value the
+ *   records hold of a column matched as text, and days of one matched as
+ *   a date; `false` leaves the value free entry, and a list is
+ *   suggested as given.
+ * - `read`: the column's value of a record as the search holds it: one,
+ *   many, or none. By default the property itself. It runs as the
+ *   dataset is built, never in a browser, and what a cell shows is the
+ *   property whatever it gives.
+ *
+ * A column is searched and sorted through the dataset's index, so one
+ * that is neither filtered on nor sorted by, and one of a type with no
+ * matcher, is not in it, and does not sort.
+ */
+export interface DataColumn<T> {
+  key: keyof T & string;
+  label: Text;
+  type?: ColumnType;
+  align?: "left" | "center" | "right";
+  sortable?: boolean;
+  sortKey?: string;
+  filterable?: boolean;
+  operators?: readonly string[];
+  defaultOperator?: string;
+  values?: boolean | readonly string[];
+  read?: SearchField<T>["read"];
+}
+
+/** A column as a bundle holds it: the defined one, without its function. */
+export type HeldColumn<T> = Omit<DataColumn<T>, "read">;
+
+/**
+ * What a records dataset fixes for every service that reads it, as plain
+ * data: the property a record is told by, the columns, and the locale,
+ * the currency, and the zone its values are read and shown in.
+ */
+export type RecordsConfig<T> = {
+  key: keyof T & string;
+  columns: HeldColumn<T>[];
+  locale?: string;
+  currency?: string;
+  timeZone?: string;
+};
+
+/**
+ * How an app builds a records dataset: records shown in columns, a
+ * table's rows, say. All of it runs as the app is built.
+ *
+ * - `load`: fetches the records, every one of them, in the order they
+ *   are shown in with no sort. They are served as JSON, so a `Date`
+ *   reaches a browser as the text of one.
+ * - `key`: the property a record is told by.
+ * - `columns`: the columns, each a field of the search where it is
+ *   filtered on or sorted by.
+ * - `search`: the words of a record the free text is looked for in. By
+ *   default what its `text` columns, and its columns of no type, hold;
+ *   `false` leaves the dataset with no free text.
+ * - `stopWords`: the words left out of the search, see `Searching`.
+ */
+export type RecordsDefinition<T> = Omit<RecordsConfig<T>, "columns"> &
+  Pick<Searching<T>, "search" | "stopWords"> & {
+    columns: DataColumn<T>[];
+    load: (context: Context) => T[] | Promise<T[]>;
+  };
+
+/** A records dataset as it is defined: the definition, under its kind. */
+export type RecordsDataset<T = Record<string, unknown>> =
+  RecordsDefinition<T> & { kind: "records" };
+
+/** A records dataset as it is built. */
+export type RecordsBundle<T = Record<string, unknown>> = Bundle<
+  "records",
+  T,
+  RecordsConfig<T>
+>;
+
+/**
+ * What a directory dataset fixes for every service that reads it: a
+ * records dataset's, the property a file is called by, its key without
+ * one, and what is said of the folders, each under its path as the index
+ * holds it, `media/logos`.
+ */
+export type DirectoryConfig<T> = RecordsConfig<T> & {
+  label?: keyof T & string;
+  folders?: Record<string, TreeFolder>;
+};
+
+/**
+ * How an app builds a directory dataset: records in folders, the files
+ * of an explorer or a browser, say. A records dataset's definition, and:
+ *
+ * - `path`: the folder a record is in: its folders from the root down,
+ *   as a list or written, `media/logos`. A record with none is in the
+ *   root. The tree is the folders the records are in: a folder with no
+ *   record in it or under it is not in it.
+ * - `label`: the property a record is called by.
+ * - `folders`: what is said of a folder beyond its key, under its path
+ *   as it is written: its `label`, its key without one, and its `link`.
+ */
+export type DirectoryDefinition<T> = Omit<DirectoryConfig<T>, "columns"> &
+  Pick<Searching<T>, "search" | "stopWords"> & {
+    columns: DataColumn<T>[];
+    path: Trail<T>;
+    load: (context: Context) => T[] | Promise<T[]>;
+  };
+
+/** A directory dataset as it is defined: the definition, under its kind. */
+export type DirectoryDataset<T = Record<string, unknown>> =
+  DirectoryDefinition<T> & { kind: "directory" };
+
+/** A directory dataset as it is built. */
+export type DirectoryBundle<T = Record<string, unknown>> = Bundle<
+  "directory",
+  T,
+  DirectoryConfig<T>
+>;
+
+/**
+ * What a series dataset fixes for every service that reads it, as plain
+ * data: the properties a record is read by, and the zone and the locale
+ * it is read in.
+ *
+ * - `key`: the property a record is told by. `id` without one.
+ * - `at`: the property that holds its time: an ISO 8601 date-time, a
+ *   count of milliseconds since the epoch, or a `Date`. `at` without
+ *   one.
+ * - `end`: the property that holds the time it ends at, for a record
+ *   that lasts.
+ * - `label`: the property it is called by. Its key without one.
+ */
+export type SeriesConfig<T> = {
+  key?: keyof T & string;
+  at?: keyof T & string;
+  end?: keyof T & string;
+  label?: keyof T & string;
+  timeZone?: string;
+  locale?: string;
+};
+
+/**
+ * How an app builds a series dataset: records in time, a timeline's or a
+ * calendar's, say. All of it runs as the app is built.
+ *
+ * - `load`: fetches the records, every one of them, in any order: the
+ *   build puts them in the order of their times, the earliest first,
+ *   records of one time as they were loaded, and a record whose time
+ *   does not read as one after the rest.
+ * - `search`: the words of a record the free text is looked for in. By
+ *   default what it is called by; `false` leaves the dataset with no
+ *   free text.
+ * - `stopWords`, `fields`: see `Searching`.
+ */
+export type SeriesDefinition<T> = SeriesConfig<T> &
+  Pick<Searching<T>, "search" | "stopWords" | "fields"> & {
+    load: (context: Context) => T[] | Promise<T[]>;
+  };
+
+/** A series dataset as it is defined: the definition, under its kind. */
+export type SeriesDataset<T = Record<string, unknown>> = SeriesDefinition<T> & {
+  kind: "series";
+};
+
+/**
+ * A series dataset as it is built. Its records are in the order of their
+ * times, and `timed` is how many of them have one: the rest, which come
+ * after, have none that reads.
+ */
+export type SeriesBundle<T = Record<string, unknown>> = Bundle<
+  "series",
+  T,
+  SeriesConfig<T>
+> & { timed: number };

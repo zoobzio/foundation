@@ -19,7 +19,7 @@ export type BlockCalendarContent = {
 
 /**
  * Every setting of the calendar block. `view` is the view the calendar
- * opens in, `default` the dataset's own; `search` is whether the search
+ * opens in, `default` the calendar's own; `search` is whether the search
  * is drawn, where the dataset has one.
  */
 export type BlockCalendarDraw = {

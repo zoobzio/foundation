@@ -1,65 +1,44 @@
 import type {
   BrowserBlockOptions,
-  BrowserDatasetName,
   CalendarBlockOptions,
-  CalendarDatasetName,
+  DirectoryDatasetName,
   ExplorerBlockOptions,
-  ExplorerDatasetName,
+  RecordsDatasetName,
+  SeriesDatasetName,
   TableBlockOptions,
-  TableDatasetName,
   TimelineBlockOptions,
-  TimelineDatasetName,
 } from "../types/datasets";
+import type { OpenDataset as OpenBrowser } from "@zoobzio/browser";
+import type { OpenDataset as OpenCalendar } from "@zoobzio/calendar";
 import type {
-  DatasetBundle as BrowserBundle,
-  OpenDataset as OpenBrowser,
-} from "@zoobzio/browser";
+  Bundle,
+  Config,
+  DirectoryBundle,
+  RecordsBundle,
+  SeriesBundle,
+  Service as Dataset,
+} from "@zoobzio/dataset";
+import type { OpenDataset as OpenExplorer } from "@zoobzio/explorer";
+import type { OpenDataset as OpenTable, RowData } from "@zoobzio/table";
 import type {
-  DatasetBundle as CalendarBundle,
-  OpenDataset as OpenCalendar,
-} from "@zoobzio/calendar";
-import type { Bundle, Service as Dataset } from "@zoobzio/dataset";
-import type {
-  DatasetBundle as ExplorerBundle,
-  OpenDataset as OpenExplorer,
-} from "@zoobzio/explorer";
-import type {
-  DatasetBundle as TableBundle,
-  OpenDataset as OpenTable,
-} from "@zoobzio/table";
-import type {
-  DatasetBundle as TimelineBundle,
   OpenDataset as OpenTimeline,
+  RecordData,
 } from "@zoobzio/timeline";
 
 import { datasets } from "#datasets";
 import { defineAdapter } from "@zoobzio/blocks";
+import { openBrowserDataset } from "@zoobzio/browser";
+import { openCalendarDataset } from "@zoobzio/calendar";
 import {
-  BROWSER_DATASET_KIND,
-  BROWSER_DATASET_VERSION,
-  openBrowserDataset,
-} from "@zoobzio/browser";
-import {
-  CALENDAR_DATASET_KIND,
-  CALENDAR_DATASET_VERSION,
-  openCalendarDataset,
-} from "@zoobzio/calendar";
-import { DatasetService, createDatasetState } from "@zoobzio/dataset";
-import {
-  EXPLORER_DATASET_KIND,
-  EXPLORER_DATASET_VERSION,
-  openExplorerDataset,
-} from "@zoobzio/explorer";
-import {
-  TABLE_DATASET_KIND,
-  TABLE_DATASET_VERSION,
-  openTableDataset,
-} from "@zoobzio/table";
-import {
-  TIMELINE_DATASET_KIND,
-  TIMELINE_DATASET_VERSION,
-  openTimelineDataset,
-} from "@zoobzio/timeline";
+  DIRECTORY_DATASET,
+  DatasetService,
+  RECORDS_DATASET,
+  SERIES_DATASET,
+  createDatasetState,
+} from "@zoobzio/dataset";
+import { openExplorerDataset } from "@zoobzio/explorer";
+import { openTableDataset } from "@zoobzio/table";
+import { openTimelineDataset } from "@zoobzio/timeline";
 import { z } from "zod";
 
 /** The names of the app's datasets of one kind, in the order of their names. */
@@ -69,143 +48,173 @@ const named = <Name extends string>(kind: string): Name[] =>
   );
 
 /**
- * What opens the app's datasets of one kind by name: loads the file a
- * dataset was built into, once, into a dataset service of its own, and
- * answers every later call with the same open dataset. The datasets
- * opened are held by the address each is served at: an address carries
- * the hash of what it serves, so one that was built again is read again.
- * A dataset that failed to open is asked for again by the next call.
+ * The dataset services of the app, by the address each dataset is served
+ * at: one to a dataset, whatever reads it, so an explorer and a browser
+ * over one directory, or a calendar and a timeline over one series,
+ * fetch its file once and search one index. An address carries the hash
+ * of what it serves, so a dataset that was built again is loaded again.
+ */
+const loaded = new Map<string, Promise<Dataset>>();
+
+/**
+ * The loaded dataset service of a dataset of the app, by its name: made
+ * and loaded by the first call, and answered to every later one. Rejects
+ * where the app has no dataset of the name, where it is of another kind,
+ * and where its file is not served; one that failed to load is asked for
+ * again by the next call.
+ */
+const serviceOf = (
+  name: string,
+  config: Config,
+): Promise<{ path: string; dataset: Dataset }> => {
+  const entry = datasets[name];
+  if (!entry)
+    return Promise.reject(new Error(`The app has no dataset "${name}"`));
+  if (entry.kind !== config.kind)
+    return Promise.reject(
+      new Error(
+        `The dataset "${name}" is no ${config.kind}: it is a ${entry.kind}`,
+      ),
+    );
+  const { path } = entry;
+  let loading = loaded.get(path);
+  if (!loading) {
+    const dataset = new DatasetService(name, config, createDatasetState(), {
+      fetch: async () => {
+        const response = await fetch(path);
+        if (!response.ok)
+          throw new Error(
+            `The dataset "${name}" was not served: ${response.status} at ${path}`,
+          );
+        return response.json();
+      },
+    });
+    loading = dataset.init().then(() => dataset);
+    loaded.set(path, loading);
+    loading.catch(() => loaded.delete(path));
+  }
+  return loading.then((dataset) => ({ path, dataset }));
+};
+
+/**
+ * What opens the app's datasets of one kind for one service, by name:
+ * the service's own reading of the app's dataset service, made once for
+ * each dataset and answered to every later call.
  */
 const loader = <B extends Bundle, Opened>(
-  kind: B["kind"],
-  version: number,
+  config: Config<B["kind"]>,
+  held: (dataset: Dataset) => dataset is Dataset<B>,
   open: (dataset: Dataset<B>) => Opened,
 ) => {
-  const opened = new Map<string, Promise<Opened>>();
-
-  const read = async (name: string, path: string): Promise<Opened> => {
-    const dataset = new DatasetService<B>(
-      name,
-      { kind, version },
-      createDatasetState(),
-      {
-        fetch: async () => {
-          const response = await fetch(path);
-          if (!response.ok)
-            throw new Error(
-              `The dataset "${name}" was not served: ${response.status} at ${path}`,
-            );
-          return response.json();
-        },
-      },
-    );
-    await dataset.init();
-    return open(dataset);
-  };
-
-  return (name: string): Promise<Opened> => {
-    const entry = datasets[name];
-    if (!entry)
-      return Promise.reject(new Error(`The app has no dataset "${name}"`));
-    if (entry.kind !== kind)
-      return Promise.reject(
-        new Error(`The dataset "${name}" is no ${kind}: it is a ${entry.kind}`),
-      );
-    const held = opened.get(entry.path);
-    if (held) return held;
-    const reading = read(name, entry.path);
-    opened.set(entry.path, reading);
-    reading.catch(() => opened.delete(entry.path));
-    return reading;
+  const opened = new Map<string, Opened>();
+  return async (name: string): Promise<Opened> => {
+    const { path, dataset } = await serviceOf(name, config);
+    const before = opened.get(path);
+    if (before) return before;
+    if (!held(dataset))
+      throw new Error(`The dataset "${name}" is no ${config.kind}`);
+    const made = open(dataset);
+    opened.set(path, made);
+    return made;
   };
 };
 
-/** The names of the app's calendar datasets, in the order of their names. */
-export const calendarDatasets = (): CalendarDatasetName[] => named("calendar");
-
-/** The names of the app's timeline datasets, in the order of their names. */
-export const timelineDatasets = (): TimelineDatasetName[] => named("timeline");
-
-/** The names of the app's table datasets, in the order of their names. */
-export const tableDatasets = (): TableDatasetName[] => named("table");
-
-/** The names of the app's explorer datasets, in the order of their names. */
-export const explorerDatasets = (): ExplorerDatasetName[] => named("explorer");
-
-/** The names of the app's browser datasets, in the order of their names. */
-export const browserDatasets = (): BrowserDatasetName[] => named("browser");
+/** Whether a dataset service reads a kind: what its config says. */
+const reads =
+  <B extends Bundle>(kind: B["kind"]) =>
+  (dataset: Dataset): dataset is Dataset<B> =>
+    dataset.config.kind === kind;
 
 /**
- * Opens a calendar dataset of the app by its name: loads the file it
- * was built into, once, into a dataset service, and answers every later
- * call with the same open dataset, so any number of calendars read one
- * copy of its entries.
- * Rejects where the app has no calendar dataset of the name, or the file
- * is not served; a dataset that failed to open is asked for again by the
+ * The names of the app's series datasets, in the order of their names:
+ * the ones a calendar and a timeline read.
+ */
+export const seriesDatasets = (): SeriesDatasetName[] =>
+  named(SERIES_DATASET.kind);
+
+/**
+ * The names of the app's records datasets, in the order of their names:
+ * the ones a table reads.
+ */
+export const recordsDatasets = (): RecordsDatasetName[] =>
+  named(RECORDS_DATASET.kind);
+
+/**
+ * The names of the app's directory datasets, in the order of their
+ * names: the ones an explorer and a browser read.
+ */
+export const directoryDatasets = (): DirectoryDatasetName[] =>
+  named(DIRECTORY_DATASET.kind);
+
+/**
+ * Opens a series dataset of the app as a calendar reads it, by its name:
+ * loads the file it was built into, once, into the app's dataset service
+ * of it, and answers every later call with the same open dataset, so any
+ * number of calendars, and the timelines beside them, read one copy of
+ * its records.
+ * Rejects where the app has no series dataset of the name, or the file
+ * is not served; a dataset that failed to load is asked for again by the
  * next call.
  */
 export const loadCalendarDataset: (name: string) => Promise<OpenCalendar> =
-  loader<CalendarBundle, OpenCalendar>(
-    CALENDAR_DATASET_KIND,
-    CALENDAR_DATASET_VERSION,
-    (dataset) => openCalendarDataset(dataset),
+  loader(SERIES_DATASET, reads<SeriesBundle>(SERIES_DATASET.kind), (dataset) =>
+    openCalendarDataset(dataset),
   );
 
 /**
- * Opens a timeline dataset of the app by its name, as
- * `loadCalendarDataset` opens a calendar's: once, so any number of
- * timelines read one copy of its records.
+ * Opens a series dataset of the app as a timeline reads it, by its name,
+ * as `loadCalendarDataset` opens one for a calendar, over the same
+ * dataset service.
  */
 export const loadTimelineDataset: (name: string) => Promise<OpenTimeline> =
-  loader<TimelineBundle, OpenTimeline>(
-    TIMELINE_DATASET_KIND,
-    TIMELINE_DATASET_VERSION,
+  loader(
+    SERIES_DATASET,
+    reads<SeriesBundle<RecordData>>(SERIES_DATASET.kind),
     (dataset) => openTimelineDataset(dataset),
   );
 
 /**
- * Opens a table dataset of the app by its name, as `loadCalendarDataset`
- * opens a calendar's: once, so any number of tables read one copy of its
- * rows.
+ * Opens a records dataset of the app as a table reads it, by its name,
+ * as `loadCalendarDataset` opens a series: once, so any number of tables
+ * read one copy of its rows.
  */
-export const loadTableDataset: (name: string) => Promise<OpenTable> = loader<
-  TableBundle,
-  OpenTable
->(TABLE_DATASET_KIND, TABLE_DATASET_VERSION, (dataset) =>
-  openTableDataset(dataset),
+export const loadTableDataset: (name: string) => Promise<OpenTable> = loader(
+  RECORDS_DATASET,
+  reads<RecordsBundle<RowData>>(RECORDS_DATASET.kind),
+  (dataset) => openTableDataset(dataset),
 );
 
 /**
- * Opens an explorer dataset of the app by its name, as
- * `loadCalendarDataset` opens a calendar's: once, so any number of
- * explorers read one copy of its files.
+ * Opens a directory dataset of the app as an explorer reads it, by its
+ * name, as `loadCalendarDataset` opens a series: once, so any number of
+ * explorers, and the browsers beside them, read one copy of its files.
  */
 export const loadExplorerDataset: (name: string) => Promise<OpenExplorer> =
-  loader<ExplorerBundle, OpenExplorer>(
-    EXPLORER_DATASET_KIND,
-    EXPLORER_DATASET_VERSION,
+  loader(
+    DIRECTORY_DATASET,
+    reads<DirectoryBundle>(DIRECTORY_DATASET.kind),
     (dataset) => openExplorerDataset(dataset),
   );
 
 /**
- * Opens a browser dataset of the app by its name, as
- * `loadCalendarDataset` opens a calendar's: once, so any number of
- * browsers read one copy of its files.
+ * Opens a directory dataset of the app as a browser reads it, by its
+ * name, as `loadExplorerDataset` opens one for an explorer, over the
+ * same dataset service.
  */
 export const loadBrowserDataset: (name: string) => Promise<OpenBrowser> =
-  loader<BrowserBundle, OpenBrowser>(
-    BROWSER_DATASET_KIND,
-    BROWSER_DATASET_VERSION,
+  loader(
+    DIRECTORY_DATASET,
+    reads<DirectoryBundle>(DIRECTORY_DATASET.kind),
     (dataset) => openBrowserDataset(dataset),
   );
 
 /**
  * Defines the adapter of a calendar block: a block that names one of the
- * app's calendar datasets, drawn by the `calendar` renderer. Its payload
+ * app's series datasets, drawn by the `calendar` renderer. Its payload
  * is the dataset's name and a heading, and its fetch hands them back with
  * the adapter's clauses: nothing of the dataset is read as a page is
- * built, and none of its entries are in the page. A name the app has no
- * calendar dataset of does not pass the schema, so the block fails where
+ * built, and none of its records are in the page. A name the app has no
+ * series dataset of does not pass the schema, so the block fails where
  * its page is built.
  *
  * ```ts
@@ -225,7 +234,7 @@ export const defineCalendarBlock = ({
   defineAdapter({
     renderer: "calendar",
     schema: z.object({
-      dataset: z.enum(offered ?? calendarDatasets()),
+      dataset: z.enum(offered ?? seriesDatasets()),
       heading: z.string().optional(),
     }),
     ...rest,
@@ -238,7 +247,7 @@ export const defineCalendarBlock = ({
 
 /**
  * Defines the adapter of a timeline block: a block that names one of the
- * app's timeline datasets, drawn by the `timeline` renderer, as
+ * app's series datasets, drawn by the `timeline` renderer, as
  * `defineCalendarBlock` defines a calendar's. None of the dataset's
  * records are in the page.
  *
@@ -260,7 +269,7 @@ export const defineTimelineBlock = ({
   defineAdapter({
     renderer: "timeline",
     schema: z.object({
-      dataset: z.enum(offered ?? timelineDatasets()),
+      dataset: z.enum(offered ?? seriesDatasets()),
       heading: z.string().optional(),
     }),
     ...rest,
@@ -273,7 +282,7 @@ export const defineTimelineBlock = ({
 
 /**
  * Defines the adapter of a table block: a block that names one of the
- * app's table datasets, drawn by the `table` renderer, as
+ * app's records datasets, drawn by the `table` renderer, as
  * `defineCalendarBlock` defines a calendar's. None of the dataset's rows
  * are in the page.
  *
@@ -295,7 +304,7 @@ export const defineTableBlock = ({
   defineAdapter({
     renderer: "table",
     schema: z.object({
-      dataset: z.enum(offered ?? tableDatasets()),
+      dataset: z.enum(offered ?? recordsDatasets()),
       heading: z.string().optional(),
     }),
     ...rest,
@@ -308,7 +317,7 @@ export const defineTableBlock = ({
 
 /**
  * Defines the adapter of an explorer block: a block that names one of the
- * app's explorer datasets, drawn by the `explorer` renderer, as
+ * app's directory datasets, drawn by the `explorer` renderer, as
  * `defineCalendarBlock` defines a calendar's. None of the dataset's files
  * are in the page.
  *
@@ -330,7 +339,7 @@ export const defineExplorerBlock = ({
   defineAdapter({
     renderer: "explorer",
     schema: z.object({
-      dataset: z.enum(offered ?? explorerDatasets()),
+      dataset: z.enum(offered ?? directoryDatasets()),
       heading: z.string().optional(),
     }),
     ...rest,
@@ -343,15 +352,16 @@ export const defineExplorerBlock = ({
 
 /**
  * Defines the adapter of a browser block: a block that names one of the
- * app's browser datasets, drawn by the `browser` renderer, as
- * `defineCalendarBlock` defines a calendar's. None of the dataset's files
- * are in the page.
+ * app's directory datasets, drawn by the `browser` renderer, as
+ * `defineCalendarBlock` defines a calendar's: the datasets an explorer
+ * block names are the ones a browser block does. None of the dataset's
+ * files are in the page.
  *
  * ```ts
  * const library = defineBrowserBlock({ label: "Library" });
  * const images = defineBrowserBlock({
  *   label: "Images",
- *   datasets: ["library"],
+ *   datasets: ["assets"],
  *   clauses: [{ kind: "filter", key: "kind", value: "Image" }],
  *   draw: { search: false },
  * });
@@ -365,7 +375,7 @@ export const defineBrowserBlock = ({
   defineAdapter({
     renderer: "browser",
     schema: z.object({
-      dataset: z.enum(offered ?? browserDatasets()),
+      dataset: z.enum(offered ?? directoryDatasets()),
       heading: z.string().optional(),
     }),
     ...rest,

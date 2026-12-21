@@ -19,7 +19,7 @@ export type BlockTableContent = {
 
 /**
  * Every setting of the table block. `pageSize` is how many rows a page
- * holds, `default` the dataset's own; `search` is whether the search is
+ * holds, `default` the table's own; `search` is whether the search is
  * drawn, where the dataset has one.
  */
 export type BlockTableDraw = {

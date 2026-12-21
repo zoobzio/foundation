@@ -36,6 +36,7 @@ declare module "@zoobzio/blocks" {
     psalms: typeof psalms;
     files: typeof files;
     library: typeof library;
+    happenings: typeof happenings;
   }
 }
 
@@ -267,6 +268,18 @@ const youth = defineCalendarBlock({
 const news = defineTimelineBlock({
   label: "News",
   description: "A timeline over a dataset the app was built with",
+  draw: { limit: 8 },
+});
+
+/**
+ * The calendar's own dataset, as a timeline: a series is read by both, so
+ * the events are listed here off the file the calendar reads, each once,
+ * where it first starts.
+ */
+const happenings = defineTimelineBlock({
+  label: "Happenings",
+  description: "The events of the calendar, as a list",
+  draw: { group: "month" },
 });
 
 /** The same dataset, as a second type of block: the notices, by month. */
@@ -356,6 +369,11 @@ const stored: Block[] = [
     payload: { dataset: "events", heading: "Youth" },
   },
   {
+    id: "happenings",
+    type: "happenings",
+    payload: { dataset: "events", heading: "Coming up" },
+  },
+  {
     id: "news",
     type: "news",
     payload: { dataset: "news", heading: "News" },
@@ -383,7 +401,7 @@ const stored: Block[] = [
   {
     id: "library",
     type: "library",
-    payload: { dataset: "library", heading: "Library" },
+    payload: { dataset: "assets", heading: "Library" },
   },
 ];
 
@@ -405,6 +423,7 @@ export const adapters = {
   psalms,
   files,
   library,
+  happenings,
 };
 
 export const useHome = createBlocks("home", {

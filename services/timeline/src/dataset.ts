@@ -1,143 +1,71 @@
 import type {
   Config,
-  Dataset,
-  DatasetBundle,
-  DatasetDefinition,
   DatasetOptions,
   FetchParams,
   FetchResult,
   OpenDataset,
+  Order,
   RecordData,
 } from "./types";
-import type { Service as DatasetService } from "@zoobzio/dataset";
+import type { SeriesBundle, Service as DatasetService } from "@zoobzio/dataset";
 
-import { buildDataset, openDataset, valueOf } from "@zoobzio/dataset";
-import {
-  TIMELINE_DATASET_KIND,
-  TIMELINE_DATASET_VERSION,
-  TIMELINE_DEFAULT_AT,
-  TIMELINE_DEFAULT_KEY,
-  TIMELINE_DEFAULT_LIMIT,
-  TIMELINE_DEFAULT_LOCALE,
-  TIMELINE_DEFAULT_ORDER,
-  TIMELINE_DEFAULT_TIME_ZONE,
-} from "./constants";
-import { timeOf } from "./util";
+import { SERIES_DATASET, openDataset } from "@zoobzio/dataset";
+import { TIMELINE_DEFAULT_LIMIT, TIMELINE_DEFAULT_ORDER } from "./constants";
 
 /**
- * Defines a timeline dataset: how an app builds the records a timeline
- * reads with no backend behind it.
+ * Opens a series dataset, as `@zoobzio/dataset` builds one: the config
+ * and the actions of a timeline that reads it, with nothing asked of a
+ * server. The fetch answers a batch of the records the free text and the
+ * filters leave, as the dataset's index finds them, in the order the
+ * timeline that asks runs. The cursor is how many of them came before.
  *
- * ```ts
- * export default defineTimelineDataset<Post>({
- *   load: () => api.posts(),
- *   key: "slug",
- *   at: "published",
- *   label: "title",
- *   fields: {
- *     author: { label: "Author", read: (post) => post.author },
- *   },
- * });
- * ```
- */
-export const defineTimelineDataset = <T extends RecordData>(
-  definition: DatasetDefinition<T>,
-): Dataset<T> => ({ ...definition, kind: TIMELINE_DATASET_KIND });
-
-/**
- * Builds a dataset: loads its records, puts them in the order the
- * timeline runs, and indexes them for the search, as `@zoobzio/search`
- * indexes records. The bundle is plain JSON, and holds nothing of the
- * definition's functions: what they gave is in it.
- *
- * The records are ordered by their time, the latest first unless the
- * `order` says otherwise, records of one time as they were loaded, and a
- * record whose time does not read as one after the rest.
- *
- * Rejects where the load does, and where a field names an operator its
- * matcher has none of.
- */
-export const buildTimelineDataset = async <T extends RecordData>(
-  dataset: Dataset<T>,
-  options: DatasetOptions = {},
-): Promise<DatasetBundle<T>> => {
-  const { key, at, label, order, group, limit, timeZone, locale } = dataset;
-  const zone = timeZone ?? TIMELINE_DEFAULT_TIME_ZONE;
-  const context = { timeZone: zone, locale: locale ?? TIMELINE_DEFAULT_LOCALE };
-
-  const loaded = await dataset.load(context);
-
-  const property = at ?? TIMELINE_DEFAULT_AT;
-  const down = (order ?? TIMELINE_DEFAULT_ORDER) === "desc";
-  const timed = loaded.map((record, place) => ({
-    record,
-    place,
-    time: timeOf(valueOf(record, property))?.getTime() ?? null,
-  }));
-  timed.sort((a, b) => {
-    if (a.time === null || b.time === null)
-      return a.time === b.time ? a.place - b.place : a.time === null ? 1 : -1;
-    return (down ? b.time - a.time : a.time - b.time) || a.place - b.place;
-  });
-  const records = timed.map(({ record }) => record);
-
-  // A record's name: the property the config names, or its key.
-  const named = label ?? key ?? TIMELINE_DEFAULT_KEY;
-  const name = (record: T) => {
-    const value = valueOf(record, named);
-    return value == null ? null : String(value);
-  };
-
-  return buildDataset(records, dataset, {
-    kind: TIMELINE_DATASET_KIND,
-    version: TIMELINE_DATASET_VERSION,
-    words: name,
-    ...context,
-    config: {
-      ...(key !== undefined && { key }),
-      ...(at !== undefined && { at }),
-      ...(label !== undefined && { label }),
-      ...(order !== undefined && { order }),
-      ...(group !== undefined && { group }),
-      ...(limit !== undefined && { limit }),
-      ...(timeZone !== undefined && { timeZone }),
-      ...(locale !== undefined && { locale }),
-    },
-    ...(options.now && { now: options.now }),
-  });
-};
-
-/**
- * Opens a built dataset: the config and the actions of a timeline that
- * reads it, with nothing asked of a server. The fetch answers a batch of
- * the records the free text and the filters leave, as the dataset's
- * index finds them, in the order the timeline runs. The cursor is how
- * many of them came before.
+ * A series holds its records the earliest first, so a timeline that
+ * runs the latest first reads them from the end; a record whose time
+ * does not read as one is after the rest either way. A record that
+ * recurs on a calendar is one record here, at the time it first starts.
  *
  * What a search found is kept by the dataset until another is asked, so
  * the batches of one search are cut from one answer.
  *
- * It is handed the bundle, or the dataset service an app loaded it into.
- * Open a dataset once and hand it to each timeline over it. The records
- * are the bundle's own, shared by all of them.
+ * It is handed the bundle, or the dataset service an app loaded it into:
+ * a timeline and a calendar read one series, so hand both the one
+ * service. The records are the bundle's own, shared by all of them.
  */
 export const openTimelineDataset = <T extends RecordData>(
-  source: DatasetBundle<T> | DatasetService<DatasetBundle<T>>,
+  source: SeriesBundle<T> | DatasetService<SeriesBundle<T>>,
   options: DatasetOptions = {},
 ): OpenDataset<T> => {
   const { dataset, bundle, query } = openDataset(
     source,
-    { kind: TIMELINE_DATASET_KIND, version: TIMELINE_DATASET_VERSION },
+    SERIES_DATASET,
     options,
   );
 
-  const search = ({
-    cursor,
-    limit,
-    query: text,
-    filters,
-  }: FetchParams): FetchResult<T> => {
-    const found = dataset.search({ text, filters });
+  /** What was last found, and the same the latest first. */
+  let held: { found: unknown; down: readonly (string | number)[] } | null =
+    null;
+
+  const search = (
+    { cursor, limit, query: text, filters }: FetchParams,
+    order: Order = TIMELINE_DEFAULT_ORDER,
+  ): FetchResult<T> => {
+    const up = dataset.search({ text, filters });
+    let found = up;
+    if (order === "desc") {
+      if (held?.found !== up) {
+        const timed = up.findIndex((place) => Number(place) >= bundle.timed);
+        const cut = timed === -1 ? up.length : timed;
+        // The timed ones from the last to the first, then the rest.
+        const down: (string | number)[] = [];
+        for (let at = cut - 1; at >= 0; at -= 1) {
+          const place = up[at];
+          if (place !== undefined) down.push(place);
+        }
+        for (const place of up.slice(cut)) down.push(place);
+        held = { found: up, down };
+      }
+      found = held.down;
+    }
     const from = Math.max(0, Number(cursor ?? 0) || 0);
     const size = limit > 0 ? limit : TIMELINE_DEFAULT_LIMIT;
     const to = from + size;
@@ -147,13 +75,23 @@ export const openTimelineDataset = <T extends RecordData>(
     };
   };
 
-  const config: Config<T> = { ...bundle.config, ...query };
+  const { key, at, label, timeZone, locale } = bundle.config;
+  const config: Config<T> = {
+    ...(key !== undefined && { key }),
+    ...(at !== undefined && { at }),
+    ...(label !== undefined && { label }),
+    ...(timeZone !== undefined && { timeZone }),
+    ...(locale !== undefined && { locale }),
+    ...query,
+  };
 
   return {
     dataset,
     bundle,
     config,
-    actions: { fetch: async (params) => search(params) },
+    actions: {
+      fetch: async (params, service) => search(params, service.order),
+    },
     search,
   };
 };

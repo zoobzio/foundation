@@ -3,7 +3,7 @@
 // it makes the notes up, dated back from the day of the build. What it
 // answers is built into a file the app serves, and every timeline block
 // that names `news` reads that one file, a batch at a time.
-import { defineTimelineDataset } from "@zoobzio/timeline";
+import { defineSeriesDataset } from "@zoobzio/dataset";
 
 /** A note of the news, as the backend serves one. */
 type Note = {
@@ -31,8 +31,8 @@ const TITLES = [
 
 const started = Date.now() - HOUR;
 
-export default defineTimelineDataset<Note>({
-  // In any order: the build puts the notes in the order the timeline runs.
+export default defineSeriesDataset<Note>({
+  // In any order: the build puts the notes in the order of their times.
   load: () =>
     Array.from({ length: 40 }, (_, index) => ({
       slug: `note-${index + 1}`,
@@ -44,7 +44,6 @@ export default defineTimelineDataset<Note>({
   key: "slug",
   at: "published",
   label: "title",
-  limit: 8,
   search: (note) => [note.title, note.author],
   fields: {
     topic: { label: "Topic", read: (note) => note.topic },

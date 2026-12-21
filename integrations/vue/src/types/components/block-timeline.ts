@@ -24,11 +24,13 @@ export type BlockTimelineContent = {
 
 /**
  * Every setting of the timeline block. `group` is what the records are
- * grouped under, `default` the dataset's own; `search` is whether the
+ * grouped under, and `limit` how many a batch reads, `default` the
+ * timeline's own for either; `search` is whether the
  * search is drawn, where the dataset has one.
  */
 export type BlockTimelineDraw = {
   group: "default" | Grouping;
+  limit: "default" | number;
   search: boolean;
 };
 

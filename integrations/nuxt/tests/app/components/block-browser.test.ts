@@ -4,24 +4,24 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { flushPromises, mount } from "@vue/test-utils";
 import {
-  buildBrowserDataset,
-  defineBrowserDataset,
-  openBrowserDataset,
-} from "@zoobzio/browser";
+  buildDirectoryDataset,
+  defineDirectoryDataset,
+} from "@zoobzio/dataset";
+import { openBrowserDataset } from "@zoobzio/browser";
 import { datasets } from "#datasets";
 import BlockBrowser from "../../../app/components/block-browser";
 
 const bundle = async () =>
   JSON.parse(
     JSON.stringify(
-      await buildBrowserDataset(
-        defineBrowserDataset({
+      await buildDirectoryDataset(
+        defineDirectoryDataset({
           load: () => [
             { id: "a", name: "readme", folder: "" },
             { id: "b", name: "logo", folder: "media" },
           ],
           path: (asset) => asset.folder,
-          fileKey: "id",
+          key: "id",
           columns: [{ key: "name", label: "Name" }],
         }),
       ),
@@ -29,7 +29,7 @@ const bundle = async () =>
   );
 
 beforeEach(() => {
-  datasets.assets = { kind: "browser", path: "/_datasets/assets.wrap.json" };
+  datasets.assets = { kind: "directory", path: "/_datasets/assets.wrap.json" };
 });
 
 afterEach(() => {

@@ -4,10 +4,10 @@
 import { describe, expect, it, vi } from "vitest";
 import { flushPromises, mount } from "@vue/test-utils";
 import {
-  buildBrowserDataset,
-  defineBrowserDataset,
-  openBrowserDataset,
-} from "@zoobzio/browser";
+  buildDirectoryDataset,
+  defineDirectoryDataset,
+} from "@zoobzio/dataset";
+import { openBrowserDataset } from "@zoobzio/browser";
 import type { OpenDataset } from "@zoobzio/browser";
 import BlockBrowser from "../../src/components/block-browser.vue";
 
@@ -25,11 +25,11 @@ const open = async (): Promise<OpenDataset> =>
   openBrowserDataset(
     JSON.parse(
       JSON.stringify(
-        await buildBrowserDataset(
-          defineBrowserDataset<Asset>({
+        await buildDirectoryDataset(
+          defineDirectoryDataset<Asset>({
             load: () => assets,
             path: (asset) => asset.folder,
-            fileKey: "id",
+            key: "id",
             columns: [
               { key: "name", label: "Name", sortable: true },
               { key: "size", label: "Size", type: "number", sortable: true },

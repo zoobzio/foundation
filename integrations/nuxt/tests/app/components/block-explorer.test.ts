@@ -4,24 +4,24 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { flushPromises, mount } from "@vue/test-utils";
 import {
-  buildExplorerDataset,
-  defineExplorerDataset,
-  openExplorerDataset,
-} from "@zoobzio/explorer";
+  buildDirectoryDataset,
+  defineDirectoryDataset,
+} from "@zoobzio/dataset";
+import { openExplorerDataset } from "@zoobzio/explorer";
 import { datasets } from "#datasets";
 import BlockExplorer from "../../../app/components/block-explorer";
 
 const bundle = async () =>
   JSON.parse(
     JSON.stringify(
-      await buildExplorerDataset(
-        defineExplorerDataset({
+      await buildDirectoryDataset(
+        defineDirectoryDataset({
           load: () => [
             { id: "a", name: "readme", folder: "" },
             { id: "b", name: "logo", folder: "media" },
           ],
           path: (asset) => asset.folder,
-          fileKey: "id",
+          key: "id",
           columns: [{ key: "name", label: "Name" }],
         }),
       ),
@@ -29,7 +29,7 @@ const bundle = async () =>
   );
 
 beforeEach(() => {
-  datasets.assets = { kind: "explorer", path: "/_datasets/assets.wrap.json" };
+  datasets.assets = { kind: "directory", path: "/_datasets/assets.wrap.json" };
 });
 
 afterEach(() => {

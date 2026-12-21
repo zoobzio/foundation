@@ -3,27 +3,24 @@
 // layer's Table.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { flushPromises, mount } from "@vue/test-utils";
-import {
-  buildTableDataset,
-  defineTableDataset,
-  openTableDataset,
-} from "@zoobzio/table";
+import { buildRecordsDataset, defineRecordsDataset } from "@zoobzio/dataset";
+import { openTableDataset } from "@zoobzio/table";
 import { datasets } from "#datasets";
 import BlockTable from "../../../app/components/block-table";
 
 const bundle = async () =>
   JSON.parse(
     JSON.stringify(
-      await buildTableDataset(
-        defineTableDataset({
+      await buildRecordsDataset(
+        defineRecordsDataset({
           load: () => [
             { id: "a", customer: "Ada Lovelace", total: 40 },
             { id: "b", customer: "Grace Hopper", total: 15 },
           ],
           key: "id",
           columns: [
-            { accessorKey: "customer", meta: { label: "Customer" } },
-            { accessorKey: "total", meta: { label: "Total", type: "number" } },
+            { key: "customer", label: "Customer" },
+            { key: "total", label: "Total", type: "number" },
           ],
         }),
       ),
@@ -31,7 +28,7 @@ const bundle = async () =>
   );
 
 beforeEach(() => {
-  datasets.orders = { kind: "table", path: "/_datasets/orders.wrap.json" };
+  datasets.orders = { kind: "records", path: "/_datasets/orders.wrap.json" };
 });
 
 afterEach(() => {

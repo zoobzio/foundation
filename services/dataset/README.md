@@ -2,7 +2,7 @@
 
 Headless dataset service. Pure TypeScript, no framework dependency.
 
-A **dataset** is the records of one service, fetched once as an app is
+A **dataset** is records, fetched once as an app is
 built and served as a file beside its pages, with what a search asks of
 each read off them ahead: a service with no backend behind it reads one.
 `DatasetService` owns one of them in a browser: the load of its file,
@@ -11,13 +11,19 @@ once, for every service that reads it; the search over it, a
 carries; and the query's config over that. It shows nothing and holds no arrangement: the service over it
 holds its own.
 
-Each service that reads a dataset has a kind of its own,
-[`@zoobzio/calendar`](../calendar/#datasets),
-[`@zoobzio/timeline`](../timeline/#datasets),
-[`@zoobzio/table`](../table/#datasets), and
-[`@zoobzio/explorer`](../explorer/#datasets) so far, which says how its
-records are loaded and how its fetch is cut from what a search found.
-The rest is here.
+There are three [kinds](#the-kinds) of dataset, each what is true of its
+records and nothing of how they are shown, so the services that show
+records of a kind read one dataset of it:
+
+| Kind        | Is                 | Read by                                                                                    |
+| ----------- | ------------------ | ------------------------------------------------------------------------------------------ |
+| `records`   | Records in columns | [`@zoobzio/table`](../table/#datasets)                                                     |
+| `directory` | Records in folders | [`@zoobzio/explorer`](../explorer/#datasets), [`@zoobzio/browser`](../browser/#datasets)   |
+| `series`    | Records in time    | [`@zoobzio/timeline`](../timeline/#datasets), [`@zoobzio/calendar`](../calendar/#datasets) |
+
+A dataset is defined and built here. A service opens one: its
+`open…Dataset` answers with its own config and its own fetch over the
+dataset, and what it shows of the records is its own to say.
 
 Building ahead is this service's choice, not the search's: a dataset is
 a [`@zoobzio/search`](../search/) whose records were loaded as the app
@@ -27,22 +33,24 @@ a [`@zoobzio/query`](../query/).
 ## Usage
 
 ```ts
-import { DatasetService, createDatasetState } from "@zoobzio/dataset";
 import {
-  TABLE_DATASET_KIND,
-  TABLE_DATASET_VERSION,
-  openTableDataset,
-} from "@zoobzio/table";
+  DIRECTORY_DATASET,
+  DatasetService,
+  createDatasetState,
+} from "@zoobzio/dataset";
+import { openBrowserDataset } from "@zoobzio/browser";
+import { openExplorerDataset } from "@zoobzio/explorer";
 
-const orders = new DatasetService(
-  "orders",
-  { kind: TABLE_DATASET_KIND, version: TABLE_DATASET_VERSION },
+const assets = new DatasetService(
+  "assets",
+  DIRECTORY_DATASET, // { kind: "directory", version: 1 }
   createDatasetState(), // or a reactive proxy around it
-  { fetch: () => fetch("/_datasets/orders.json").then((file) => file.json()) },
+  { fetch: () => fetch("/_datasets/assets.json").then((file) => file.json()) },
 );
 
-await orders.init(); // loads the file, once
-const { config, actions } = openTableDataset(orders); // a table's, over it
+await assets.init(); // loads the file, once
+const tree = openExplorerDataset(assets); // an explorer's config and fetch
+const folders = openBrowserDataset(assets); // a browser's, over the same records
 ```
 
 `new DatasetService(id, config, state, actions, options?)`: `config` is
@@ -120,9 +128,123 @@ middleware, `{ get: { state }, set: { state } }`, as every service does.
 - `loaded`: a bundle was loaded. `{ id, built, size }`.
 - `failed`: a fetch rejected, or answered with a bundle that is not read. `{ id, error }`.
 
+## The kinds
+
+A dataset is defined, as a file of an app says it, and built, as the app
+is: `define…Dataset` marks a definition with its kind, and
+`build…Dataset` runs its `load`, indexes what it answers, and gives
+back the bundle, plain JSON. All of a definition runs in the build,
+never in a browser, and a bundle holds none of its functions. Every kind
+takes a `timeZone` and a `locale`, `UTC` and `en-US` without them, which
+its records are read, searched, and sorted in and its `load` is handed;
+`search`, the words of a record the free text is looked for in; and
+`stopWords`. `RECORDS_DATASET`, `DIRECTORY_DATASET`, and
+`SERIES_DATASET` are each kind's `{ kind, version }`, as a
+`DatasetService` and `openDataset` are told of one.
+
+### Records
+
+Records and the columns they are shown in.
+
+```ts
+const orders = defineRecordsDataset<Order>({
+  load: () => api.orders(),
+  key: "id",
+  columns: [
+    { key: "id", label: "Order" },
+    { key: "total", label: "Total", type: "currency", sortable: true },
+    { key: "placed", label: "Placed", type: "datetime", sortable: true },
+  ],
+});
+const bundle = await buildRecordsDataset(orders);
+```
+
+| Key        | Meaning                                                                      |
+| ---------- | ---------------------------------------------------------------------------- |
+| `load`     | Fetches every record, in the order they are shown in with no sort            |
+| `key`      | The property a record is told by                                             |
+| `columns`  | The columns: each a field of the search where it is filtered on or sorted by |
+| `currency` | The currency a `currency` column is shown in                                 |
+
+A column is `{ key, label, type, align, sortable, sortKey, filterable,
+operators, defaultOperator, values, read }`: the property it shows, what
+it is called, and how it is [searched](#columns). By default the free
+text is looked for in what the `text` columns, and the columns of no
+type, hold. The bundle's `config` is `{ key, columns, locale, currency,
+timeZone }`, the columns without their `read`.
+
+### A directory
+
+Records in folders: a records dataset, and where each record is.
+
+```ts
+const assets = defineDirectoryDataset<Asset>({
+  load: () => api.assets(),
+  path: (asset) => asset.folder, // "media/logos", or ["media", "logos"]
+  key: "id",
+  label: "name",
+  columns: [
+    { key: "name", label: "Name", sortable: true },
+    { key: "size", label: "Size", type: "filesize", sortable: true },
+  ],
+  folders: { media: { label: "Media", link: { to: "/media" } } },
+});
+const bundle = await buildDirectoryDataset(assets);
+```
+
+| Key       | Meaning                                                                                    |
+| --------- | ------------------------------------------------------------------------------------------ |
+| `path`    | The folder a record is in, from the root down; a record with none is in the root           |
+| `label`   | The property a record is called by                                                         |
+| `folders` | What is said of a folder beyond its key, under its path as written: a `label` and a `link` |
+
+and a records dataset's `load`, `key`, `columns`, and `currency`. The
+tree is the folders the records are in: a folder with no record in it or
+under it is not in it, and a folder is shown by its key unless `folders`
+says otherwise. The [path](#a-path) is indexed, and
+[`treeOf`](#a-path) reads the tree of an open one, a branch at a time.
+
+### A series
+
+Records in time.
+
+```ts
+const news = defineSeriesDataset<Post>({
+  load: () => api.posts(),
+  key: "slug",
+  at: "published",
+  label: "title",
+  fields: {
+    author: { label: "Author", read: (post) => post.author },
+  },
+});
+const bundle = await buildSeriesDataset(news);
+```
+
+| Key      | Default | Meaning                                                                |
+| -------- | ------- | ---------------------------------------------------------------------- |
+| `load`   |         | Fetches every record, in any order                                     |
+| `key`    | `id`    | The property a record is told by                                       |
+| `at`     | `at`    | The property that holds its time                                       |
+| `end`    | none    | The property that holds the time it ends at, for a record that lasts   |
+| `label`  | its key | The property it is called by, and where the free text looks by default |
+| `fields` | none    | The [fields](#the-definition) the query filters on                     |
+
+A time is an ISO 8601 date-time, a count of milliseconds since the
+epoch, or a `Date`. The build puts the records in the order of their
+times, the earliest first, records of one time as they were loaded, and
+a record whose time does not read as one after the rest; the bundle's
+`timed` is how many have one. A reader runs them either way from there.
+
+A series says nothing of what a record is beyond that, so a record may
+be anything with a time: a post, a commit, or a JSCalendar entry, read
+by `uid`, `start`, and `title`, which a calendar takes as the entry it
+is, what it recurs by among it.
+
 ## For a service that reads one
 
-A service's own `build` and `open` are a few lines over these.
+A service's own `open` is a few lines over these, and so is a kind's
+`build`.
 
 ### The definition
 
@@ -225,7 +347,7 @@ type Bundle<K, R, C> = {
   built: string; // the instant it was built at
   fields: Record<string, Label>; // what the query calls each field
   index: Index; // a @zoobzio/search snapshot, over the records in their order
-  config: C; // the part of its service's config the dataset fixes
+  config: C; // what the kind fixes for every service that reads it
   records: R[];
 };
 ```
@@ -233,7 +355,7 @@ type Bundle<K, R, C> = {
 `options` are the `kind` and the `version`, the `words` the free text is
 looked for in where the definition names none, the `timeZone` and the
 `locale`, the `config`, and `now`. The records are indexed in the order
-they are given, so a search answers with their places in it: a service
+they are given, so a search answers with their places in it: a kind
 orders its records first. It throws where a field names an operator its
 matcher has none of.
 

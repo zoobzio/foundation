@@ -123,81 +123,60 @@ query's clauses fetches the records anew, from the first batch, and emits
 
 ## Datasets
 
-A timeline with no backend behind it reads a **dataset**: its records,
-built once into a file an app serves beside its pages, in the order the
-timeline runs, with what a search asks of each read off it ahead. A
-dataset is defined, built, and opened:
+A timeline with no backend behind it reads a **series dataset**: records
+in time, built once into a file an app serves beside its pages. The
+dataset is [`@zoobzio/dataset`'s](../dataset/#a-series), which defines
+it and builds it; a [calendar](../calendar/#datasets) reads the same
+one. The timeline opens it:
 
 ```ts
-import {
-  buildTimelineDataset,
-  defineTimelineDataset,
-  openTimelineDataset,
-} from "@zoobzio/timeline";
+import { buildSeriesDataset, defineSeriesDataset } from "@zoobzio/dataset";
+import { openTimelineDataset } from "@zoobzio/timeline";
 
 // As the app is built.
-const posts = defineTimelineDataset<Post>({
-  load: () => api.posts(),
-  key: "slug",
-  at: "published",
-  label: "title",
-  fields: {
-    author: { label: "Author", read: (post) => post.author },
-    published: {
-      label: "Published",
-      match: "date",
-      read: (post) => post.published,
+const bundle = await buildSeriesDataset(
+  defineSeriesDataset<Post>({
+    load: () => api.posts(), // in any order
+    key: "slug",
+    at: "published",
+    label: "title",
+    fields: {
+      author: { label: "Author", read: (post) => post.author },
     },
-  },
-});
-const bundle = await buildTimelineDataset(posts); // plain JSON
+  }),
+);
 
 // In a browser.
 const dataset = openTimelineDataset(bundle);
+const config = { ...dataset.config, group: "month", limit: 10 } as const;
 const news = new TimelineService(
   "news",
-  dataset.config,
-  createTimelineState(dataset.config),
+  config,
+  createTimelineState(config),
   dataset.actions,
 );
 ```
 
-The definition is how the records are had, and all of it runs in the
-build: `load` fetches every one of them, in any order, and the dataset
-fixes the `key`, the `at`, the `label`, the `order`, the `group`, the
-`limit`, the `timeZone`, and the `locale` of every timeline over it. The
-build puts the records in the order the timeline runs, by their time,
-records of one time as they were loaded, and a record whose time does not
-read as one after the rest. The bundle holds none of the definition's
-functions, only what they gave. The records are served as JSON, so a time
-that was a `Date` reaches a browser as the text of one.
+`openTimelineDataset` answers with the `config` and the `actions` of a
+timeline over the dataset. The config is the properties the series reads
+a record by, `key`, `at`, and `label`, its `timeZone` and its
+`locale`, and the query's `fields`. The way a timeline runs, what it
+groups under, and the size of its batch are the timeline's own, laid
+over it.
 
-Over a backend the fetch gives a field and an operator their meaning.
-Here the dataset does, through [`@zoobzio/search`](../search/),
-which indexes the records as the dataset is built and answers the search
-in a browser. What every kind of dataset has in common, its fields
-and the form of its bundle, is
-[`@zoobzio/dataset`'s](../dataset/). `search` names the words of a record the free text is
-looked for in, its name by default, and `false` leaves the dataset with
-none; `stopWords` are the words left out of it, English's by default for
-an English locale. Each of `fields` is a field of the query, its `label`,
-and how the index reads it off a record: `read` gives one value, many, or none, `match` names the matcher
-its operators belong to, and `values` what its value stage suggests.
-
-An open dataset answers a fetch from its index, a batch at a time: the
+The fetch is answered from the dataset's index, a batch at a time: the
 records the free text and the filters leave, in the order the timeline
-runs, from the cursor on, as many as the `limit`. The cursor is how many
-came before. What a search found is kept until another is asked, so
-`loadMore` cuts the next batch from the same answer.
-`dataset.search(params)` is the same answer, at once.
+that asks runs, with the cursor how many came before. A series holds its
+records the earliest first, so a timeline that runs the latest first
+reads them from the end; a record whose time does not read as one is
+after the rest either way. A record that recurs on a calendar is one
+record here, at the time it first starts. What a search found is kept
+until another is asked, so the batches of one search are cut from one
+answer. `dataset.search(params, order)` is the same answer, at once.
 
-The bundle is `{ kind, version, built, fields, index, config, records }`, as [`@zoobzio/dataset`](../dataset/#building) builds one.
-
-`openTimelineDataset` takes the bundle, or the [`DatasetService`](../dataset/) an
-app loaded it into, which holds the bundle and keeps what a search found.
-Open a dataset once and hand it to each timeline over it: each has a
-container of its own, and all of them read one copy of the records. A
-dataset has no `refresh`, so a timeline over one has no sync.
+It takes the bundle, or the [`DatasetService`](../dataset/) an app
+loaded it into: hand a timeline and a calendar the one service, and both
+read one copy of the records.
 
 ## Views
 

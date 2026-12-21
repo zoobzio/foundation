@@ -5,8 +5,4 @@ export type { Features } from "./features";
 export { createTableState } from "./state";
 export { TableService } from "./service";
 export { filterable } from "./util";
-export {
-  buildTableDataset,
-  defineTableDataset,
-  openTableDataset,
-} from "./dataset";
+export { openTableDataset } from "./dataset";

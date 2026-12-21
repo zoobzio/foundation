@@ -8,10 +8,8 @@ import type {
   Values,
 } from "@zoobzio/query";
 import type {
-  Bundle as BaseBundle,
-  Field as BaseField,
+  RecordsBundle,
   Service as DatasetService,
-  Searching,
 } from "@zoobzio/dataset";
 import type {
   Config as SyncConfig,
@@ -32,7 +30,6 @@ import type {
   CellData,
   Column,
   ColumnDef,
-  ColumnMeta,
   Header,
   PaginationState,
   Row,
@@ -491,141 +488,31 @@ export type Service<T extends RowData> = {
 };
 
 /**
- * What a dataset's `load` is handed: the zone and the locale the rows
- * are read in.
- */
-export type DatasetContext = {
-  timeZone: string;
-  locale: string;
-};
-
-/**
- * A column as a dataset defines one: a column of the table over a
- * property of a row, as plain data, and how a search reads it off a row.
- *
- * - `accessorKey`: the property of a row the column reads, and the
- *   column's id.
- * - `size`, `minSize`, `maxSize`, `enableSorting`, `enableHiding`,
- *   `enablePinning`, `enableResizing`: TanStack Table's, as a column
- *   definition takes them.
- * - `meta`: what the table and its views read of a column, and whatever
- *   a layer widens it with, as plain data. Its `type` names the matcher
- *   the search compares the column's values by, see
- *   `TABLE_DATASET_MATCHES`, and its `operators` are that matcher's.
- *   `values` is what the value stage suggests: by default every value
- *   the rows hold of a column matched as text, and days of one matched
- *   as a date; `false` leaves the value free entry, and a list is
- *   suggested as given. A cell has no `link`: that is a function.
- * - `read`: the column's value of a row as the search holds it: one,
- *   many, or none. By default the property itself. It runs as the
- *   dataset is built, never in a browser, and what a cell shows is the
- *   property whatever it gives.
- *
- * A column is searched and sorted through the dataset's index, so one
- * that is neither filtered on nor sorted by, and one of a type with no
- * matcher, is not in it, and does not sort.
- */
-export type DatasetColumn<T extends RowData> = {
-  accessorKey: keyof T & string;
-  size?: number;
-  minSize?: number;
-  maxSize?: number;
-  enableSorting?: boolean;
-  enableHiding?: boolean;
-  enablePinning?: boolean;
-  enableResizing?: boolean;
-  meta?: Omit<ColumnMeta<Features, T>, "values" | "link"> & {
-    values?: boolean | readonly string[];
-  };
-  read?: BaseField<T>["read"];
-};
-
-/**
- * The part of the table's config a dataset fixes for every table that
- * reads it, as plain data: the property a row is told by, the columns,
- * the state a table starts from, and the locale, the currency, and the
- * zone its cells format in. The zone and the locale are the ones the
- * rows are searched and sorted in too.
- */
-export type DatasetConfig<T extends RowData> = Pick<
-  Config<T>,
-  "initialState" | "locale" | "currency" | "timeZone"
-> & {
-  key: keyof T & string;
-  columns: Omit<DatasetColumn<T>, "read">[];
-};
-
-/**
- * How an app builds a table dataset: where its rows come from, and how
- * a search reads them. All of it runs as the app is built.
- *
- * - `load`: fetches the rows, every one of them, in the order a table
- *   with no sort shows them. They are served as JSON, so a `Date`
- *   reaches a browser as the text of one.
- * - `columns`: the table's columns, each a field of the search where it
- *   is filtered on or sorted by.
- * - `search`: the words of a row the free text is looked for in. By
- *   default what its `text` columns, and its columns of no type, hold;
- *   `false` leaves the dataset with no free text.
- * - `stopWords`: the words too common to tell one row from another,
- *   left out of the search: English's for an English locale, by default,
- *   and none for another; `false` leaves none out.
- */
-export type DatasetDefinition<T extends RowData> = Omit<
-  DatasetConfig<T>,
-  "columns"
-> &
-  Pick<Searching<T>, "search" | "stopWords"> & {
-    columns: DatasetColumn<T>[];
-    load: (context: DatasetContext) => T[] | Promise<T[]>;
-  };
-
-/**
- * A table dataset as it is defined: the definition, under the kind a
- * build tells its datasets apart by.
- */
-export type Dataset<T extends RowData = RowData> = DatasetDefinition<T> & {
-  kind: "table";
-};
-
-/**
- * A dataset as it is built: plain JSON, a file an app serves beside its
- * pages, as `@zoobzio/dataset` builds one: its kind, its version, the
- * instant it was built at, what the query calls each field, and the
- * index a search is answered from, built over the rows in their order.
- * Its `config` is the table's, and its `records` the rows, as they were
- * loaded.
- */
-export type DatasetBundle<T extends RowData = RowData> = BaseBundle<
-  "table",
-  T,
-  DatasetConfig<T>
->;
-
-/**
- * What building or opening a dataset may be told: the clock it is
- * stamped by, and a date column reads today from.
+ * What opening a dataset may be told: the clock a date column reads
+ * today from.
  */
 export type DatasetOptions = {
   now?: () => Date;
 };
 
 /**
- * A dataset opened in a browser: the config and the actions of a table
- * over it. One dataset opened once serves any number of tables, each
- * with a container of its own.
+ * A records dataset opened in a browser: the config and the actions of a
+ * table over it. One dataset opened once serves any number of tables,
+ * each with a container of its own.
  *
- * - `config`: the dataset's own, its columns as the table takes them,
- *   each with the operators and the values its search has. A table lays
- *   its own settings over it.
+ * - `config`: the dataset's own, as a table names it: a row is told by
+ *   its `key`, and each of its columns is a column of the table over the
+ *   property it names, with the operators and the values its search has.
+ *   A table lays its own settings over it, the state it starts from
+ *   among them.
  * - `actions`: a `fetch` answered from the bundle, a page at a time.
  * - `search`: the page a fetch answers with.
  * - `dataset`: the dataset service that holds the bundle, and keeps what
  *   a search found: the app's own where it was handed one.
  */
 export type OpenDataset<T extends RowData = RowData> = {
-  dataset: DatasetService<DatasetBundle<T>>;
-  bundle: DatasetBundle<T>;
+  dataset: DatasetService<RecordsBundle<T>>;
+  bundle: RecordsBundle<T>;
   config: Config<T>;
   actions: Pick<Actions<T>, "fetch">;
   search(params: FetchParams): FetchResult<T>;

@@ -3,11 +3,8 @@
 // that opens it, and reads what a visitor sees.
 import { describe, expect, it, vi } from "vitest";
 import { flushPromises, mount } from "@vue/test-utils";
-import {
-  buildCalendarDataset,
-  defineCalendarDataset,
-  openCalendarDataset,
-} from "@zoobzio/calendar";
+import { buildSeriesDataset, defineSeriesDataset } from "@zoobzio/dataset";
+import { openCalendarDataset } from "@zoobzio/calendar";
 import type { JSCalendar, OpenDataset } from "@zoobzio/calendar";
 import BlockCalendar from "../../src/components/block-calendar.vue";
 
@@ -34,18 +31,27 @@ const entries: JSCalendar.Entry[] = [
   },
 ];
 
+// Sent through JSON as a served file is: what a browser opens is typed by
+// nothing but the dataset's form.
 const open = async (): Promise<OpenDataset> =>
   openCalendarDataset(
-    await buildCalendarDataset(
-      defineCalendarDataset({
-        load: () => entries,
-        fields: {
-          team: {
-            label: "Team",
-            read: (entry) => Object.keys(entry.categories ?? {}),
-          },
-        },
-      }),
+    JSON.parse(
+      JSON.stringify(
+        await buildSeriesDataset(
+          defineSeriesDataset<JSCalendar.Entry>({
+            load: () => entries,
+            key: "uid",
+            at: "start",
+            label: "title",
+            fields: {
+              team: {
+                label: "Team",
+                read: (entry) => Object.keys(entry.categories ?? {}),
+              },
+            },
+          }),
+        ),
+      ),
     ),
   );
 

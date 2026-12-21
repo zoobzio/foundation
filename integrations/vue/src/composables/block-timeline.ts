@@ -50,7 +50,7 @@ export const useBlockTimeline = (
   const open = async () => {
     const mine = ++turn;
     const { dataset, clauses } = toValue(content);
-    const { group, search } = toValue(draw);
+    const { group, limit, search } = toValue(draw);
     const opener = toValue(load);
     status.value = "pending";
     error.value = null;
@@ -61,6 +61,7 @@ export const useBlockTimeline = (
       const config = {
         ...opened.config,
         ...(group !== "default" && { group }),
+        ...(limit !== "default" && { limit }),
         ...(clauses?.length && { initialClauses: clauses }),
         ...(!search && { searchable: false }),
       };

@@ -4,8 +4,4 @@ export * from "./constants";
 export { createCalendarState } from "./state";
 export { CalendarService } from "./service";
 export { json } from "./json";
-export {
-  buildCalendarDataset,
-  defineCalendarDataset,
-  openCalendarDataset,
-} from "./dataset";
+export { openCalendarDataset } from "./dataset";

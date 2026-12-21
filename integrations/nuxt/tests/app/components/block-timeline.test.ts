@@ -3,19 +3,16 @@
 // layer's Timeline.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { flushPromises, mount } from "@vue/test-utils";
-import {
-  buildTimelineDataset,
-  defineTimelineDataset,
-  openTimelineDataset,
-} from "@zoobzio/timeline";
+import { buildSeriesDataset, defineSeriesDataset } from "@zoobzio/dataset";
+import { openTimelineDataset } from "@zoobzio/timeline";
 import { datasets } from "#datasets";
 import BlockTimeline from "../../../app/components/block-timeline";
 
 const bundle = async () =>
   JSON.parse(
     JSON.stringify(
-      await buildTimelineDataset(
-        defineTimelineDataset({
+      await buildSeriesDataset(
+        defineSeriesDataset({
           load: () => [
             { id: "a", title: "First light", at: "2026-03-01T09:00:00Z" },
             { id: "b", title: "Second wind", at: "2026-03-02T09:00:00Z" },
@@ -27,7 +24,7 @@ const bundle = async () =>
   );
 
 beforeEach(() => {
-  datasets.news = { kind: "timeline", path: "/_datasets/news.wrap.json" };
+  datasets.news = { kind: "series", path: "/_datasets/news.wrap.json" };
 });
 
 afterEach(() => {

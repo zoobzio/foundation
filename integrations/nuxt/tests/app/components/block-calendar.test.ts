@@ -3,19 +3,19 @@
 // layer's Calendar.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { flushPromises, mount } from "@vue/test-utils";
-import {
-  buildCalendarDataset,
-  defineCalendarDataset,
-  openCalendarDataset,
-} from "@zoobzio/calendar";
+import { buildSeriesDataset, defineSeriesDataset } from "@zoobzio/dataset";
+import { openCalendarDataset } from "@zoobzio/calendar";
 import { datasets } from "#datasets";
 import BlockCalendar from "../../../app/components/block-calendar";
 
 const today = new Date().toISOString().slice(0, 10);
 
 const bundle = () =>
-  buildCalendarDataset(
-    defineCalendarDataset({
+  buildSeriesDataset(
+    defineSeriesDataset({
+      key: "uid",
+      at: "start",
+      label: "title",
       load: () => [
         {
           "@type": "Event",
@@ -30,7 +30,7 @@ const bundle = () =>
   );
 
 beforeEach(() => {
-  datasets.events = { kind: "calendar", path: "/_datasets/events.wrap.json" };
+  datasets.events = { kind: "series", path: "/_datasets/events.wrap.json" };
 });
 
 afterEach(() => {

@@ -1,10 +1,11 @@
 // The church's shared files, as a dataset: this file runs as the app is
 // built, never in a browser. Its `load` is where an app asks its own API;
 // here it makes the files up, dated back from the day of the build. What
-// it answers is built into a file the app serves, and every explorer
-// block that names `assets` reads that one file, a branch at a time: the
-// tree, the search, and the sort are answered in the visitor's browser.
-import { defineExplorerDataset } from "@zoobzio/explorer";
+// it answers is built into a file the app serves, and every block that
+// names `assets` reads that one file: an explorer a branch at a time,
+// and a browser a folder at a time. The tree, the search, and the sort
+// are answered in the visitor's browser.
+import { defineDirectoryDataset } from "@zoobzio/dataset";
 
 /** A file of the archive, as the backend serves one. */
 type Asset = {
@@ -32,7 +33,7 @@ const FOLDERS: [folder: string, kind: string, names: string[]][] = [
 
 const started = Date.now();
 
-export default defineExplorerDataset<Asset>({
+export default defineDirectoryDataset<Asset>({
   load: () =>
     FOLDERS.flatMap(([folder, kind, names], at) =>
       names.map((name, index) => ({
@@ -45,8 +46,8 @@ export default defineExplorerDataset<Asset>({
       })),
     ),
   path: (asset) => asset.folder,
-  fileKey: "id",
-  fileLabel: "name",
+  key: "id",
+  label: "name",
   columns: [
     { key: "name", label: "Name", sortable: true },
     { key: "kind", label: "Kind", type: "enum" },

@@ -115,16 +115,17 @@ export const BLOCK_CALENDAR_DRAW: BlockCalendarDraw = {
 
 /**
  * The timeline block's settings where neither an adapter nor a block
- * names one: its dataset's own grouping, with its search.
+ * names one: the timeline's own grouping and batch, with its search.
  */
 export const BLOCK_TIMELINE_DRAW: BlockTimelineDraw = {
   group: "default",
+  limit: "default",
   search: true,
 };
 
 /**
  * The table block's settings where neither an adapter nor a block names
- * one: its dataset's own page size, with its search.
+ * one: the table's own page size, with its search.
  */
 export const BLOCK_TABLE_DRAW: BlockTableDraw = {
   pageSize: "default",
@@ -205,13 +206,14 @@ export const BLOCK_CALENDAR_DRAW_SCHEMA = z.object({
 /** The schema of a timeline block's `draw` as a block stores it. */
 export const BLOCK_TIMELINE_DRAW_SCHEMA = z.object({
   group: z.literal(["default", "day", "month", "year", "none"]).optional(),
+  limit: z.int().positive().optional(),
   search: z.boolean().optional(),
 }) satisfies ZodType<DeepPartial<BlockTimelineDraw>>;
 
 /**
  * The schema of a table block's `draw` as a block stores it. A block
  * names how many rows a page holds, or names nothing and has the
- * dataset's own: a count alone, so a form writes it with one control.
+ * table's own: a count alone, so a form writes it with one control.
  */
 export const BLOCK_TABLE_DRAW_SCHEMA = z.object({
   pageSize: z.int().positive().optional(),

@@ -7,13 +7,7 @@ import type {
   Service as Query,
   Suggest,
 } from "@zoobzio/query";
-import type {
-  Bundle as BaseBundle,
-  Field as BaseField,
-  Service as DatasetService,
-  Label,
-  Searching,
-} from "@zoobzio/dataset";
+import type { SeriesBundle, Service as DatasetService } from "@zoobzio/dataset";
 import type {
   Config as SyncConfig,
   Service as Sync,
@@ -364,91 +358,31 @@ export type Service<I, O> = {
 };
 
 /**
- * A field of a dataset: a field of the query, and how a search reads it
- * off an entry, as `@zoobzio/dataset` defines a field: its `label`, its
- * `read`, the `match` that gives its operators their meaning, the
- * `operators` it offers, and the `values` its value stage suggests.
- * `read` runs as the dataset is built, never in a browser.
+ * What opening a dataset may be told: the clock a date field reads today
+ * from.
  */
-export type DatasetField = BaseField<JSCalendar.Entry>;
-
-/**
- * The part of the calendar's config a dataset fixes for every calendar
- * that reads it: the zone and the locale its entries are read in, and the
- * week and the views they are laid out in.
- */
-export type DatasetConfig = Pick<
-  Config,
-  "timeZone" | "locale" | "firstDayOfWeek" | "views" | "view"
->;
-
-/**
- * How an app builds a calendar dataset: where its entries come from, and
- * how a search reads them. All of it runs as the app is built.
- *
- * - `load`: fetches the entries, in the consumer's form.
- * - `read`: the reader that turns them into entries, as a calendar's does.
- * - `search`: the words of an entry the free text is looked for in. By
- *   default its title and its description; `false` leaves the dataset
- *   with no free text.
- * - `stopWords`: the words too common to tell one entry from another,
- *   left out of the search: English's for an English locale, by default,
- *   and none for another; `false` leaves none out.
- * - `fields`: the fields the query filters on.
- */
-export type DatasetDefinition<I> = DatasetConfig &
-  Searching<JSCalendar.Entry> & {
-    load: (context: Context) => I | Promise<I>;
-    read: Reader<I>;
-  };
-
-/**
- * A calendar dataset as it is defined: the definition, under the kind a
- * build tells its datasets apart by.
- */
-export type Dataset<I = Doc> = DatasetDefinition<I> & { kind: "calendar" };
-
-/** What a bundle holds of a field beside the index: `@zoobzio/dataset`'s. */
-export type DatasetBundleField = Label;
-
-/**
- * A dataset as it is built: plain JSON, a file an app serves beside its
- * pages, as `@zoobzio/dataset` builds one: its kind, its version, the
- * instant it was built at, what the query calls each field, and the
- * index a search is answered from, built over the entries in their
- * order. Its `config` is the calendar's, and its `records` the entries.
- * And the calendar's own: `spans`, beside each entry, in the same order,
- * the instants it starts and ends at, `null` for an entry that recurs or
- * has no time.
- */
-export type DatasetBundle = BaseBundle<
-  "calendar",
-  JSCalendar.Entry,
-  DatasetConfig
-> & {
-  spans: ([start: string, end: string] | null)[];
-};
-
-/** What opening a dataset may be told: the clock a date field reads today from. */
 export type DatasetOptions = {
   now?: () => Date;
 };
 
 /**
- * A dataset opened in a browser: the config and the actions of a calendar
- * over it. One dataset opened once serves any number of calendars, each
- * with a container of its own.
+ * A series dataset opened in a browser: the config and the actions of a
+ * calendar over it. One dataset opened once serves any number of
+ * calendars, each with a container of its own, and a timeline beside
+ * them.
  *
- * - `config`: the dataset's own, and the query's fields over it. A
- *   calendar lays its own settings over it.
- * - `actions`: the identity codec, and a `fetch` answered from the bundle.
+ * - `config`: the dataset's zone and locale, and the query's fields
+ *   over them. A calendar lays its own settings over it: its views, the
+ *   one it opens in, the day its week starts on.
+ * - `actions`: the identity codec, and a `fetch` answered from the
+ *   bundle.
  * - `search`: the entries a fetch answers with.
  * - `dataset`: the dataset service that holds the bundle: the app's own
  *   where it was handed one.
  */
-export type OpenDataset = {
-  dataset: DatasetService<DatasetBundle>;
-  bundle: DatasetBundle;
+export type OpenDataset<T = Record<string, unknown>> = {
+  dataset: DatasetService<SeriesBundle<T>>;
+  bundle: SeriesBundle<T>;
   config: Config;
   actions: Pick<Actions<Doc, Doc>, "read" | "write" | "fetch">;
   search(params: FetchParams): JSCalendar.Entry[];

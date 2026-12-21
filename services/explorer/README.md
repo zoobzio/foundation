@@ -137,23 +137,25 @@ to decide.
 
 ## Datasets
 
-An explorer with no backend behind it reads a **dataset**: its files,
-built once into a file an app serves beside its pages, with the folder
-each is in and what a search and a sort ask of each read off them ahead.
-A dataset is defined, built, and opened:
+An explorer with no backend behind it reads a **directory dataset**:
+records in folders, built once into a file an app serves beside its
+pages. The dataset is [`@zoobzio/dataset`'s](../dataset/#a-directory),
+which defines it and builds it; a [browser](../browser/#datasets) reads
+the same one. The explorer opens it:
 
 ```ts
 import {
-  buildExplorerDataset,
-  defineExplorerDataset,
-  openExplorerDataset,
-} from "@zoobzio/explorer";
+  buildDirectoryDataset,
+  defineDirectoryDataset,
+} from "@zoobzio/dataset";
+import { openExplorerDataset } from "@zoobzio/explorer";
 
 // As the app is built.
-const assets = defineExplorerDataset<Asset>({
+const assets = defineDirectoryDataset<Asset>({
   load: () => api.assets(),
   path: (asset) => asset.folder, // "media/logos", or ["media", "logos"]
-  fileKey: "id",
+  key: "id",
+  label: "name",
   columns: [
     { key: "name", label: "Name", sortable: true },
     { key: "size", label: "Size", type: "filesize", sortable: true },
@@ -161,7 +163,7 @@ const assets = defineExplorerDataset<Asset>({
   ],
   folders: { media: { label: "Media" } },
 });
-const bundle = await buildExplorerDataset(assets); // plain JSON
+const bundle = await buildDirectoryDataset(assets); // plain JSON
 
 // In a browser.
 const dataset = openExplorerDataset(bundle);
@@ -173,77 +175,29 @@ const explorer = new ExplorerService(
 );
 ```
 
-The definition is how the files are had, and all of it runs in the build:
-`load` fetches every one of them, in the order a branch with no sort
-shows them, `path` says the folder each is in, and the dataset fixes the
-`fileKey`, the `fileLabel`, the `columns`, and the `locale`, the
-`currency`, and the `timeZone` of every explorer over it. The bundle
-holds none of the definition's functions, only what they gave. The files
-are served as JSON, so a `Date` reaches a browser as the text of one.
+`openExplorerDataset` answers with the `config` and the `actions` of an
+explorer over the dataset. The config is the dataset's own as an explorer
+names it: `fileKey` is its `key`, `fileLabel` its `label`, and each of
+its columns is the explorer's, with the operators and the values its
+search has. Where there is nothing to search by, the config is not
+`searchable`. An explorer lays its own settings over it.
 
-The tree is the folders the files are in. `path` gives a file's folders
-from the root down, as a list or written with a `/` between them, and a
-file with none is in the root. A folder is told by its key, the name it
-has in a path, and shown by its key unless `folders` says otherwise:
-each folder there, under its path as it is written, may have a `label`
-and a `link`. A folder with no file in it or under it is not in the
-tree.
-
-Over a backend the server gives a filter, an operator, and a sort their
-meaning. Here the dataset does, through
-[`@zoobzio/search`](../search/), which indexes the files as
-the dataset is built and answers the search in a browser; the tree is a
-[`path` field](../search/#paths) of the index. What every
-kind of dataset has in common, and the form of its bundle, is
-[`@zoobzio/dataset`'s](../dataset/). Each column that is
-filtered on or sorted by is a field of the index, compared by
-[the matcher](../search/#matchers) of its `type`,
-`EXPLORER_DATASET_MATCHES`:
-
-| `type`                           | Matcher    | Filters by                    | Sorts by             |
-| -------------------------------- | ---------- | ----------------------------- | -------------------- |
-| `text`, `enum`, `boolean`, `url` | `text`     | Words, case and accents aside | The dataset's locale |
-| `number`, `currency`, `filesize` | `number`   | Amounts                       | Amount               |
-| `date`                           | `date`     | Days                          | Day                  |
-| `datetime`                       | `datetime` | Days                          | Instant              |
-| `image`, `action`                | none       | Nothing                       | Nothing              |
-
-A column of no type is matched as `text`. A column's `operators` are its
-matcher's, and a filter with none is read as the matcher's default.
-`values` is what the value stage suggests: by default every value the
-files hold of a column matched as text, and days of a date; `false`
-leaves the value free entry, and a list is suggested as given. A column's
-`read` gives what the search holds of a file in place of the property
-itself, one value, many, or none. A column that is neither `sortable`
-nor filtered on, and one of a type with no matcher, is not in the index.
-`search` names the words of a file the free text is looked for in, by
-default what its `text` columns and its columns of no type hold, and
-`false` leaves the dataset with none; `stopWords` are the words left out
-of it. Where there is nothing to search by, the opened config is not
-`searchable`.
-
-An open dataset answers a fetch from its index, a branch at a time: the
+The fetch is answered from the dataset's index, a branch at a time: the
 files in the folder that the free text and the filters leave, in the
 order the sort gives, as loaded with none, and the folders right under
 it. Under a search a branch answers with its own matches and the folders
-that lead to one, so a visitor opens their way down to what was found;
-a folder that leads to none is not listed. A folder's `count` is the
-files found in it and under it, all of them where nothing is searched
-for. The folders are in the order of their labels, whatever the sort,
-and a search does not look in a folder's name. What a search found is
-kept until another is asked, so every branch of one search is cut from
-one answer: an explorer that asks each branch in view again searches the
-index once. `dataset.search(params)` is the same answer, at once.
+that lead to one, so a visitor opens their way down to what was found; a
+folder that leads to none is not listed. A folder's `count` is the files
+found in it and under it, all of them where nothing is searched for. The
+folders are in the order of their labels, whatever the sort, and a search
+does not look in a folder's name. What a search found is kept until
+another is asked, so every branch of one search is cut from one answer.
+`dataset.search(params)` is the same answer, at once.
 
-The bundle is `{ kind, version, built, fields, index, config, records }`, as [`@zoobzio/dataset`](../dataset/#building) builds one.
-
-`openExplorerDataset` takes the bundle, or the [`DatasetService`](../dataset/) an
-app loaded it into, which holds the bundle and keeps what a search found.
-Open a dataset once and hand it to each explorer over it: each has a
-container of its own, and all of them read one copy of the files. A
-dataset has no `refresh`, so an explorer over one has no sync, and it
-names no actions: an explorer lays its own over the opened config and
-its wiring.
+It takes the bundle, or the [`DatasetService`](../dataset/) an app
+loaded it into: hand an explorer and a browser the one service, and both
+read one copy of the files. A dataset has no `refresh`, so an explorer
+over one has no sync, and it names no actions.
 
 ## Sync
 

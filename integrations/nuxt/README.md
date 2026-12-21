@@ -654,10 +654,13 @@ the file is.
 
 ```ts
 // datasets/events.ts: runs in the build, never in a browser
-import { defineCalendarDataset } from "@zoobzio/calendar";
+import { defineSeriesDataset } from "@zoobzio/dataset";
 
-export default defineCalendarDataset({
+export default defineSeriesDataset<JSCalendar.Entry>({
   load: () => $fetch("https://api.example.com/events"),
+  key: "uid",
+  at: "start",
+  label: "title",
   timeZone: "Europe/Amsterdam",
   fields: {
     group: {
@@ -668,17 +671,19 @@ export default defineCalendarDataset({
 });
 ```
 
-What a definition takes, and what a search over it answers, is
-[`@zoobzio/calendar`'s](../../services/calendar/#datasets). A file whose
-default export is a `defineTimelineDataset` defines
-[a timeline's](../../services/timeline/#datasets) the same way, and one
-whose default export is a `defineTableDataset`
-[a table's](../../services/table/#datasets), and one whose default
-export is a `defineExplorerDataset`
-[an explorer's](../../services/explorer/#datasets), and one whose default
-export is a `defineBrowserDataset`
-[a browser's](../../services/browser/#datasets), and the module tells
-them apart by what defined them. The module
+There are three kinds of dataset, each
+[`@zoobzio/dataset`'s](../../services/dataset/#the-kinds), and the module
+tells them apart by what defined them:
+
+| Defined by               | Is                 | Read by                         |
+| ------------------------ | ------------------ | ------------------------------- |
+| `defineSeriesDataset`    | Records in time    | A calendar and a timeline block |
+| `defineRecordsDataset`   | Records in columns | A table block                   |
+| `defineDirectoryDataset` | Records in folders | An explorer and a browser block |
+
+A dataset says what is true of its records and nothing of how they are
+shown, so one dataset is drawn two ways by the blocks that read its
+kind. The module
 runs each `load` as the app is built, in a build and in a dev server, and
 writes what it answers to `/_datasets/<name>.<hash>.json`. A load that
 fails fails the build. In a dev server a change to a definition builds
@@ -698,7 +703,7 @@ its name with its `kind` and the `path` it is served at, and the type
 
 A calendar block reads one. `defineCalendarBlock` defines its adapter: a
 block's payload is `{ dataset, heading }`, the name of one of the app's
-calendar datasets, and a name the app has none of fails the block where
+series datasets, and a name the app has none of fails the block where
 its page is built.
 
 ```ts
@@ -720,16 +725,17 @@ Its options are an adapter's `label`, `description`, and `draw`,
 `datasets`, the names a block of the type may take, and `clauses`, what
 the search of every such block starts from. Any number of blocks, on any
 number of pages, name one dataset: the file is fetched once a visit, by
-the first block on screen, and each block has a calendar of its own over
-it. A page carries the name alone, so its payload holds no entries, and a
+the first block on screen that reads it, whatever draws it, and each
+block has a service of its own over it. A page carries the name alone, so its payload holds no records, and a
 page built ahead draws the block as pending until a browser opens it.
 
-A timeline block reads a timeline dataset the same way, through
-`defineTimelineBlock`: the same options, with the `timeline` renderer's
-`draw`.
+A timeline block reads a series the same way, through
+`defineTimelineBlock`: the same options and the same datasets, with the
+`timeline` renderer's `draw`. A series a calendar block draws may be
+listed by a timeline block beside it.
 
 ```ts
-const news = defineTimelineBlock({ label: "News" });
+const news = defineTimelineBlock({ label: "News", draw: { limit: 8 } });
 const notices = defineTimelineBlock({
   label: "Notices",
   draw: { group: "month", search: false },
@@ -737,7 +743,7 @@ const notices = defineTimelineBlock({
 });
 ```
 
-A table block reads a table dataset the same way, through
+A table block reads a records dataset the same way, through
 `defineTableBlock`, with the `table` renderer's `draw`: the block's
 search, its sorts, and its pages are answered in the visitor's browser.
 
@@ -750,7 +756,7 @@ const refunds = defineTableBlock({
 });
 ```
 
-An explorer block reads an explorer dataset the same way, through
+An explorer block reads a directory dataset the same way, through
 `defineExplorerBlock`, with the `explorer` renderer's `draw`: the
 block's tree, its search, and its sort are answered in the visitor's
 browser, a folder at a time.
@@ -764,19 +770,23 @@ const images = defineExplorerBlock({
 });
 ```
 
-A browser block reads a browser dataset the same way, through
-`defineBrowserBlock`, with the `browser` renderer's `draw`: a folder at
-a time, with a search the visitor carries into the folder they open.
+A browser block reads a directory dataset too, through
+`defineBrowserBlock`, with the `browser` renderer's `draw`: the
+directories an explorer block names, a folder at a time, with a search
+the visitor carries into the folder they open.
 
 ```ts
 const library = defineBrowserBlock({ label: "Library" });
+// Stored blocks of both types may name the one dataset, "assets".
 ```
 
 `loadCalendarDataset(name)`, `loadTimelineDataset(name)`,
 `loadTableDataset(name)`, `loadExplorerDataset(name)`, and
-`loadBrowserDataset(name)` open a dataset outside a block, and
-`calendarDatasets()`, `timelineDatasets()`, `tableDatasets()`,
-`explorerDatasets()`, and `browserDatasets()` name the ones the app has. A file is served under
+`loadBrowserDataset(name)` open a dataset outside a block, each as its
+service reads it, over one dataset service to a dataset: the file is
+fetched once and searched through one index, whatever reads it.
+`seriesDatasets()`, `recordsDatasets()`, and `directoryDatasets()` name
+the ones the app has of each kind. A file is served under
 the app's `baseURL` as the build knew it.
 
 ## Logging

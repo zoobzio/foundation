@@ -1,6 +1,4 @@
-import type { ColumnType, SortDirection, StateKey } from "./types";
-
-import { DATASET_MATCHES } from "@zoobzio/dataset";
+import type { SortDirection, StateKey } from "./types";
 
 /** Default file sort direction. */
 export const EXPLORER_DEFAULT_SORT_DIRECTION: SortDirection = "asc";
@@ -44,20 +42,3 @@ export const EXPLORER_STATE_FIELDS: Record<StateKey, null> = {
   since: null,
   syncing: null,
 };
-
-/** The kind a build tells an explorer dataset by. */
-export const EXPLORER_DATASET_KIND = "explorer";
-
-/** The version of the bundle's form. A bundle of another is not opened. */
-export const EXPLORER_DATASET_VERSION = 2;
-
-/**
- * The matcher of `@zoobzio/search` a dataset compares a column's values
- * by, for each type of column: what gives the column's operators their
- * meaning, and the order it sorts in. A column of no type is matched as
- * `text`. A type with none is not searched, and does not sort.
- */
-export const EXPLORER_DATASET_MATCHES: Record<
-  ColumnType,
-  "text" | "number" | "date" | "datetime" | null
-> = DATASET_MATCHES;

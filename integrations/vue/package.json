@@ -110,6 +110,7 @@
   "devDependencies": {
     "@embedpdf/engine": "catalog:",
     "@vitejs/plugin-vue": "catalog:",
+    "@zoobzio/dataset": "workspace:*",
     "@vue/test-utils": "catalog:",
     "happy-dom": "catalog:",
     "vue": "catalog:",

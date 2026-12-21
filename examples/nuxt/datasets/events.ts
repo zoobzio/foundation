@@ -1,11 +1,15 @@
 // The church's calendar, as a dataset: this file runs as the app is
 // built, never in a browser. Its `load` is where an app asks its own API;
 // here it makes the entries up, dated around the day of the build. What
-// it answers is built into a file the app serves, and every calendar
-// block that names `events` reads that one file.
+// it answers is built into a file the app serves, and every block that
+// names `events` reads that one file: a calendar, and a timeline beside
+// it. The records are JSCalendar entries, read by what an entry calls
+// its key, its time, and its name, so a calendar has all an entry says,
+// what it recurs by among it, and a timeline has each once, where it
+// first starts.
 import type { JSCalendar } from "@zoobzio/calendar";
 
-import { defineCalendarDataset } from "@zoobzio/calendar";
+import { defineSeriesDataset } from "@zoobzio/dataset";
 
 const DAY = 86_400_000;
 
@@ -75,10 +79,13 @@ const load = async (): Promise<JSCalendar.Entry[]> => [
   }),
 ];
 
-export default defineCalendarDataset({
+export default defineSeriesDataset<JSCalendar.Entry>({
   load,
+  key: "uid",
+  at: "start",
+  label: "title",
   timeZone: "UTC",
-  firstDayOfWeek: "su",
+  search: (entry) => [entry.title, entry.description],
   fields: {
     group: {
       label: "Group",

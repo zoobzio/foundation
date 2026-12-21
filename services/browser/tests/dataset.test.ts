@@ -1,19 +1,16 @@
 // A dataset is built once and opened in a browser: every test builds one
 // from a definition, sends it through JSON as a served file is, and asks
 // the opened dataset what a browser would.
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import {
-  buildBrowserDataset,
-  defineBrowserDataset,
-  openBrowserDataset,
-} from "../src/dataset";
+  buildDirectoryDataset,
+  defineDirectoryDataset,
+} from "@zoobzio/dataset";
+import type { DirectoryBundle, DirectoryDefinition } from "@zoobzio/dataset";
+import { openBrowserDataset } from "../src/dataset";
 import { BrowserService } from "../src/service";
 import { createBrowserState } from "../src/state";
-import type {
-  DatasetBundle,
-  DatasetDefinition,
-  BrowserFetchParams,
-} from "../src/types";
+import type { BrowserFetchParams } from "../src/types";
 
 const NOW = new Date("2026-03-05T12:00:00Z");
 
@@ -58,10 +55,10 @@ const loaded = (): Asset[] => [
   asset("g", "sketch two", 1, ["media", "raw"], { kind: "Image" }),
 ];
 
-const definition: DatasetDefinition<Asset> = {
+const definition: DirectoryDefinition<Asset> = {
   load: loaded,
   path: (file) => file.folder,
-  fileKey: "id",
+  key: "id",
   columns: [
     { key: "name", label: "Name", sortable: true },
     {
@@ -83,10 +80,10 @@ const definition: DatasetDefinition<Asset> = {
 };
 
 const build = async (
-  overrides: Partial<DatasetDefinition<Asset>> = {},
-): Promise<DatasetBundle<Asset>> => {
-  const bundle = await buildBrowserDataset(
-    defineBrowserDataset({ ...definition, ...overrides }),
+  overrides: Partial<DirectoryDefinition<Asset>> = {},
+): Promise<DirectoryBundle<Asset>> => {
+  const bundle = await buildDirectoryDataset(
+    defineDirectoryDataset({ ...definition, ...overrides }),
     { now: () => NOW },
   );
   return JSON.parse(JSON.stringify(bundle));
@@ -103,99 +100,10 @@ const params = (
   ...overrides,
 });
 
-const open = async (overrides: Partial<DatasetDefinition<Asset>> = {}) =>
+const open = async (overrides: Partial<DirectoryDefinition<Asset>> = {}) =>
   openBrowserDataset(await build(overrides), { now: () => NOW });
 
 const ids = (files: Asset[]) => files.map(({ id }) => id);
-
-describe("defineBrowserDataset", () => {
-  it("marks the definition as a browser's", () => {
-    expect(defineBrowserDataset(definition).kind).toBe("browser");
-  });
-});
-
-describe("buildBrowserDataset", () => {
-  it("hands the load the zone and the locale the dataset reads in", async () => {
-    const load = vi.fn(loaded);
-    await build({ load, timeZone: "Europe/Amsterdam", locale: "nl-NL" });
-    expect(load).toHaveBeenCalledWith({
-      timeZone: "Europe/Amsterdam",
-      locale: "nl-NL",
-    });
-  });
-
-  it("holds the config, the stamp, the files as loaded, and nothing of the functions", async () => {
-    const bundle = await build({ currency: "EUR" });
-    expect(bundle.kind).toBe("browser");
-    expect(bundle.version).toBe(1);
-    expect(bundle.built).toBe("2026-03-05T12:00:00Z");
-    expect(ids(bundle.records)).toEqual(["a", "b", "c", "d", "e", "f", "g"]);
-    expect(bundle.config.fileKey).toBe("id");
-    expect(bundle.config.currency).toBe("EUR");
-    expect(bundle.config.columns[0]).toEqual({
-      key: "name",
-      label: "Name",
-      sortable: true,
-    });
-    expect(JSON.stringify(bundle)).toBe(
-      JSON.stringify(JSON.parse(JSON.stringify(bundle))),
-    );
-  });
-
-  it("holds each folder under its path as the index writes it", async () => {
-    const { config } = await build();
-    expect(config.folders).toEqual({
-      media: { label: "Media", link: { to: "/media" } },
-      "media/raw": { label: "Raw files" },
-    });
-  });
-
-  it("indexes each file by its folder, one with none in the root", async () => {
-    const { index } = await build();
-    expect(index.fields.path?.match).toBe("path");
-    expect(index.fields.path?.values).toEqual([
-      "",
-      "drafts",
-      "media",
-      "media/drafts",
-      "media/raw",
-    ]);
-  });
-
-  it("matches each column as its type is, and holds none of a type with no matcher", async () => {
-    const { index } = await build();
-    expect(index.fields.name?.match).toBe("text");
-    expect(index.fields.size?.match).toBe("number");
-    expect(index.fields.modified?.match).toBe("date");
-    expect(index.fields.kind?.match).toBe("text");
-    expect(index.fields.thumb).toBeUndefined();
-  });
-
-  it("holds nothing of a column that is neither filtered on nor sorted by", async () => {
-    const { index } = await build({
-      columns: [
-        { key: "name", label: "Name", filterable: false },
-        { key: "size", label: "Size", filterable: false, sortable: true },
-      ],
-    });
-    expect(index.fields.name).toBeUndefined();
-    expect(index.fields.size).toBeDefined();
-  });
-
-  it("rejects an operator the column's matcher has none of", async () => {
-    await expect(
-      build({
-        columns: [{ key: "name", label: "Name", operators: ["over"] }],
-      }),
-    ).rejects.toThrow(/has no operator "over"/);
-  });
-
-  it("rejects where the load does", async () => {
-    await expect(
-      build({ load: () => Promise.reject(new Error("offline")) }),
-    ).rejects.toThrow("offline");
-  });
-});
 
 describe("openBrowserDataset", () => {
   it("answers a branch: the files in the folder, and the folders under it", async () => {
@@ -317,20 +225,31 @@ describe("openBrowserDataset", () => {
   it("does not open another kind, or another version", async () => {
     const bundle = await build();
     expect(() =>
-      openBrowserDataset({ ...bundle, kind: "table" as "browser" }),
-    ).toThrow(/Not a browser dataset/);
+      openBrowserDataset({ ...bundle, kind: "records" as "directory" }),
+    ).toThrow(/Not a directory dataset/);
     expect(() => openBrowserDataset({ ...bundle, version: 3 })).toThrow(
       /rebuild it for version 1/,
     );
   });
 
-  it("carries the root crumb's label and link to the config", async () => {
-    const { config } = await open({
-      rootLabel: "Assets",
-      rootLink: { to: "/assets" },
-    });
-    expect(config.rootLabel).toBe("Assets");
-    expect(config.rootLink).toEqual({ to: "/assets" });
+  it("names nothing of the root crumb: a browser lays its own over the config", async () => {
+    const { config, actions } = await open();
+    expect(config).not.toHaveProperty("rootLabel");
+    const browser = new BrowserService(
+      "assets",
+      { ...config, rootLabel: "Assets" },
+      createBrowserState(),
+      actions,
+    );
+    expect(browser.trail[0]?.label).toBe("Assets");
+  });
+
+  it("reads the dataset service it is handed, as any other reader of the directory does", async () => {
+    const first = await open();
+    const second = openBrowserDataset(first.dataset);
+    expect(second.dataset).toBe(first.dataset);
+    expect(second.bundle).toBe(first.bundle);
+    expect(ids(second.search(params()).files)).toEqual(["a", "b"]);
   });
 
   it("serves a browser: a folder opened, and a search carried down to what it found", async () => {

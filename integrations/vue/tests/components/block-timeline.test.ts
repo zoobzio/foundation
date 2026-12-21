@@ -3,11 +3,8 @@
 // that opens it, and reads what a visitor sees.
 import { describe, expect, it, vi } from "vitest";
 import { flushPromises, mount } from "@vue/test-utils";
-import {
-  buildTimelineDataset,
-  defineTimelineDataset,
-  openTimelineDataset,
-} from "@zoobzio/timeline";
+import { buildSeriesDataset, defineSeriesDataset } from "@zoobzio/dataset";
+import { openTimelineDataset } from "@zoobzio/timeline";
 import type { OpenDataset } from "@zoobzio/timeline";
 import BlockTimeline from "../../src/components/block-timeline.vue";
 
@@ -30,11 +27,10 @@ const open = async (): Promise<OpenDataset> =>
   openTimelineDataset(
     JSON.parse(
       JSON.stringify(
-        await buildTimelineDataset(
-          defineTimelineDataset<Post>({
+        await buildSeriesDataset(
+          defineSeriesDataset<Post>({
             load: () => posts,
             label: "title",
-            limit: 2,
             fields: {
               author: { label: "Author", read: (post) => post.author },
             },
@@ -48,7 +44,7 @@ const make = async (props: Record<string, unknown> = {}, slots = {}) => {
   const opened = await open();
   const load = vi.fn(async () => opened);
   const wrapper = mount(BlockTimeline, {
-    props: { dataset: "posts", load, ...props },
+    props: { dataset: "posts", load, draw: { limit: 2 }, ...props },
     slots,
   });
   return { wrapper, load };
@@ -91,7 +87,7 @@ describe("block timeline", () => {
     expect(wrapper.vm.ctx.timeline?.more).toBe(false);
   });
 
-  it("groups as the draw names, and as the dataset does without one", async () => {
+  it("groups as the draw names, and as a timeline does without one", async () => {
     const drawn = await make({ draw: { group: "month" } });
     await flushPromises();
     expect(
@@ -115,8 +111,9 @@ describe("block timeline", () => {
   it("gives each block a timeline of its own over one dataset", async () => {
     const opened = await open();
     const load = async () => opened;
-    const one = mount(BlockTimeline, { props: { dataset: "posts", load } });
-    const two = mount(BlockTimeline, { props: { dataset: "posts", load } });
+    const props = { dataset: "posts", load, draw: { limit: 2 } };
+    const one = mount(BlockTimeline, { props });
+    const two = mount(BlockTimeline, { props });
     await flushPromises();
     await two.vm.ctx.timeline?.loadMore();
     expect(one.vm.ctx.timeline?.records).toHaveLength(2);
