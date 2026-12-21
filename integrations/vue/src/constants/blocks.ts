@@ -6,6 +6,7 @@ import type { BlockExplorerDraw } from "../types/components/block-explorer";
 import type { BlockHeroDraw } from "../types/components/block-hero";
 import type { BlockListDraw } from "../types/components/block-list";
 import type { BlockProseDraw } from "../types/components/block-prose";
+import type { BlockRenderers } from "../types/components/blocks";
 import type { BlockTableDraw } from "../types/components/block-table";
 import type { BlockTimelineDraw } from "../types/components/block-timeline";
 import type { BlockEditorEmits } from "../types/components/block-editor";
@@ -207,9 +208,13 @@ export const BLOCK_TIMELINE_DRAW_SCHEMA = z.object({
   search: z.boolean().optional(),
 }) satisfies ZodType<DeepPartial<BlockTimelineDraw>>;
 
-/** The schema of a table block's `draw` as a block stores it. */
+/**
+ * The schema of a table block's `draw` as a block stores it. A block
+ * names how many rows a page holds, or names nothing and has the
+ * dataset's own: a count alone, so a form writes it with one control.
+ */
 export const BLOCK_TABLE_DRAW_SCHEMA = z.object({
-  pageSize: z.union([z.literal("default"), z.int().positive()]).optional(),
+  pageSize: z.int().positive().optional(),
   search: z.boolean().optional(),
 }) satisfies ZodType<DeepPartial<BlockTableDraw>>;
 
@@ -222,6 +227,24 @@ export const BLOCK_EXPLORER_DRAW_SCHEMA = z.object({
 export const BLOCK_BROWSER_DRAW_SCHEMA = z.object({
   search: z.boolean().optional(),
 }) satisfies ZodType<DeepPartial<BlockBrowserDraw>>;
+
+/**
+ * The schema of each of the package's renderers' `draw`, under the key
+ * its adapters name it by. The blocks draw by them and the editor makes
+ * a block's form of them, so a renderer listed here is both.
+ */
+export const BLOCK_DRAW_SCHEMAS = {
+  prose: { draw: BLOCK_PROSE_DRAW_SCHEMA },
+  hero: { draw: BLOCK_HERO_DRAW_SCHEMA },
+  cards: { draw: BLOCK_CARDS_DRAW_SCHEMA },
+  list: { draw: BLOCK_LIST_DRAW_SCHEMA },
+  embed: { draw: BLOCK_EMBED_DRAW_SCHEMA },
+  calendar: { draw: BLOCK_CALENDAR_DRAW_SCHEMA },
+  timeline: { draw: BLOCK_TIMELINE_DRAW_SCHEMA },
+  table: { draw: BLOCK_TABLE_DRAW_SCHEMA },
+  explorer: { draw: BLOCK_EXPLORER_DRAW_SCHEMA },
+  browser: { draw: BLOCK_BROWSER_DRAW_SCHEMA },
+} satisfies BlockRenderers;
 
 /** The protocols a frame may load an address of. */
 export const BLOCK_EMBED_PROTOCOLS: readonly string[] = ["http:", "https:"];

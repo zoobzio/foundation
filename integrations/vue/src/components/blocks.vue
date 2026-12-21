@@ -24,34 +24,25 @@ import { useBlocks } from "../composables/blocks";
 import { useContext } from "../composables/context";
 import { useServiceEmits } from "../composables/events";
 import { usePassthrough } from "../composables/passthrough";
-import {
-  BLOCK_BROWSER_DRAW_SCHEMA,
-  BLOCK_CALENDAR_DRAW_SCHEMA,
-  BLOCK_CARDS_DRAW_SCHEMA,
-  BLOCK_EMBED_DRAW_SCHEMA,
-  BLOCK_EXPLORER_DRAW_SCHEMA,
-  BLOCK_HERO_DRAW_SCHEMA,
-  BLOCK_LIST_DRAW_SCHEMA,
-  BLOCK_PROSE_DRAW_SCHEMA,
-  BLOCK_TABLE_DRAW_SCHEMA,
-  BLOCK_TIMELINE_DRAW_SCHEMA,
-  BLOCKS_EVENTS,
-} from "../constants/blocks";
+import { BLOCK_DRAW_SCHEMAS, BLOCKS_EVENTS } from "../constants/blocks";
 import { blockProps, blockRenderers } from "../utils/blocks";
 
-/** The package's own renderers, under the keys its adapters name. */
-const CATALOGUE: BlockRenderers = {
-  prose: { component: BlockProse, draw: BLOCK_PROSE_DRAW_SCHEMA },
-  hero: { component: BlockHero, draw: BLOCK_HERO_DRAW_SCHEMA },
-  cards: { component: BlockCards, draw: BLOCK_CARDS_DRAW_SCHEMA },
-  list: { component: BlockList, draw: BLOCK_LIST_DRAW_SCHEMA },
-  embed: { component: BlockEmbed, draw: BLOCK_EMBED_DRAW_SCHEMA },
-  calendar: { component: BlockCalendar, draw: BLOCK_CALENDAR_DRAW_SCHEMA },
-  timeline: { component: BlockTimeline, draw: BLOCK_TIMELINE_DRAW_SCHEMA },
-  table: { component: BlockTable, draw: BLOCK_TABLE_DRAW_SCHEMA },
-  explorer: { component: BlockExplorer, draw: BLOCK_EXPLORER_DRAW_SCHEMA },
-  browser: { component: BlockBrowser, draw: BLOCK_BROWSER_DRAW_SCHEMA },
-};
+/**
+ * The package's own renderers, under the keys its adapters name: each
+ * component, over the schema of its `draw`.
+ */
+const CATALOGUE: BlockRenderers = blockRenderers(BLOCK_DRAW_SCHEMAS, {
+  prose: { component: BlockProse },
+  hero: { component: BlockHero },
+  cards: { component: BlockCards },
+  list: { component: BlockList },
+  embed: { component: BlockEmbed },
+  calendar: { component: BlockCalendar },
+  timeline: { component: BlockTimeline },
+  table: { component: BlockTable },
+  explorer: { component: BlockExplorer },
+  browser: { component: BlockBrowser },
+});
 </script>
 
 <script setup lang="ts">

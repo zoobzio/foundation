@@ -836,7 +836,7 @@ The table block is the same over a
 dataset's name alone, a `load` asked once the block is mounted, a table
 service and a container to a block, and `data-status` on the root. The
 rows are searched, sorted, and paged in the visitor's browser, a page at
-a time. `pageSize` is how many rows a page holds (`default` is the
+a time. `pageSize` is how many rows a page holds (with none stored it is the
 dataset's), and `useBlockTable` is the same over a consumer's own
 component.
 

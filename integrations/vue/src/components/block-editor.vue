@@ -30,7 +30,7 @@ import { useServiceEmits } from "../composables/events";
 import { usePassthrough } from "../composables/passthrough";
 import { layer } from "../utils/passthrough";
 import {
-  BLOCK_CARDS_DRAW_SCHEMA,
+  BLOCK_DRAW_SCHEMAS,
   BLOCK_EDITOR_ADD_LABEL,
   BLOCK_EDITOR_CANCEL_LABEL,
   BLOCK_EDITOR_DESCRIPTIONS,
@@ -43,10 +43,6 @@ import {
   BLOCK_EDITOR_REMOVE_LABEL,
   BLOCK_EDITOR_SAVE_LABEL,
   BLOCK_EDITOR_SAVING_LABEL,
-  BLOCK_EMBED_DRAW_SCHEMA,
-  BLOCK_HERO_DRAW_SCHEMA,
-  BLOCK_LIST_DRAW_SCHEMA,
-  BLOCK_PROSE_DRAW_SCHEMA,
 } from "../constants/blocks";
 import {
   blockDraft,
@@ -55,19 +51,6 @@ import {
   blockPatch,
   blockRenderers,
 } from "../utils/blocks";
-
-/**
- * The schemas of the package's own renderers, under their keys. The
- * components are the blocks' own: the editor reads a renderer for the
- * schema of its `draw` alone.
- */
-const SCHEMAS: BlockRenderers = {
-  prose: { draw: BLOCK_PROSE_DRAW_SCHEMA },
-  hero: { draw: BLOCK_HERO_DRAW_SCHEMA },
-  cards: { draw: BLOCK_CARDS_DRAW_SCHEMA },
-  list: { draw: BLOCK_LIST_DRAW_SCHEMA },
-  embed: { draw: BLOCK_EMBED_DRAW_SCHEMA },
-};
 
 /** What a failure says: an error's message, or the thing as a string. */
 const messageOf = (cause: unknown): string =>
@@ -162,7 +145,7 @@ const open = (
     error: null,
   };
   try {
-    const schemas = blockRenderers(SCHEMAS, renderers);
+    const schemas = blockRenderers(BLOCK_DRAW_SCHEMAS, renderers);
     const config = blockFormConfig(offer, schemas[offer.renderer]?.draw, {
       ...BLOCK_EDITOR_GROUP_LABELS,
       ...labels,

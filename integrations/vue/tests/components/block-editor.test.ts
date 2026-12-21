@@ -314,6 +314,84 @@ describe("the appearance of a block", () => {
   });
 });
 
+describe("a block over a dataset", () => {
+  // Each renderer that draws a dataset, with a setting of its own.
+  const cases = [
+    ["calendar", "search"],
+    ["timeline", "search"],
+    ["table", "pageSize"],
+    ["explorer", "search"],
+    ["browser", "search"],
+  ] as const;
+
+  it.each(cases)(
+    "offers the settings of the %s renderer",
+    async (renderer, setting) => {
+      const service = new BlocksService(
+        "datasets",
+        {},
+        reactive(createBlocksState([])) as State,
+        {
+          adapters: {
+            data: {
+              renderer,
+              schema: z.object({ heading: z.string().optional() }),
+              fetch: () => ({ dataset: "none" }),
+            },
+          } as unknown as Registry,
+        },
+      );
+      service.load([
+        { id: "d", type: "data", payload: {} },
+      ] as unknown as Block[]);
+      const wrapper = mount(BlockEditor, {
+        props: { service },
+        attachTo: document.body,
+      });
+      mounted.push(wrapper);
+      await flushPromises();
+      await cardsOf(wrapper)[0]?.get(".f-block-editor-edit").trigger("click");
+      await flushPromises();
+      expect(dialog()?.textContent).toContain("Appearance");
+      expect(dialog()?.querySelector(`[id$="${setting}"]`)).not.toBeNull();
+    },
+  );
+
+  it("keeps a table block's draw through an edit", async () => {
+    const service = new BlocksService(
+      "datasets",
+      {},
+      reactive(createBlocksState([])) as State,
+      {
+        adapters: {
+          data: {
+            renderer: "table",
+            schema: z.object({ heading: z.string().optional() }),
+            fetch: () => ({ dataset: "none" }),
+          },
+        } as unknown as Registry,
+      },
+    );
+    service.load([
+      { id: "d", type: "data", payload: {}, draw: { pageSize: 5 } },
+    ] as unknown as Block[]);
+    const wrapper = mount(BlockEditor, {
+      props: { service },
+      attachTo: document.body,
+    });
+    mounted.push(wrapper);
+    await flushPromises();
+    await cardsOf(wrapper)[0]?.get(".f-block-editor-edit").trigger("click");
+    await flushPromises();
+    await type("heading", "Orders");
+    await save();
+    expect(service.find("d")).toMatchObject({
+      payload: { heading: "Orders" },
+      draw: { pageSize: 5 },
+    });
+  });
+});
+
 describe("the slots and the parts", () => {
   it("replaces the text of the buttons", async () => {
     const { wrapper } = await mountEditor(fakeBlocks(), {
