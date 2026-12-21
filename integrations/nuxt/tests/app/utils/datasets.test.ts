@@ -3,15 +3,19 @@
 // and stand a `fetch` in for the app's own server.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { buildCalendarDataset, defineCalendarDataset } from "@zoobzio/calendar";
+import { buildExplorerDataset, defineExplorerDataset } from "@zoobzio/explorer";
 import { buildTableDataset, defineTableDataset } from "@zoobzio/table";
 import { buildTimelineDataset, defineTimelineDataset } from "@zoobzio/timeline";
 import { datasets } from "#datasets";
 import {
   calendarDatasets,
   defineCalendarBlock,
+  defineExplorerBlock,
   defineTableBlock,
   defineTimelineBlock,
+  explorerDatasets,
   loadCalendarDataset,
+  loadExplorerDataset,
   loadTableDataset,
   loadTimelineDataset,
   tableDatasets,
@@ -325,5 +329,88 @@ describe("defineTableBlock", () => {
     const { schema } = defineTableBlock({ datasets: ["refunds"] });
     expect(schema.safeParse({ dataset: "refunds" }).success).toBe(true);
     expect(schema.safeParse({ dataset: "orders" }).success).toBe(false);
+  });
+});
+
+const assets = () =>
+  buildExplorerDataset(
+    defineExplorerDataset({
+      load: () => [
+        { id: "a", name: "readme", folder: "" },
+        { id: "b", name: "logo", folder: "media" },
+      ],
+      path: (asset) => asset.folder,
+      fileKey: "id",
+      columns: [{ key: "name", label: "Name" }],
+    }),
+  );
+
+describe("explorerDatasets", () => {
+  it("names the datasets that are explorers", () => {
+    datasets.orders = { kind: "table", path: "/a.json" };
+    datasets.assets = { kind: "explorer", path: "/b.json" };
+    expect(explorerDatasets()).toEqual(["assets"]);
+    expect(tableDatasets()).toEqual(["orders"]);
+  });
+});
+
+describe("loadExplorerDataset", () => {
+  it("fetches the file the dataset was built into, once, and opens it", async () => {
+    datasets.assets = { kind: "explorer", path: "/_datasets/assets.1.json" };
+    const fetch = vi.fn(
+      async () => new Response(JSON.stringify(await assets())),
+    );
+    vi.stubGlobal("fetch", fetch);
+    const [one, two] = await Promise.all([
+      loadExplorerDataset("assets"),
+      loadExplorerDataset("assets"),
+    ]);
+    expect(one).toBe(two);
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(fetch).toHaveBeenCalledWith("/_datasets/assets.1.json");
+    expect(one.bundle.records).toHaveLength(2);
+    expect(one.config.columns).toHaveLength(1);
+  });
+
+  it("rejects a dataset that is no explorer, and one the app has none of", async () => {
+    name();
+    await expect(loadExplorerDataset("events")).rejects.toThrow(
+      /no explorer: it is a calendar/,
+    );
+    await expect(loadExplorerDataset("assets")).rejects.toThrow(
+      /no dataset "assets"/,
+    );
+  });
+});
+
+describe("defineExplorerBlock", () => {
+  it("is drawn by the explorer renderer, and takes only an explorer the app has", async () => {
+    name();
+    datasets.assets = { kind: "explorer", path: "/b.json" };
+    const clauses = [{ kind: "filter" as const, key: "kind", value: "Image" }];
+    const adapter = defineExplorerBlock({
+      label: "Assets",
+      clauses,
+      draw: { search: false },
+    });
+    expect(adapter.renderer).toBe("explorer");
+    expect(adapter.draw).toEqual({ search: false });
+    expect(adapter.schema.safeParse({ dataset: "events" }).success).toBe(false);
+    const payload = adapter.schema.parse({
+      dataset: "assets",
+      heading: "Assets",
+    });
+    expect(await adapter.fetch(payload)).toEqual({
+      dataset: "assets",
+      heading: "Assets",
+      clauses,
+    });
+  });
+
+  it("takes only the datasets it is told to offer", () => {
+    datasets.assets = { kind: "explorer", path: "/b.json" };
+    const { schema } = defineExplorerBlock({ datasets: ["images"] });
+    expect(schema.safeParse({ dataset: "images" }).success).toBe(true);
+    expect(schema.safeParse({ dataset: "assets" }).success).toBe(false);
   });
 });

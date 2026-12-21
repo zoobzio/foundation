@@ -7,8 +7,10 @@ A **dataset** is the records of one service, fetched once as an app is
 built and served as a file beside its pages, with what a search asks of
 each read off them ahead: a service with no backend behind it reads one.
 Each service has a kind of its own,
-[`@zoobzio/calendar`](../../services/calendar/#datasets) and
-[`@zoobzio/timeline`](../../services/timeline/#datasets) so far, which
+[`@zoobzio/calendar`](../../services/calendar/#datasets),
+[`@zoobzio/timeline`](../../services/timeline/#datasets),
+[`@zoobzio/table`](../../services/table/#datasets), and
+[`@zoobzio/explorer`](../../services/explorer/#datasets) so far, which
 says how its records are loaded and how its fetch is answered. What every
 kind has in common is here: the fields a dataset defines, the form of
 what is built, and the query's config over an open one.
@@ -98,10 +100,12 @@ under the key `DATASET_PATH`, so a service asks the index for a branch of
 the tree with the search it was handed:
 
 ```ts
-const filters = [...asked, { key: DATASET_PATH, op: "in", value: path }];
-index.search({ text, filters }, sort); // what was found in the folder
-index.branches(DATASET_PATH, path, { text, filters: asked }); // the folders that lead to more
+const found = index.search({ text, filters }, sort); // once a search
+index.branch(DATASET_PATH, path, found); // { records, folders }: a branch of it
 ```
+
+`pathOf` and `trailOf` are the index's, handed on: a path as it is
+written, and its folders read back.
 
 With a `label` the path is a field of the query too, with `operators`,
 `defaultOperator`, and `values` as any field's, and suggests the folders

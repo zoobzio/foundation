@@ -573,7 +573,7 @@ block with `toc` in its `draw` lists its headings through the layer's
 `Toc`, whose entries are NuxtLinks under a label in the visitor's locale
 (`toc.label`). The
 renderers are `BlockProse`, `BlockHero`, `BlockCards`, `BlockList`,
-`BlockEmbed`, `BlockCalendar`, `BlockTimeline`, and `BlockTable`, each usable on its own. A block that fails is logged as a
+`BlockEmbed`, `BlockCalendar`, `BlockTimeline`, `BlockTable`, and `BlockExplorer`, each usable on its own. A block that fails is logged as a
 warning under the service's id.
 
 `BlockEditor` edits the list in place: the vue block editor over the
@@ -646,7 +646,7 @@ The hook names and payloads are declared on `RuntimeNuxtHooks` in
 
 ## Datasets
 
-A site built ahead has no API for a calendar, a timeline, or a table to ask. A
+A site built ahead has no API for a calendar, a timeline, a table, or an explorer to ask. A
 **dataset** is the records an interactive block reads, fetched once as the app is built and
 served as a file of the app's own. The layer's `datasets` module builds
 them: every file of the app's `datasets/` folder defines one, named as
@@ -673,8 +673,10 @@ What a definition takes, and what a search over it answers, is
 default export is a `defineTimelineDataset` defines
 [a timeline's](../../services/timeline/#datasets) the same way, and one
 whose default export is a `defineTableDataset`
-[a table's](../../services/table/#datasets), and the module tells them
-apart by what defined them. The module
+[a table's](../../services/table/#datasets), and one whose default
+export is a `defineExplorerDataset`
+[an explorer's](../../services/explorer/#datasets), and the module tells
+them apart by what defined them. The module
 runs each `load` as the app is built, in a build and in a dev server, and
 writes what it answers to `/_datasets/<name>.<hash>.json`. A load that
 fails fails the build. In a dev server a change to a definition builds
@@ -746,10 +748,24 @@ const refunds = defineTableBlock({
 });
 ```
 
-`loadCalendarDataset(name)`, `loadTimelineDataset(name)`, and
-`loadTableDataset(name)` open a dataset outside a block, and
-`calendarDatasets()`, `timelineDatasets()`, and `tableDatasets()` name
-the ones the app has. A file is served under
+An explorer block reads an explorer dataset the same way, through
+`defineExplorerBlock`, with the `explorer` renderer's `draw`: the
+block's tree, its search, and its sort are answered in the visitor's
+browser, a folder at a time.
+
+```ts
+const assets = defineExplorerBlock({ label: "Assets" });
+const images = defineExplorerBlock({
+  label: "Images",
+  draw: { search: false },
+  clauses: [{ kind: "filter", key: "kind", value: "Image" }],
+});
+```
+
+`loadCalendarDataset(name)`, `loadTimelineDataset(name)`,
+`loadTableDataset(name)`, and `loadExplorerDataset(name)` open a dataset
+outside a block, and `calendarDatasets()`, `timelineDatasets()`,
+`tableDatasets()`, and `explorerDatasets()` name the ones the app has. A file is served under
 the app's `baseURL` as the build knew it.
 
 ## Logging

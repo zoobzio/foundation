@@ -829,6 +829,9 @@ importers:
 
   services/explorer:
     dependencies:
+      '@zoobzio/dataset':
+        specifier: workspace:*
+        version: link:../../packages/dataset
       '@zoobzio/kit':
         specifier: workspace:*
         version: link:../../packages/kit

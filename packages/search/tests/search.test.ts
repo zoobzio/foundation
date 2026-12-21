@@ -732,37 +732,63 @@ describe("a path field", () => {
     expect(within("media", "is")).toEqual([]);
   });
 
-  describe("branches", () => {
-    it("are the folders right under a path that hold a record, with how many", () => {
-      expect(tree.branches("dir")).toEqual([
-        { key: "a/b", path: "a\\/b", count: 1 },
-        { key: "media", path: "media", count: 5 },
-        { key: "Media", path: "Media", count: 1 },
-      ]);
-      expect(tree.branches("dir", "media")).toEqual([
-        { key: "logos", path: "media/logos", count: 2 },
-        { key: "photos", path: "media/photos", count: 2 },
-      ]);
-      expect(tree.branches("dir", ["media", "logos"])).toEqual([]);
+  describe("a branch", () => {
+    const all = tree.search();
+
+    it("is the records found in a folder, and the folders under it that hold the rest", () => {
+      expect(tree.branch("dir", "", all)).toEqual({
+        records: [0],
+        folders: [
+          { key: "a/b", path: "a\\/b", count: 1 },
+          { key: "media", path: "media", count: 5 },
+          { key: "Media", path: "Media", count: 1 },
+        ],
+      });
+      expect(tree.branch("dir", "media", all)).toEqual({
+        records: [4],
+        folders: [
+          { key: "logos", path: "media/logos", count: 2 },
+          { key: "photos", path: "media/photos", count: 2 },
+        ],
+      });
+      expect(tree.branch("dir", ["media", "logos"], all)).toEqual({
+        records: [1, 2],
+        folders: [],
+      });
     });
 
-    it("are the folders that lead to what a search finds", () => {
-      expect(tree.branches("dir", [], { text: "sun" })).toEqual([
-        { key: "media", path: "media", count: 2 },
-      ]);
-      expect(tree.branches("dir", ["media"], { text: "sunset" })).toEqual([
-        { key: "photos", path: "media/photos", count: 1 },
-      ]);
-      expect(
-        tree.branches("dir", "media", {
-          filters: [{ key: "size", op: "under", value: "4" }],
-        }),
-      ).toEqual([{ key: "logos", path: "media/logos", count: 1 }]);
+    it("is cut from what one search found, with the folders that lead to it", () => {
+      const found = tree.search({ text: "sun" });
+      expect(tree.branch("dir", [], found)).toEqual({
+        records: [],
+        folders: [{ key: "media", path: "media", count: 2 }],
+      });
+      expect(tree.branch("dir", ["media", "photos"], found)).toEqual({
+        records: [3],
+        folders: [{ key: "2026", path: "media/photos/2026", count: 1 }],
+      });
+      expect(tree.branch("dir", "media/logos", found)).toEqual({
+        records: [],
+        folders: [],
+      });
     });
 
-    it("are none for a field that is no path, or that the index has none of", () => {
-      expect(tree.branches("size")).toEqual([]);
-      expect(tree.branches("nothing")).toEqual([]);
+    it("keeps its records in the order they were found", () => {
+      const found = tree.search({}, { key: "size", direction: "desc" });
+      expect(tree.branch("dir", "media/logos", found).records).toEqual([1, 2]);
+      const up = tree.search({}, { key: "size" });
+      expect(tree.branch("dir", "media/logos", up).records).toEqual([2, 1]);
+    });
+
+    it("is empty for a field that is no path, or that the index has none of", () => {
+      expect(tree.branch("size", "", all)).toEqual({
+        records: [],
+        folders: [],
+      });
+      expect(tree.branch("nothing", "", all)).toEqual({
+        records: [],
+        folders: [],
+      });
     });
   });
 });

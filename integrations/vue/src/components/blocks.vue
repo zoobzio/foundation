@@ -11,6 +11,7 @@ import type {
 import BlockCalendar from "./block-calendar.vue";
 import BlockCards from "./block-cards.vue";
 import BlockEmbed from "./block-embed.vue";
+import BlockExplorer from "./block-explorer.vue";
 import BlockHero from "./block-hero.vue";
 import BlockList from "./block-list.vue";
 import BlockProse from "./block-prose.vue";
@@ -26,6 +27,7 @@ import {
   BLOCK_CALENDAR_DRAW_SCHEMA,
   BLOCK_CARDS_DRAW_SCHEMA,
   BLOCK_EMBED_DRAW_SCHEMA,
+  BLOCK_EXPLORER_DRAW_SCHEMA,
   BLOCK_HERO_DRAW_SCHEMA,
   BLOCK_LIST_DRAW_SCHEMA,
   BLOCK_PROSE_DRAW_SCHEMA,
@@ -45,6 +47,7 @@ const CATALOGUE: BlockRenderers = {
   calendar: { component: BlockCalendar, draw: BLOCK_CALENDAR_DRAW_SCHEMA },
   timeline: { component: BlockTimeline, draw: BLOCK_TIMELINE_DRAW_SCHEMA },
   table: { component: BlockTable, draw: BLOCK_TABLE_DRAW_SCHEMA },
+  explorer: { component: BlockExplorer, draw: BLOCK_EXPLORER_DRAW_SCHEMA },
 };
 </script>
 

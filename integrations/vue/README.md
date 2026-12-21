@@ -804,6 +804,7 @@ and a block's `draw` are checked against them:
 | `calendar` | `block-calendar.vue` | `{ dataset, heading, clauses }`: a calendar over a dataset, by its name       | `view`, `search`                             |
 | `timeline` | `block-timeline.vue` | `{ dataset, heading, clauses }`: a timeline over a dataset, by its name       | `group`, `search`                            |
 | `table`    | `block-table.vue`    | `{ dataset, heading, clauses }`: a table over a dataset, by its name          | `pageSize`, `search`                         |
+| `explorer` | `block-explorer.vue` | `{ dataset, heading, clauses }`: an explorer over a dataset, by its name      | `search`                                     |
 
 The calendar block draws a calendar over a
 [dataset](../../services/calendar/#datasets) of `@zoobzio/calendar`, and
@@ -837,6 +838,14 @@ rows are searched, sorted, and paged in the visitor's browser, a page at
 a time. `pageSize` is how many rows a page holds (`default` is the
 dataset's), and `useBlockTable` is the same over a consumer's own
 component.
+
+The explorer block is the same over a
+[dataset](../../services/explorer/#datasets) of `@zoobzio/explorer`: the
+dataset's name alone, a `load` asked once the block is mounted, an
+explorer service and a container to a block, and `data-status` on the
+root. The tree is opened, searched, and sorted in the visitor's browser,
+a branch at a time, and `useBlockExplorer` is the same over a consumer's
+own component.
 
 A card and a list entry are named regions an adapter maps what it has
 onto: `media` (a card) or `time` (an entry), `eyebrow`, `title`,

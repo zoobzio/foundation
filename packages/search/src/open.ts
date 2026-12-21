@@ -1,7 +1,7 @@
 import type { Doc } from "./engine";
 import type {
-  Branch,
   Filter,
+  Folder,
   Index,
   IndexField,
   Order,
@@ -316,36 +316,41 @@ export const openIndex = (index: Index): Search => {
       );
     },
 
-    branches: (key, path = "", params = {}) => {
+    branch: (key, path, records) => {
       const field = index.fields[key];
-      if (field?.match !== "path") return [];
+      if (field?.match !== "path") return { records: [], folders: [] };
       const trail =
         typeof path === "string" ? trailOf(path) : trailOf(pathOf(path));
-      const found = opened.search({
-        ...params,
-        filters: [
-          ...(params.filters ?? []),
-          { key, op: "under", value: pathOf(trail) },
-        ],
+      const at = pathOf(trail);
+      const below = at === "" ? "" : `${at}/`;
+
+      // Where each folder held stands to the path: the folder itself,
+      // under one of the folders right below it, or elsewhere.
+      const stands = field.values.map((value): string | true | null => {
+        if (value === at) return true;
+        if (!String(value).startsWith(below)) return null;
+        return trailOf(String(value))[trail.length] ?? null;
       });
 
-      // How many were found in each folder, then in each branch: the
-      // folders are walked in the order held, so a branch's are together.
-      const held = new Map<number, number>();
-      for (const record of found)
-        for (const place of field.rows[record] ?? [])
-          held.set(place, (held.get(place) ?? 0) + 1);
+      const here: number[] = [];
       const counts = new Map<string, number>();
-      for (const place of [...held.keys()].sort((a, b) => a - b)) {
-        const folder = trailOf(String(field.values[place] ?? ""))[trail.length];
-        if (folder === undefined) continue;
-        counts.set(folder, (counts.get(folder) ?? 0) + (held.get(place) ?? 0));
+      for (const record of records) {
+        const stand = stands[field.rows[record]?.[0] ?? -1];
+        if (stand === true) here.push(record);
+        else if (typeof stand === "string")
+          counts.set(stand, (counts.get(stand) ?? 0) + 1);
       }
-      return [...counts].map(([folder, count]): Branch => ({
-        key: folder,
-        path: pathOf([...trail, folder]),
-        count,
-      }));
+
+      // The folders in the order held, each once.
+      const folders: Folder[] = [];
+      for (const stand of stands) {
+        if (typeof stand !== "string") continue;
+        const count = counts.get(stand);
+        if (count === undefined) continue;
+        counts.delete(stand);
+        folders.push({ key: stand, path: pathOf([...trail, stand]), count });
+      }
+      return { records: here, folders };
     },
   };
   return opened;

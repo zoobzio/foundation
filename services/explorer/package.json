@@ -1,7 +1,7 @@
 {
   "name": "@zoobzio/explorer",
   "version": "0.1.17",
-  "description": "Headless explorer service: a folder tree a branch at a time, expand and collapse, file sort, selection, action joins, and a query over the columns. No framework dependency.",
+  "description": "Headless explorer service: a folder tree a branch at a time, expand and collapse, file sort, selection, action joins, a query over the columns, and datasets. No framework dependency.",
   "license": "MIT",
   "author": {
     "name": "Alex Thorwaldson",
@@ -35,6 +35,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@zoobzio/dataset": "workspace:*",
     "@zoobzio/kit": "workspace:*",
     "@zoobzio/query": "workspace:*",
     "@zoobzio/sync": "workspace:*",

@@ -131,14 +131,25 @@ export type Sort = {
 export type Order = "position" | "rank" | Sort | readonly Sort[];
 
 /**
- * A folder under a path that holds what a search found: its own `key`,
- * its `path` from the root, as `pathOf` writes one, and the `count` of
- * the records found in it and under it.
+ * A folder right under a path that holds what a search found: its own
+ * `key`, its `path` from the root, as `pathOf` writes one, and the
+ * `count` of the records found in it and under it.
  */
-export type Branch = {
+export type Folder = {
   key: string;
   path: string;
   count: number;
+};
+
+/**
+ * One branch of a tree, cut from what a search found: the `records`
+ * found in the folder itself, in the order they were found, and the
+ * `folders` right under it that hold the rest, in the order the field
+ * holds them.
+ */
+export type Listing = {
+  records: number[];
+  folders: Folder[];
 };
 
 /**
@@ -153,10 +164,11 @@ export type Branch = {
  *   none, and so does a text where the index holds no words.
  * - `values`: every value the records hold of a field, each once, in
  *   order: what a value stage suggests.
- * - `branches`: the folders right under a path of a `path` field that a
- *   search finds a record in or under, each with how many, in the order
- *   the field holds them. Under the root without a path. None for a
- *   field that is no `path`.
+ * - `branch`: one branch of the tree of a `path` field, cut from what a
+ *   search found: of the records handed it, the ones in the folder at a
+ *   path, and the folders right under it that the rest are in or under.
+ *   It searches nothing, so every branch of one search is cut from one
+ *   answer. Empty for a field that is no `path`.
  */
 export type Search = {
   readonly index: Index;
@@ -168,9 +180,9 @@ export type Search = {
   >;
   search(params?: Params, order?: Order): number[];
   values(key: string): Value[];
-  branches(
+  branch(
     key: string,
-    path?: string | readonly string[],
-    params?: Params,
-  ): Branch[];
+    path: string | readonly string[],
+    records: readonly number[],
+  ): Listing;
 };

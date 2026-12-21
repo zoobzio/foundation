@@ -11,6 +11,7 @@ import { FORM_FIELD_REGISTRY } from "@zoobzio/form";
 import { createBlocks } from "@zoobzio/nuxt/factories/blocks";
 import {
   defineCalendarBlock,
+  defineExplorerBlock,
   defineTableBlock,
   defineTimelineBlock,
 } from "@zoobzio/nuxt/utils/datasets";
@@ -32,6 +33,7 @@ declare module "@zoobzio/blocks" {
     notices: typeof notices;
     archive: typeof archive;
     psalms: typeof psalms;
+    files: typeof files;
   }
 }
 
@@ -290,6 +292,16 @@ const psalms = defineTableBlock({
   clauses: [{ kind: "filter", key: "series", value: "The Psalms" }],
 });
 
+/**
+ * An explorer over one of the app's datasets, by the dataset's name: the
+ * shared files, a folder opened, searched, and sorted in the visitor's
+ * browser.
+ */
+const files = defineExplorerBlock({
+  label: "Files",
+  description: "A folder tree over a dataset the app was built with",
+});
+
 /** The page as stored: what a row of a database would hold. */
 const stored: Block[] = [
   {
@@ -351,6 +363,11 @@ const stored: Block[] = [
     type: "psalms",
     payload: { dataset: "sermons", heading: "The Psalms" },
   },
+  {
+    id: "files",
+    type: "files",
+    payload: { dataset: "assets", heading: "Shared files" },
+  },
 ];
 
 /**
@@ -369,6 +386,7 @@ export const adapters = {
   notices,
   archive,
   psalms,
+  files,
 };
 
 export const useHome = createBlocks("home", {

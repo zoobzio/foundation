@@ -1,12 +1,18 @@
 import type {
   CalendarBlockOptions,
   CalendarDatasetName,
+  ExplorerBlockOptions,
+  ExplorerDatasetName,
   TableBlockOptions,
   TableDatasetName,
   TimelineBlockOptions,
   TimelineDatasetName,
 } from "../types/datasets";
 import type { OpenDataset as OpenCalendar } from "@zoobzio/calendar";
+import type {
+  DatasetBundle as ExplorerBundle,
+  OpenDataset as OpenExplorer,
+} from "@zoobzio/explorer";
 import type {
   DatasetBundle as TableBundle,
   OpenDataset as OpenTable,
@@ -19,6 +25,7 @@ import type {
 import { datasets } from "#datasets";
 import { defineAdapter } from "@zoobzio/blocks";
 import { openCalendarDataset } from "@zoobzio/calendar";
+import { openExplorerDataset } from "@zoobzio/explorer";
 import { openTableDataset } from "@zoobzio/table";
 import { openTimelineDataset } from "@zoobzio/timeline";
 import { z } from "zod";
@@ -79,6 +86,9 @@ export const timelineDatasets = (): TimelineDatasetName[] => named("timeline");
 /** The names of the app's table datasets, in the order of their names. */
 export const tableDatasets = (): TableDatasetName[] => named("table");
 
+/** The names of the app's explorer datasets, in the order of their names. */
+export const explorerDatasets = (): ExplorerDatasetName[] => named("explorer");
+
 /**
  * Opens a calendar dataset of the app by its name: fetches the file it
  * was built into, once, and answers every later call with the same open
@@ -107,6 +117,14 @@ export const loadTableDataset: (name: string) => Promise<OpenTable> = loader(
   "table",
   (bundle: TableBundle) => openTableDataset(bundle),
 );
+
+/**
+ * Opens an explorer dataset of the app by its name, as
+ * `loadCalendarDataset` opens a calendar's: once, so any number of
+ * explorers read one copy of its files.
+ */
+export const loadExplorerDataset: (name: string) => Promise<OpenExplorer> =
+  loader("explorer", (bundle: ExplorerBundle) => openExplorerDataset(bundle));
 
 /**
  * Defines the adapter of a calendar block: a block that names one of the
@@ -205,6 +223,41 @@ export const defineTableBlock = ({
     renderer: "table",
     schema: z.object({
       dataset: z.enum(offered ?? tableDatasets()),
+      heading: z.string().optional(),
+    }),
+    ...rest,
+    fetch: ({ dataset, heading }) => ({
+      dataset,
+      ...(heading && { heading }),
+      ...(clauses?.length && { clauses }),
+    }),
+  });
+
+/**
+ * Defines the adapter of an explorer block: a block that names one of the
+ * app's explorer datasets, drawn by the `explorer` renderer, as
+ * `defineCalendarBlock` defines a calendar's. None of the dataset's files
+ * are in the page.
+ *
+ * ```ts
+ * const assets = defineExplorerBlock({ label: "Assets" });
+ * const images = defineExplorerBlock({
+ *   label: "Images",
+ *   datasets: ["assets"],
+ *   clauses: [{ kind: "filter", key: "kind", value: "Image" }],
+ *   draw: { search: false },
+ * });
+ * ```
+ */
+export const defineExplorerBlock = ({
+  datasets: offered,
+  clauses,
+  ...rest
+}: ExplorerBlockOptions = {}) =>
+  defineAdapter({
+    renderer: "explorer",
+    schema: z.object({
+      dataset: z.enum(offered ?? explorerDatasets()),
       heading: z.string().optional(),
     }),
     ...rest,

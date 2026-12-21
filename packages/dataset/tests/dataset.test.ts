@@ -199,10 +199,13 @@ describe("a dataset with a path", () => {
     expect(query.fields?.[DATASET_PATH]).toBeUndefined();
     expect(under(bundle, "talks")).toEqual([0, 1]);
     expect(under(bundle, "talks/Ada")).toEqual([1]);
-    expect(index.branches(DATASET_PATH, "talks")).toEqual([
-      { key: "Ada", path: "talks/Ada", count: 1 },
-      { key: "Grace", path: "talks/Grace", count: 1 },
-    ]);
+    expect(index.branch(DATASET_PATH, "talks", index.search())).toEqual({
+      records: [],
+      folders: [
+        { key: "Ada", path: "talks/Ada", count: 1 },
+        { key: "Grace", path: "talks/Grace", count: 1 },
+      ],
+    });
   });
 
   it("is a field of the query with a label, suggesting the folders held", () => {

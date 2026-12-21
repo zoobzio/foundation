@@ -93,6 +93,16 @@ const outline = (nodes: ExplorerNode<FakeFile>[], depth = 0): string[] =>
     ...outline(node.children ?? [], depth + 1),
   ]);
 
+describe("createExplorerState", () => {
+  it("starts the query from the config's initial clauses, and from none without", () => {
+    const clauses = [{ kind: "literal" as const, key: "text", value: "logo" }];
+    expect(createExplorerState({ initialClauses: clauses }).clauses).toBe(
+      clauses,
+    );
+    expect(createExplorerState().clauses).toEqual([]);
+  });
+});
+
 describe("ExplorerService", () => {
   describe("init", () => {
     it("fetches the root once", async () => {

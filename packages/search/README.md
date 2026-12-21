@@ -111,8 +111,9 @@ const search = openIndex(index);
 
 search.search({ filters: [{ key: "dir", op: "in", value: "media" }] });
 search.search({ text: "logo", filters: [{ key: "dir", value: "media" }] });
-search.branches("dir", "media", { text: "logo" });
-// [{ key: "logos", path: "media/logos", count: 2 }]
+const found = search.search({ text: "logo" }); // once, over the whole tree
+search.branch("dir", "media", found);
+// { records: [3], folders: [{ key: "logos", path: "media/logos", count: 2 }] }
 ```
 
 A record is in one place, so `read` gives one path: its folders from the
@@ -132,11 +133,14 @@ is walked: a folder, then all under it, then the folder beside it,
 folders of one parent in the index's locale. A sort by the field orders
 records so, and `values` lists the folders so.
 
-`branches(key, path?, params?)` is what a tree draws under a search: the
-folders right under a path, the root without one, that the search finds
-a record in or under, each with its `key`, its `path`, and the `count`
-of what was found there. A folder that leads to nothing found is not
-among them. The records in the path itself are a search with `in`.
+`branch(key, path, records)` is what a tree draws: one branch of it,
+cut from what a search found. Of the records handed it, the places a
+`search` answered with, it gives the `records` in the folder at the path
+itself, in the order they were found, and the `folders` right under it
+that the rest are in or under, each with its `key`, its `path`, and the
+`count` of what was found there. A folder that leads to nothing found is
+not among them. It searches nothing: a tree asks one search of the whole
+index, and cuts every branch it shows from that one answer.
 
 ## Searching
 
