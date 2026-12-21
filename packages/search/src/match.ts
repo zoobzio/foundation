@@ -83,10 +83,74 @@ export const chronological = (times: readonly string[], zone: string) =>
     )
     .map(({ time }) => time);
 
+/** What stands between the folders of a path, and what writes one in a folder's name. */
+const PATH_SEPARATOR = "/";
+const PATH_ESCAPE = "\\";
+
+/**
+ * The folders of a path, from the root down: what stands between
+ * separators, a separator or an escape after an escape read as itself.
+ * A folder of no name is none, so the root's path, empty, has no folder.
+ */
+export const trailOf = (path: string): string[] => {
+  const trail: string[] = [];
+  let folder = "";
+  for (let at = 0; at < path.length; at++) {
+    const char = path.charAt(at);
+    if (char === PATH_ESCAPE && at + 1 < path.length) {
+      at++;
+      folder += path.charAt(at);
+    } else if (char === PATH_SEPARATOR) {
+      if (folder) trail.push(folder);
+      folder = "";
+    } else folder += char;
+  }
+  if (folder) trail.push(folder);
+  return trail;
+};
+
+/**
+ * A path as it is written, and held: its folders from the root down, a
+ * separator between them, and an escape before a separator or an escape
+ * in a folder's name, so no name reads as two. The root's is empty. A
+ * path begins with the path of every folder above it and a separator.
+ */
+export const pathOf = (trail: readonly string[]): string =>
+  trail
+    .filter(Boolean)
+    .map((folder) =>
+      folder.replace(/[\\/]/g, (char) => `${PATH_ESCAPE}${char}`),
+    )
+    .join(PATH_SEPARATOR);
+
+/**
+ * Paths in the order a tree is walked: a folder, then all under it, then
+ * the folder beside it, folders of one parent in a locale's order and to
+ * the letter where it tells none. So what lies under a folder is held
+ * together, after it.
+ */
+export const walked = (
+  paths: readonly string[],
+  collator: Intl.Collator,
+): string[] =>
+  paths
+    .map((path) => ({ path, trail: trailOf(path) }))
+    .sort((a, b) => {
+      const shared = Math.min(a.trail.length, b.trail.length);
+      for (let depth = 0; depth < shared; depth++) {
+        const one = a.trail[depth] ?? "";
+        const other = b.trail[depth] ?? "";
+        if (one !== other)
+          return collator.compare(one, other) || (one < other ? -1 : 1);
+      }
+      return a.trail.length - b.trail.length;
+    })
+    .map(({ path }) => path);
+
 /**
  * What a matcher holds of a value read off a record: text as it was
- * found, a number, a day, or a time. Nothing for a value the matcher
- * cannot read.
+ * found, a number, a day, a time, or a path as `pathOf` writes one.
+ * Nothing for a value the matcher cannot read.
  */
 export const hold = (
   match: Match,
@@ -99,11 +163,13 @@ export const hold = (
   }
   if (match === "date") return dayIn(String(value), zone);
   if (match === "datetime") return timeIn(String(value), zone);
+  if (match === "path") return pathOf(trailOf(String(value)));
   return String(value);
 };
 
 /**
- * What a filter's value is compared as: folded text, a number, or a day.
+ * What a filter's value is compared as: folded text, a number, a day, or
+ * a path as it is held, to the letter.
  * Nothing for a value the matcher cannot read, which no record matches.
  */
 export const term = (match: Match, value: string): Value | null => {
@@ -113,5 +179,6 @@ export const term = (match: Match, value: string): Value | null => {
   }
   if (match === "date" || match === "datetime")
     return DAY.test(value) ? value : null;
+  if (match === "path") return pathOf(trailOf(value));
   return fold(value);
 };

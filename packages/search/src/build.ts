@@ -11,7 +11,7 @@ import {
   SEARCH_VERSION,
 } from "./constants";
 import { engineOptions } from "./engine";
-import { chronological, fold, hold } from "./match";
+import { chronological, fold, hold, pathOf, walked } from "./match";
 
 const quoted = (names: readonly string[]): string =>
   names.map((name) => `"${name}"`).join(", ");
@@ -67,8 +67,15 @@ export const buildIndex = <R>(
   const fields: Record<string, IndexField> = {};
   for (const [key, field] of Object.entries(definition.fields ?? {})) {
     const held = describe(key, field);
+    // A path is one value, though it be read as a list of folders.
+    const read = (record: R) => {
+      const value = field.read(record);
+      return held.match === "path" && value != null && typeof value === "object"
+        ? pathOf(value.map(String))
+        : value;
+    };
     const column = records.map((record) =>
-      [field.read(record)]
+      [read(record)]
         .flat()
         .filter((value): value is Value => value != null)
         .map((value) => hold(held.match, value, zone))
@@ -79,15 +86,17 @@ export const buildIndex = <R>(
     held.values =
       held.match === "datetime"
         ? chronological(unique.map(String), zone)
-        : unique.sort((a, b) =>
-            typeof a === "number" && typeof b === "number"
-              ? a - b
-              : held.match === "text"
-                ? collator.compare(String(a), String(b))
-                : String(a) < String(b)
-                  ? -1
-                  : 1,
-          );
+        : held.match === "path"
+          ? walked(unique.map(String), collator)
+          : unique.sort((a, b) =>
+              typeof a === "number" && typeof b === "number"
+                ? a - b
+                : held.match === "text"
+                  ? collator.compare(String(a), String(b))
+                  : String(a) < String(b)
+                    ? -1
+                    : 1,
+            );
     const places = new Map(held.values.map((value, place) => [value, place]));
     held.rows = column.map((values) => [
       ...new Set(values.map((value) => places.get(value) ?? -1)),

@@ -1,5 +1,6 @@
 import type { Doc } from "./engine";
 import type {
+  Branch,
   Filter,
   Index,
   IndexField,
@@ -23,7 +24,7 @@ import {
   engineOptions,
   termsOf,
 } from "./engine";
-import { dayOf, fold, term } from "./match";
+import { dayOf, fold, pathOf, term, trailOf } from "./match";
 
 /**
  * A field as it is searched: its values as they are compared, text
@@ -71,8 +72,9 @@ const bound = (values: Value[], wanted: Value, past: boolean): number => {
 
 /**
  * The places of a column's values an operator keeps. A `text` column is
- * walked, value by value, never record by record; the values of the rest
- * are in order, and are cut at the value wanted.
+ * walked, value by value, never record by record, and so is a `path`
+ * column, whose values are the folders that hold a record; the values of
+ * the rest are in order, and are cut at the value wanted.
  */
 const places = (
   { compared }: Column,
@@ -82,6 +84,16 @@ const places = (
 ): number[] => {
   const range = (from: number, to: number) =>
     Array.from({ length: Math.max(0, to - from) }, (_, i) => from + i);
+  if (match === "path") {
+    // A path begins with the path of every folder above it.
+    const at = String(wanted);
+    const below = at === "" ? "" : `${at}/`;
+    return compared.flatMap((value, place) =>
+      value === at || (op !== "in" && String(value).startsWith(below))
+        ? [place]
+        : [],
+    );
+  }
   if (match === "text") {
     const keep =
       op === "contains"
@@ -230,7 +242,7 @@ export const openIndex = (index: Index): Search => {
     return { records, keeps: !negated };
   };
 
-  return {
+  const opened: Search = {
     index,
     size: index.size,
     text: engine !== null,
@@ -303,5 +315,38 @@ export const openIndex = (index: Index): Search => {
         sorts,
       );
     },
+
+    branches: (key, path = "", params = {}) => {
+      const field = index.fields[key];
+      if (field?.match !== "path") return [];
+      const trail =
+        typeof path === "string" ? trailOf(path) : trailOf(pathOf(path));
+      const found = opened.search({
+        ...params,
+        filters: [
+          ...(params.filters ?? []),
+          { key, op: "under", value: pathOf(trail) },
+        ],
+      });
+
+      // How many were found in each folder, then in each branch: the
+      // folders are walked in the order held, so a branch's are together.
+      const held = new Map<number, number>();
+      for (const record of found)
+        for (const place of field.rows[record] ?? [])
+          held.set(place, (held.get(place) ?? 0) + 1);
+      const counts = new Map<string, number>();
+      for (const place of [...held.keys()].sort((a, b) => a - b)) {
+        const folder = trailOf(String(field.values[place] ?? ""))[trail.length];
+        if (folder === undefined) continue;
+        counts.set(folder, (counts.get(folder) ?? 0) + (held.get(place) ?? 0));
+      }
+      return [...counts].map(([folder, count]): Branch => ({
+        key: folder,
+        path: pathOf([...trail, folder]),
+        count,
+      }));
+    },
   };
+  return opened;
 };

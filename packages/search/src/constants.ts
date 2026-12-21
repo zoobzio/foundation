@@ -14,13 +14,16 @@ export const SEARCH_DEFAULT_LOCALE = "en-US";
 
 /**
  * The operators of each matcher, by the name a filter carries and a
- * visitor types. `is not` keeps a record none of whose values match.
+ * visitor types. `is not` keeps a record none of whose values match;
+ * `in` keeps what is in a folder itself, and `under` what is in it or in
+ * any folder below it.
  */
 export const SEARCH_OPERATORS: Record<Match, readonly string[]> = {
   text: ["is", "is not", "contains"],
   number: ["is", "is not", "over", "under"],
   date: ["on", "before", "after"],
   datetime: ["on", "before", "after"],
+  path: ["in", "under"],
 };
 
 /** The operator a filter with none is read as, by matcher. */
@@ -29,6 +32,7 @@ export const SEARCH_DEFAULT_OPERATORS: Record<Match, string> = {
   number: "is",
   date: "on",
   datetime: "on",
+  path: "under",
 };
 
 /**

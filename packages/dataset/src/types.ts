@@ -15,11 +15,11 @@ import type {
  * - `label`: what the query calls the field.
  * - `read`: the field's value of a record: one, many, or none.
  * - `match`: the matcher that gives its operators their meaning, `text`,
- *   `number`, `date`, or `datetime`. Defaults to `text`.
+ *   `number`, `date`, `datetime`, or `path`. Defaults to `text`.
  * - `operators`, `defaultOperator`: the ones the field offers, of its
  *   matcher's.
  * - `values`: what the query's value stage suggests. By default a `text`
- *   field suggests every value the records hold, and a `date` or
+ *   or a `path` field suggests every value the records hold, and a `date` or
  *   `datetime` field days; `false` leaves the value free entry, and a
  *   list is suggested as given.
  */
@@ -27,6 +27,33 @@ export type Field<R> = SearchField<R> & {
   label: Text;
   values?: boolean | readonly string[];
 };
+
+/**
+ * Where a record is in a tree: its folders from the root down, as a list
+ * or written as `@zoobzio/search`'s `pathOf` writes them, `media/logos`.
+ * An empty one is the root, and a record with none is nowhere in the
+ * tree.
+ */
+export type Trail<R> = (
+  record: R,
+) => string | readonly string[] | null | undefined;
+
+/**
+ * The tree a dataset's records are in: how a record's place is read, and,
+ * with a `label`, a field of the query by that name, so a visitor
+ * filters by folder. With no label the index holds the tree all the
+ * same, for the service to ask, and the query offers nothing of it. The
+ * rest is a field's, of the `path` matcher: `in` and `under`.
+ */
+export type Path<R> =
+  | Trail<R>
+  | {
+      read: Trail<R>;
+      label?: Text;
+      operators?: readonly string[];
+      defaultOperator?: string;
+      values?: boolean | readonly string[];
+    };
 
 /**
  * The part of a dataset's definition that says how it is searched, which
@@ -40,11 +67,15 @@ export type Field<R> = SearchField<R> & {
  *   and none for another; `false` leaves none out.
  * - `fields`: the fields the query filters on, keyed by the identity a
  *   filter carries.
+ * - `path`: where each record is in a tree, for a dataset of records in
+ *   folders. It is indexed under `DATASET_PATH`, as a field of the
+ *   `path` matcher.
  */
 export type Searching<R> = {
   search?: false | Words<R>;
   stopWords?: readonly string[] | false;
   fields?: Record<string, Field<R>>;
+  path?: Path<R>;
 };
 
 /**

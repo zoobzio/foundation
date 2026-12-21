@@ -4,6 +4,7 @@
 import { describe, expect, it } from "vitest";
 import { buildIndex } from "../src/build";
 import { openIndex } from "../src/open";
+import { pathOf, trailOf } from "../src/match";
 import type { Definition, Params } from "../src/types";
 
 type Talk = {
@@ -618,5 +619,150 @@ describe("a datetime field", () => {
         },
       }),
     ).toThrow(/"placed".*datetime.*"over"/);
+  });
+});
+
+describe("a path field", () => {
+  type Doc = { name: string; dir: string[] | string | null; size: number };
+
+  const docs: Doc[] = [
+    { name: "readme", dir: [], size: 1 },
+    { name: "logo", dir: ["media", "logos"], size: 5 },
+    { name: "mark", dir: "media/logos", size: 3 },
+    { name: "sunrise", dir: ["media", "photos"], size: 9 },
+    { name: "cover", dir: ["media"], size: 7 },
+    { name: "Minutes", dir: ["Media"], size: 2 },
+    { name: "notes", dir: ["a/b", "c"], size: 4 },
+    { name: "loose", dir: null, size: 6 },
+    { name: "sunset", dir: ["media", "photos", "2026"], size: 8 },
+  ];
+
+  const tree = openIndex(
+    JSON.parse(
+      JSON.stringify(
+        buildIndex(docs, {
+          text: (doc) => doc.name,
+          fields: {
+            dir: { match: "path", read: (doc) => doc.dir },
+            size: { match: "number", read: (doc) => doc.size },
+          },
+        }),
+      ),
+    ),
+  );
+
+  const within = (value: string, op?: string) =>
+    tree.search({ filters: [{ key: "dir", value, ...(op && { op }) }] });
+
+  it("writes a path so that no folder's name reads as two", () => {
+    expect(pathOf(["media", "logos"])).toBe("media/logos");
+    expect(pathOf([])).toBe("");
+    expect(pathOf(["a/b", "c\\d"])).toBe("a\\/b/c\\\\d");
+    expect(trailOf("a\\/b/c\\\\d")).toEqual(["a/b", "c\\d"]);
+    expect(trailOf("/media//logos/")).toEqual(["media", "logos"]);
+  });
+
+  it("holds each folder with a record once, as a tree is walked", () => {
+    expect(tree.values("dir")).toEqual([
+      "",
+      "a\\/b/c",
+      "media",
+      "media/logos",
+      "media/photos",
+      "media/photos/2026",
+      "Media",
+    ]);
+    expect(tree.fields.dir).toEqual({ match: "path" });
+  });
+
+  it("keeps what is in a folder", () => {
+    expect(within("media", "in")).toEqual([4]);
+    expect(within("media/logos", "in")).toEqual([1, 2]);
+    expect(within("", "in")).toEqual([0]);
+  });
+
+  it("keeps what is in a folder or anywhere under it, and so without an operator", () => {
+    expect(within("media", "under")).toEqual([1, 2, 3, 4, 8]);
+    expect(within("media/photos")).toEqual([3, 8]);
+    expect(within("/media/photos/")).toEqual([3, 8]);
+  });
+
+  it("keeps every record in the tree under the root, and none that is nowhere", () => {
+    expect(within("", "under")).toEqual([0, 1, 2, 3, 4, 5, 6, 8]);
+  });
+
+  it("compares folders whole, and to the letter", () => {
+    expect(within("med")).toEqual([]);
+    expect(within("Media")).toEqual([5]);
+    expect(within("a")).toEqual([]);
+    expect(within("a\\/b")).toEqual([6]);
+  });
+
+  it("passes with the text and the other filters", () => {
+    expect(
+      tree.search({
+        text: "sun",
+        filters: [{ key: "dir", op: "under", value: "media" }],
+      }),
+    ).toEqual([3, 8]);
+    expect(
+      tree.search({
+        filters: [
+          { key: "dir", op: "under", value: "media" },
+          { key: "size", op: "over", value: "6" },
+        ],
+      }),
+    ).toEqual([3, 4, 8]);
+  });
+
+  it("is sorted as the tree is walked, a record nowhere last", () => {
+    expect(tree.search({}, { key: "dir" })).toEqual([
+      0, 6, 4, 1, 2, 3, 8, 5, 7,
+    ]);
+  });
+
+  it("offers in and under, and no other", () => {
+    expect(() =>
+      buildIndex(docs, {
+        fields: {
+          dir: { match: "path", read: (doc) => doc.dir, operators: ["is"] },
+        },
+      }),
+    ).toThrow(/has no operator "is"/);
+    expect(within("media", "is")).toEqual([]);
+  });
+
+  describe("branches", () => {
+    it("are the folders right under a path that hold a record, with how many", () => {
+      expect(tree.branches("dir")).toEqual([
+        { key: "a/b", path: "a\\/b", count: 1 },
+        { key: "media", path: "media", count: 5 },
+        { key: "Media", path: "Media", count: 1 },
+      ]);
+      expect(tree.branches("dir", "media")).toEqual([
+        { key: "logos", path: "media/logos", count: 2 },
+        { key: "photos", path: "media/photos", count: 2 },
+      ]);
+      expect(tree.branches("dir", ["media", "logos"])).toEqual([]);
+    });
+
+    it("are the folders that lead to what a search finds", () => {
+      expect(tree.branches("dir", [], { text: "sun" })).toEqual([
+        { key: "media", path: "media", count: 2 },
+      ]);
+      expect(tree.branches("dir", ["media"], { text: "sunset" })).toEqual([
+        { key: "photos", path: "media/photos", count: 1 },
+      ]);
+      expect(
+        tree.branches("dir", "media", {
+          filters: [{ key: "size", op: "under", value: "4" }],
+        }),
+      ).toEqual([{ key: "logos", path: "media/logos", count: 1 }]);
+    });
+
+    it("are none for a field that is no path, or that the index has none of", () => {
+      expect(tree.branches("size")).toEqual([]);
+      expect(tree.branches("nothing")).toEqual([]);
+    });
   });
 });

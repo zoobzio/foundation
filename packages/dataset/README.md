@@ -57,6 +57,7 @@ searched, and a service's definition carries it among its own members:
 | `search`    | the service's | The words of a record the free text is looked for in; `false`, none |
 | `stopWords` | English's     | The words left out of the search; `false` leaves none out           |
 | `fields`    | none          | The fields the query filters on, keyed by the identity of a filter  |
+| `path`      | none          | Where each record is in a tree, for a dataset of records in folders |
 
 A `Field<R>` is a field of the query, and how the index reads it off a
 record:
@@ -76,12 +77,37 @@ fields: {
 `label` is what the query calls the field. `read`, `match`, `operators`,
 and `defaultOperator` are [the index's](../search/#the-definition): the
 value of a record, one, many, or none, and the matcher, `text`, `number`,
-`date`, or `datetime`, that gives the operators their meaning. `values`
+`date`, `datetime`, or `path`, that gives the operators their meaning. `values`
 is what the query's value stage suggests: by default a `text` field
 suggests every value the records hold, and a `date` or `datetime` field
 days, through the query's `dateValues`; `false` leaves the value free entry, and a list is
 suggested as given. All of a definition runs as the app is built, never
 in a browser.
+
+### A path
+
+A dataset of records in folders says where each is:
+
+```ts
+path: (file) => file.dir, // ["media", "logos"], or "media/logos"
+path: { label: "Folder", read: (file) => file.dir },
+```
+
+It is indexed as a field of [the index's `path` matcher](../search/#paths),
+under the key `DATASET_PATH`, so a service asks the index for a branch of
+the tree with the search it was handed:
+
+```ts
+const filters = [...asked, { key: DATASET_PATH, op: "in", value: path }];
+index.search({ text, filters }, sort); // what was found in the folder
+index.branches(DATASET_PATH, path, { text, filters: asked }); // the folders that lead to more
+```
+
+With a `label` the path is a field of the query too, with `operators`,
+`defaultOperator`, and `values` as any field's, and suggests the folders
+the records are in: a visitor filters by folder. Without one the query
+offers nothing of it. A dataset with a path has no field keyed
+`DATASET_PATH` of its own: `buildDataset` throws for one.
 
 ## Building
 

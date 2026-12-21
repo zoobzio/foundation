@@ -5,9 +5,11 @@ import type { AsPlainObject } from "minisearch";
  * their meaning. `text` compares words, case and accents aside; `number`
  * compares amounts; `date` compares days, `YYYY-MM-DD`, as they read in
  * the index's time zone; `datetime` compares days as `date` does, and
- * holds the time of each value, so a sort orders by the instant.
+ * holds the time of each value, so a sort orders by the instant; `path`
+ * compares places in a tree, folder by folder and to the letter, so a
+ * filter keeps what is in a folder, or anywhere under it.
  */
-export type Match = "text" | "number" | "date" | "datetime";
+export type Match = "text" | "number" | "date" | "datetime" | "path";
 
 /** One value of a field, as it is read off a record. */
 export type Value = string | number;
@@ -17,6 +19,11 @@ export type Value = string | number;
  * runs as the index is built: what it gives is held in the index. A
  * record may have one value, many, or none; a filter keeps a record where
  * any of them matches.
+ *
+ * A `path` field reads otherwise: a record is in one place, so what
+ * `read` gives is one path, the folders from the root down as a list, or
+ * written as `pathOf` writes them, `media/logos`. An empty one is the
+ * root, and a record with none is nowhere in the tree.
  *
  * - `match`: the matcher. Defaults to `text`.
  * - `operators`: the matcher's operators the field offers, by name. A
@@ -124,6 +131,17 @@ export type Sort = {
 export type Order = "position" | "rank" | Sort | readonly Sort[];
 
 /**
+ * A folder under a path that holds what a search found: its own `key`,
+ * its `path` from the root, as `pathOf` writes one, and the `count` of
+ * the records found in it and under it.
+ */
+export type Branch = {
+  key: string;
+  path: string;
+  count: number;
+};
+
+/**
  * An index opened to be searched.
  *
  * - `size`: how many records it holds.
@@ -135,6 +153,10 @@ export type Order = "position" | "rank" | Sort | readonly Sort[];
  *   none, and so does a text where the index holds no words.
  * - `values`: every value the records hold of a field, each once, in
  *   order: what a value stage suggests.
+ * - `branches`: the folders right under a path of a `path` field that a
+ *   search finds a record in or under, each with how many, in the order
+ *   the field holds them. Under the root without a path. None for a
+ *   field that is no `path`.
  */
 export type Search = {
   readonly index: Index;
@@ -146,4 +168,9 @@ export type Search = {
   >;
   search(params?: Params, order?: Order): number[];
   values(key: string): Value[];
+  branches(
+    key: string,
+    path?: string | readonly string[],
+    params?: Params,
+  ): Branch[];
 };

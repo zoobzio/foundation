@@ -4,6 +4,7 @@
 import { describe, expect, it } from "vitest";
 import { buildDataset } from "../src/build";
 import { openDataset } from "../src/open";
+import { DATASET_PATH } from "../src/constants";
 import type { Bundle, Searching } from "../src/types";
 
 type Talk = { title: string; speaker: string; minutes: number; given: string };
@@ -179,5 +180,52 @@ describe("openDataset", () => {
     expect(() => open({ ...build(), version: 2 })).toThrow(
       /talks dataset of version 2 is not read: rebuild it for version 3/,
     );
+  });
+});
+
+describe("a dataset with a path", () => {
+  const filed = (path: Searching<Talk>["path"]) => build({ path });
+  const under = (bundle: Bundle, value: string) =>
+    open(bundle).index.search({
+      filters: [{ key: DATASET_PATH, op: "under", value }],
+    });
+
+  it("is indexed by it, and tells the query nothing of it without a label", () => {
+    const bundle = filed((talk) => ["talks", talk.speaker]);
+    expect(bundle.fields[DATASET_PATH]).toBeUndefined();
+    expect(bundle.index.fields[DATASET_PATH]?.match).toBe("path");
+
+    const { index, query } = open(bundle);
+    expect(query.fields?.[DATASET_PATH]).toBeUndefined();
+    expect(under(bundle, "talks")).toEqual([0, 1]);
+    expect(under(bundle, "talks/Ada")).toEqual([1]);
+    expect(index.branches(DATASET_PATH, "talks")).toEqual([
+      { key: "Ada", path: "talks/Ada", count: 1 },
+      { key: "Grace", path: "talks/Grace", count: 1 },
+    ]);
+  });
+
+  it("is a field of the query with a label, suggesting the folders held", () => {
+    const bundle = filed({
+      label: "Folder",
+      read: (talk) => `talks/${talk.speaker}`,
+      operators: ["in", "under"],
+    });
+    expect(bundle.fields[DATASET_PATH]).toEqual({ label: "Folder" });
+    expect(open(bundle).query.fields?.[DATASET_PATH]).toEqual({
+      label: "Folder",
+      operators: ["in", "under"],
+      values: ["talks/Ada", "talks/Grace"],
+    });
+    expect(under(bundle, "talks/Grace")).toEqual([0]);
+  });
+
+  it("has no field of the path's key", () => {
+    expect(() =>
+      build({
+        path: () => [],
+        fields: { [DATASET_PATH]: { label: "Path", read: () => null } },
+      }),
+    ).toThrow(/has no field "path" of its own/);
   });
 });

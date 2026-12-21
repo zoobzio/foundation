@@ -68,8 +68,8 @@ functions, only what they gave.
   and one of another locale none; `false` leaves none out.
 - `timeZone`: the zone a `date` field's days are days of, and a
   `datetime` field's times are read in. Defaults to `UTC`.
-- `locale`: the locale a `text` field's values are sorted in. Defaults to
-  `en-US`.
+- `locale`: the locale a `text` field's values, and the folders of a
+  `path` field, are sorted in. Defaults to `en-US`.
 
 `buildIndex` throws where a field names an operator its matcher has none
 of, or a default it does not offer.
@@ -82,6 +82,7 @@ of, or a default it does not offer.
 | `number`   | `is`, `is not`, `over`, `under` | `is`        | Amounts                                       |
 | `date`     | `on`, `before`, `after`         | `on`        | Days, `YYYY-MM-DD`, as the index's zone reads |
 | `datetime` | `on`, `before`, `after`         | `on`        | Days, as `date` does, of times it holds whole |
+| `path`     | `in`, `under`                   | `under`     | Places in a tree, folder by folder            |
 
 A filter keeps a record where any of its values matches, and `is not`
 where none does. A `date` field reads an instant as the day it is in the
@@ -96,6 +97,46 @@ orders by the day alone. Use `date` for what is a day, and `datetime`
 for what is a moment that a visitor sorts by.
 
 `SEARCH_OPERATORS` and `SEARCH_DEFAULT_OPERATORS` are the table as data.
+
+## Paths
+
+A `path` field is where a record is in a tree: records in folders.
+
+```ts
+const index = buildIndex(files, {
+  text: (file) => file.name,
+  fields: { dir: { match: "path", read: (file) => file.dir } },
+});
+const search = openIndex(index);
+
+search.search({ filters: [{ key: "dir", op: "in", value: "media" }] });
+search.search({ text: "logo", filters: [{ key: "dir", value: "media" }] });
+search.branches("dir", "media", { text: "logo" });
+// [{ key: "logos", path: "media/logos", count: 2 }]
+```
+
+A record is in one place, so `read` gives one path: its folders from the
+root down as a list, `["media", "logos"]`, or written, `media/logos`. An
+empty one is the root, and a record with none is nowhere in the tree: no
+path filter keeps it. `pathOf(folders)` writes a path and
+`trailOf(path)` reads its folders back; a `/` or a `\` in a folder's
+name is written after a `\`, so no name reads as two.
+
+`in` keeps the records in a folder itself, and `under`, the default,
+those in it or in any folder below it. Folders are compared whole and to
+the letter: `med` is not `media`, and `Media` is another folder. A path
+filter passes with the text and the other filters, as any filter does.
+
+The field holds each folder that has a record once, in the order a tree
+is walked: a folder, then all under it, then the folder beside it,
+folders of one parent in the index's locale. A sort by the field orders
+records so, and `values` lists the folders so.
+
+`branches(key, path?, params?)` is what a tree draws under a search: the
+folders right under a path, the root without one, that the search finds
+a record in or under, each with its `key`, its `path`, and the `count`
+of what was found there. A folder that leads to nothing found is not
+among them. The records in the path itself are a search with `in`.
 
 ## Searching
 
