@@ -28,6 +28,15 @@ describe("createBrowserState", () => {
     });
   });
 
+  it("starts the query from the config's clauses", () => {
+    const initialClauses = [
+      { kind: "literal" as const, key: "text", value: "logo" },
+    ];
+    expect(createBrowserState<FakeFile>({ initialClauses }).clauses).toBe(
+      initialClauses,
+    );
+  });
+
   it("starts the sync on the config's interval", () => {
     expect(
       createBrowserState<FakeFile>({ sync: { interval: 30_000 } }).interval,

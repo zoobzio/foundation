@@ -6,4 +6,13 @@ export { buildDataset } from "./build";
 export { openDataset } from "./open";
 export { queryOf } from "./query";
 export { columnsOf, valueOf } from "./columns";
+export { foldersAt, treeOf } from "./tree";
+export type {
+  Searched,
+  TreeBranch,
+  TreeFolder,
+  TreeLink,
+  TreeListed,
+  TreeParams,
+} from "./tree";
 export { pathOf, trailOf } from "@zoobzio/search";

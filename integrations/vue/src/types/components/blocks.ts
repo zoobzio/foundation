@@ -8,6 +8,7 @@ import type {
   BlockProseDocumentProps,
   BlockProseDraw,
 } from "./block-prose";
+import type { BlockBrowserContent, BlockBrowserDraw } from "./block-browser";
 import type { BlockExplorerContent, BlockExplorerDraw } from "./block-explorer";
 import type { BlockTableContent, BlockTableDraw } from "./block-table";
 import type { BlockTimelineContent, BlockTimelineDraw } from "./block-timeline";
@@ -35,6 +36,7 @@ declare module "@zoobzio/blocks" {
     timeline: { props: BlockTimelineContent; draw: BlockTimelineDraw };
     table: { props: BlockTableContent; draw: BlockTableDraw };
     explorer: { props: BlockExplorerContent; draw: BlockExplorerDraw };
+    browser: { props: BlockBrowserContent; draw: BlockBrowserDraw };
   }
 }
 

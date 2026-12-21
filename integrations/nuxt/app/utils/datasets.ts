@@ -1,4 +1,6 @@
 import type {
+  BrowserBlockOptions,
+  BrowserDatasetName,
   CalendarBlockOptions,
   CalendarDatasetName,
   ExplorerBlockOptions,
@@ -8,6 +10,10 @@ import type {
   TimelineBlockOptions,
   TimelineDatasetName,
 } from "../types/datasets";
+import type {
+  DatasetBundle as BrowserBundle,
+  OpenDataset as OpenBrowser,
+} from "@zoobzio/browser";
 import type {
   DatasetBundle as CalendarBundle,
   OpenDataset as OpenCalendar,
@@ -28,6 +34,11 @@ import type {
 
 import { datasets } from "#datasets";
 import { defineAdapter } from "@zoobzio/blocks";
+import {
+  BROWSER_DATASET_KIND,
+  BROWSER_DATASET_VERSION,
+  openBrowserDataset,
+} from "@zoobzio/browser";
 import {
   CALENDAR_DATASET_KIND,
   CALENDAR_DATASET_VERSION,
@@ -121,6 +132,9 @@ export const tableDatasets = (): TableDatasetName[] => named("table");
 /** The names of the app's explorer datasets, in the order of their names. */
 export const explorerDatasets = (): ExplorerDatasetName[] => named("explorer");
 
+/** The names of the app's browser datasets, in the order of their names. */
+export const browserDatasets = (): BrowserDatasetName[] => named("browser");
+
 /**
  * Opens a calendar dataset of the app by its name: loads the file it
  * was built into, once, into a dataset service, and answers every later
@@ -171,6 +185,18 @@ export const loadExplorerDataset: (name: string) => Promise<OpenExplorer> =
     EXPLORER_DATASET_KIND,
     EXPLORER_DATASET_VERSION,
     (dataset) => openExplorerDataset(dataset),
+  );
+
+/**
+ * Opens a browser dataset of the app by its name, as
+ * `loadCalendarDataset` opens a calendar's: once, so any number of
+ * browsers read one copy of its files.
+ */
+export const loadBrowserDataset: (name: string) => Promise<OpenBrowser> =
+  loader<BrowserBundle, OpenBrowser>(
+    BROWSER_DATASET_KIND,
+    BROWSER_DATASET_VERSION,
+    (dataset) => openBrowserDataset(dataset),
   );
 
 /**
@@ -305,6 +331,41 @@ export const defineExplorerBlock = ({
     renderer: "explorer",
     schema: z.object({
       dataset: z.enum(offered ?? explorerDatasets()),
+      heading: z.string().optional(),
+    }),
+    ...rest,
+    fetch: ({ dataset, heading }) => ({
+      dataset,
+      ...(heading && { heading }),
+      ...(clauses?.length && { clauses }),
+    }),
+  });
+
+/**
+ * Defines the adapter of a browser block: a block that names one of the
+ * app's browser datasets, drawn by the `browser` renderer, as
+ * `defineCalendarBlock` defines a calendar's. None of the dataset's files
+ * are in the page.
+ *
+ * ```ts
+ * const library = defineBrowserBlock({ label: "Library" });
+ * const images = defineBrowserBlock({
+ *   label: "Images",
+ *   datasets: ["library"],
+ *   clauses: [{ kind: "filter", key: "kind", value: "Image" }],
+ *   draw: { search: false },
+ * });
+ * ```
+ */
+export const defineBrowserBlock = ({
+  datasets: offered,
+  clauses,
+  ...rest
+}: BrowserBlockOptions = {}) =>
+  defineAdapter({
+    renderer: "browser",
+    schema: z.object({
+      dataset: z.enum(offered ?? browserDatasets()),
       heading: z.string().optional(),
     }),
     ...rest,

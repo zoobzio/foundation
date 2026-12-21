@@ -340,8 +340,8 @@ files'. A folder's label fills the first column; the other
 cells format the folder's `values` as a file's are, empty where it carries
 none. Where the service is selectable a folder row has a checkbox as a
 file row does (`pt.folders.rowCheckbox`), and the bulk actions bar counts
-both. Folder clicks `open`, crumb clicks `navigate` (either
-drops the search, which belongs to the folder it was typed in); a crumb
+both. Folder clicks `open`, crumb clicks `navigate` (the search
+stands through either, and is asked of the folder moved to); a crumb
 whose folder carries a `link` (or the root crumb under `rootLink`) renders
 as an anchor to it and still calls `navigate` on click, row and
 folder menus dispatch by key through `runAction` and `runFolderAction`, and
@@ -805,6 +805,7 @@ and a block's `draw` are checked against them:
 | `timeline` | `block-timeline.vue` | `{ dataset, heading, clauses }`: a timeline over a dataset, by its name       | `group`, `search`                            |
 | `table`    | `block-table.vue`    | `{ dataset, heading, clauses }`: a table over a dataset, by its name          | `pageSize`, `search`                         |
 | `explorer` | `block-explorer.vue` | `{ dataset, heading, clauses }`: an explorer over a dataset, by its name      | `search`                                     |
+| `browser`  | `block-browser.vue`  | `{ dataset, heading, clauses }`: a browser over a dataset, by its name        | `search`                                     |
 
 The calendar block draws a calendar over a
 [dataset](../../services/calendar/#datasets) of `@zoobzio/calendar`, and
@@ -846,6 +847,15 @@ explorer service and a container to a block, and `data-status` on the
 root. The tree is opened, searched, and sorted in the visitor's browser,
 a branch at a time, and `useBlockExplorer` is the same over a consumer's
 own component.
+
+The browser block is the same over a
+[dataset](../../services/browser/#datasets) of `@zoobzio/browser`: the
+dataset's name alone, a `load` asked once the block is mounted, a
+browser service and a container to a block, and `data-status` on the
+root. The folders are opened, searched, and sorted in the visitor's
+browser, a folder at a time, and a search goes with the visitor into the
+folder they open. `useBlockBrowser` is the same over a consumer's own
+component.
 
 A card and a list entry are named regions an adapter maps what it has
 onto: `media` (a card) or `time` (an entry), `eyebrow`, `title`,

@@ -2,18 +2,22 @@
 // file a dataset was built into: the tests name datasets in the manifest
 // and stand a `fetch` in for the app's own server.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { buildBrowserDataset, defineBrowserDataset } from "@zoobzio/browser";
 import { buildCalendarDataset, defineCalendarDataset } from "@zoobzio/calendar";
 import { buildExplorerDataset, defineExplorerDataset } from "@zoobzio/explorer";
 import { buildTableDataset, defineTableDataset } from "@zoobzio/table";
 import { buildTimelineDataset, defineTimelineDataset } from "@zoobzio/timeline";
 import { datasets } from "#datasets";
 import {
+  browserDatasets,
   calendarDatasets,
+  defineBrowserBlock,
   defineCalendarBlock,
   defineExplorerBlock,
   defineTableBlock,
   defineTimelineBlock,
   explorerDatasets,
+  loadBrowserDataset,
   loadCalendarDataset,
   loadExplorerDataset,
   loadTableDataset,
@@ -412,5 +416,88 @@ describe("defineExplorerBlock", () => {
     const { schema } = defineExplorerBlock({ datasets: ["images"] });
     expect(schema.safeParse({ dataset: "images" }).success).toBe(true);
     expect(schema.safeParse({ dataset: "assets" }).success).toBe(false);
+  });
+});
+
+const library = () =>
+  buildBrowserDataset(
+    defineBrowserDataset({
+      load: () => [
+        { id: "a", name: "readme", folder: "" },
+        { id: "b", name: "logo", folder: "media" },
+      ],
+      path: (asset) => asset.folder,
+      fileKey: "id",
+      columns: [{ key: "name", label: "Name" }],
+    }),
+  );
+
+describe("browserDatasets", () => {
+  it("names the datasets that are browsers", () => {
+    datasets.orders = { kind: "table", path: "/a.json" };
+    datasets.library = { kind: "browser", path: "/b.json" };
+    expect(browserDatasets()).toEqual(["library"]);
+    expect(tableDatasets()).toEqual(["orders"]);
+  });
+});
+
+describe("loadBrowserDataset", () => {
+  it("fetches the file the dataset was built into, once, and opens it", async () => {
+    datasets.library = { kind: "browser", path: "/_datasets/library.1.json" };
+    const fetch = vi.fn(
+      async () => new Response(JSON.stringify(await library())),
+    );
+    vi.stubGlobal("fetch", fetch);
+    const [one, two] = await Promise.all([
+      loadBrowserDataset("library"),
+      loadBrowserDataset("library"),
+    ]);
+    expect(one).toBe(two);
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(fetch).toHaveBeenCalledWith("/_datasets/library.1.json");
+    expect(one.bundle.records).toHaveLength(2);
+    expect(one.config.columns).toHaveLength(1);
+  });
+
+  it("rejects a dataset that is no browser, and one the app has none of", async () => {
+    name();
+    await expect(loadBrowserDataset("events")).rejects.toThrow(
+      /no browser: it is a calendar/,
+    );
+    await expect(loadBrowserDataset("library")).rejects.toThrow(
+      /no dataset "library"/,
+    );
+  });
+});
+
+describe("defineBrowserBlock", () => {
+  it("is drawn by the browser renderer, and takes only a browser the app has", async () => {
+    name();
+    datasets.library = { kind: "browser", path: "/b.json" };
+    const clauses = [{ kind: "filter" as const, key: "kind", value: "Image" }];
+    const adapter = defineBrowserBlock({
+      label: "Assets",
+      clauses,
+      draw: { search: false },
+    });
+    expect(adapter.renderer).toBe("browser");
+    expect(adapter.draw).toEqual({ search: false });
+    expect(adapter.schema.safeParse({ dataset: "events" }).success).toBe(false);
+    const payload = adapter.schema.parse({
+      dataset: "library",
+      heading: "Assets",
+    });
+    expect(await adapter.fetch(payload)).toEqual({
+      dataset: "library",
+      heading: "Assets",
+      clauses,
+    });
+  });
+
+  it("takes only the datasets it is told to offer", () => {
+    datasets.library = { kind: "browser", path: "/b.json" };
+    const { schema } = defineBrowserBlock({ datasets: ["images"] });
+    expect(schema.safeParse({ dataset: "images" }).success).toBe(true);
+    expect(schema.safeParse({ dataset: "library" }).success).toBe(false);
   });
 });

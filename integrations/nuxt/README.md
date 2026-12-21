@@ -573,7 +573,7 @@ block with `toc` in its `draw` lists its headings through the layer's
 `Toc`, whose entries are NuxtLinks under a label in the visitor's locale
 (`toc.label`). The
 renderers are `BlockProse`, `BlockHero`, `BlockCards`, `BlockList`,
-`BlockEmbed`, `BlockCalendar`, `BlockTimeline`, `BlockTable`, and `BlockExplorer`, each usable on its own. A block that fails is logged as a
+`BlockEmbed`, `BlockCalendar`, `BlockTimeline`, `BlockTable`, `BlockExplorer`, and `BlockBrowser`, each usable on its own. A block that fails is logged as a
 warning under the service's id.
 
 `BlockEditor` edits the list in place: the vue block editor over the
@@ -646,7 +646,7 @@ The hook names and payloads are declared on `RuntimeNuxtHooks` in
 
 ## Datasets
 
-A site built ahead has no API for a calendar, a timeline, a table, or an explorer to ask. A
+A site built ahead has no API for a calendar, a timeline, a table, an explorer, or a browser to ask. A
 **dataset** is the records an interactive block reads, fetched once as the app is built and
 served as a file of the app's own. The layer's `datasets` module builds
 them: every file of the app's `datasets/` folder defines one, named as
@@ -675,7 +675,9 @@ default export is a `defineTimelineDataset` defines
 whose default export is a `defineTableDataset`
 [a table's](../../services/table/#datasets), and one whose default
 export is a `defineExplorerDataset`
-[an explorer's](../../services/explorer/#datasets), and the module tells
+[an explorer's](../../services/explorer/#datasets), and one whose default
+export is a `defineBrowserDataset`
+[a browser's](../../services/browser/#datasets), and the module tells
 them apart by what defined them. The module
 runs each `load` as the app is built, in a build and in a dev server, and
 writes what it answers to `/_datasets/<name>.<hash>.json`. A load that
@@ -762,10 +764,19 @@ const images = defineExplorerBlock({
 });
 ```
 
+A browser block reads a browser dataset the same way, through
+`defineBrowserBlock`, with the `browser` renderer's `draw`: a folder at
+a time, with a search the visitor carries into the folder they open.
+
+```ts
+const library = defineBrowserBlock({ label: "Library" });
+```
+
 `loadCalendarDataset(name)`, `loadTimelineDataset(name)`,
-`loadTableDataset(name)`, and `loadExplorerDataset(name)` open a dataset
-outside a block, and `calendarDatasets()`, `timelineDatasets()`,
-`tableDatasets()`, and `explorerDatasets()` name the ones the app has. A file is served under
+`loadTableDataset(name)`, `loadExplorerDataset(name)`, and
+`loadBrowserDataset(name)` open a dataset outside a block, and
+`calendarDatasets()`, `timelineDatasets()`, `tableDatasets()`,
+`explorerDatasets()`, and `browserDatasets()` name the ones the app has. A file is served under
 the app's `baseURL` as the build knew it.
 
 ## Logging

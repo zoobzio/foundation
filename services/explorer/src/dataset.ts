@@ -4,10 +4,6 @@ import type {
   DatasetBundle,
   DatasetDefinition,
   DatasetOptions,
-  ExplorerColumn,
-  ExplorerFetchParams,
-  ExplorerFetchResult,
-  ExplorerFolder,
   OpenDataset,
 } from "./types";
 import type { Service as DatasetService } from "@zoobzio/dataset";
@@ -15,9 +11,9 @@ import type { Service as DatasetService } from "@zoobzio/dataset";
 import {
   buildDataset,
   columnsOf,
+  foldersAt,
   openDataset,
-  pathOf,
-  trailOf,
+  treeOf,
 } from "@zoobzio/dataset";
 import {
   EXPLORER_DATASET_KIND,
@@ -99,15 +95,7 @@ export const buildExplorerDataset = async <T>(
         fileKey,
         ...(fileLabel !== undefined && { fileLabel }),
         columns: columns.map(({ read: _r, ...column }) => column),
-        // Each folder under its path as the index holds it.
-        ...(folders !== undefined && {
-          folders: Object.fromEntries(
-            Object.entries(folders).map(([at, folder]) => [
-              pathOf(trailOf(at)),
-              folder,
-            ]),
-          ),
-        }),
+        ...(folders !== undefined && { folders: foldersAt(folders) }),
         ...(locale !== undefined && { locale }),
         ...(currency !== undefined && { currency }),
         ...(timeZone !== undefined && { timeZone }),
@@ -147,69 +135,18 @@ export const openExplorerDataset = <T>(
   source: DatasetBundle<T> | DatasetService<DatasetBundle<T>>,
   options: DatasetOptions = {},
 ): OpenDataset<T> => {
-  const { dataset, bundle, index, query } = openDataset(
+  const opened = openDataset(
     source,
     { kind: EXPLORER_DATASET_KIND, version: EXPLORER_DATASET_VERSION },
     options,
   );
-  const {
-    fileKey,
+  const { dataset, bundle, query } = opened;
+  const { fileKey, columns: defined, folders, ...settings } = bundle.config;
+  const { search, columns, searchable } = treeOf(opened, {
     columns: defined,
-    folders = {},
-    ...settings
-  } = bundle.config;
-  const collator = new Intl.Collator(
-    settings.locale ?? EXPLORER_DEFAULT_LOCALE,
-    { numeric: true },
-  );
-
-  /** The field a sort names: the column's whose sort key it is. */
-  const sorted = (field: string): string =>
-    defined.find(({ key, sortKey }) => (sortKey ?? key) === field)?.key ??
-    field;
-
-  const search = ({
-    path,
-    sortField,
-    sortDirection,
-    query: text,
-    filters,
-  }: ExplorerFetchParams): ExplorerFetchResult<T> => {
-    const found = dataset.search(
-      { text, filters },
-      sortField === null
-        ? "position"
-        : { key: sorted(sortField), direction: sortDirection },
-    );
-    const branch = dataset.branch(path, found);
-    const under = branch.folders
-      .map(({ key, path: place, count }): ExplorerFolder<T> => {
-        const { label, link } = folders[place] ?? {};
-        return { key, label: label ?? key, count, ...(link && { link }) };
-      })
-      .sort((a, b) => collator.compare(a.label, b.label));
-    return { folders: under, files: dataset.read(branch.records) };
-  };
-
-  const columns = defined.map(
-    ({ values: _v, ...column }): ExplorerColumn<T> => {
-      const { operators, defaultOperator, values } =
-        query.fields?.[column.key] ?? {};
-      return {
-        ...column,
-        ...(operators && { operators }),
-        ...(defaultOperator !== undefined && { defaultOperator }),
-        ...(values && { values }),
-      };
-    },
-  );
-
-  const searchable =
-    index.text ||
-    defined.some(
-      ({ key, filterable }) =>
-        index.fields[key] !== undefined && filterable !== false,
-    );
+    ...(folders !== undefined && { folders }),
+    locale: settings.locale ?? EXPLORER_DEFAULT_LOCALE,
+  });
 
   const config: Config<T> = {
     ...settings,

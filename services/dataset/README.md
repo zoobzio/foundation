@@ -180,6 +180,19 @@ the records are in: a visitor filters by folder. Without one the query
 offers nothing of it. A dataset with a path has no field keyed
 `DATASET_PATH` of its own: `buildDataset` throws for one.
 
+A service that shows its records in folders reads the tree through
+`treeOf(opened, { columns, folders, locale })`, a branch at a time:
+`search({ path, sortField, sortDirection, query, filters })` answers
+`{ folders, files }`, the files in the folder that the search leaves, in
+the order the sort gives, and the folders right under it that lead to
+one, each with its label, its `count`, and its `link`, in the order of
+their labels. Every branch of one search is cut from the one answer the
+dataset keeps. It gives back the `columns` with the operators and the
+values the search has of each, and whether anything is `searchable`.
+`foldersAt(folders)` writes a definition's folders under their paths as
+the index holds them. The explorer and the browser are both this, over
+one fetch.
+
 ### Columns
 
 A service that shows its records in columns defines no fields: its

@@ -8,6 +8,7 @@ import type {
   BlocksSlots,
 } from "../types/components/blocks";
 
+import BlockBrowser from "./block-browser.vue";
 import BlockCalendar from "./block-calendar.vue";
 import BlockCards from "./block-cards.vue";
 import BlockEmbed from "./block-embed.vue";
@@ -24,6 +25,7 @@ import { useContext } from "../composables/context";
 import { useServiceEmits } from "../composables/events";
 import { usePassthrough } from "../composables/passthrough";
 import {
+  BLOCK_BROWSER_DRAW_SCHEMA,
   BLOCK_CALENDAR_DRAW_SCHEMA,
   BLOCK_CARDS_DRAW_SCHEMA,
   BLOCK_EMBED_DRAW_SCHEMA,
@@ -48,6 +50,7 @@ const CATALOGUE: BlockRenderers = {
   timeline: { component: BlockTimeline, draw: BLOCK_TIMELINE_DRAW_SCHEMA },
   table: { component: BlockTable, draw: BLOCK_TABLE_DRAW_SCHEMA },
   explorer: { component: BlockExplorer, draw: BLOCK_EXPLORER_DRAW_SCHEMA },
+  browser: { component: BlockBrowser, draw: BLOCK_BROWSER_DRAW_SCHEMA },
 };
 </script>
 

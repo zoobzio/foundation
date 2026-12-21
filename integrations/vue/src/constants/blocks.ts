@@ -1,3 +1,4 @@
+import type { BlockBrowserDraw } from "../types/components/block-browser";
 import type { BlockCalendarDraw } from "../types/components/block-calendar";
 import type { BlockCardsDraw } from "../types/components/block-cards";
 import type { BlockEmbedDraw } from "../types/components/block-embed";
@@ -137,6 +138,14 @@ export const BLOCK_EXPLORER_DRAW: BlockExplorerDraw = {
   search: true,
 };
 
+/**
+ * The browser block's settings where neither an adapter nor a block
+ * names one: with its search.
+ */
+export const BLOCK_BROWSER_DRAW: BlockBrowserDraw = {
+  search: true,
+};
+
 /** How much of a date or a time a list block writes. */
 const TIME_STYLE = z.enum(["full", "long", "medium", "short", "none"]);
 
@@ -208,6 +217,11 @@ export const BLOCK_TABLE_DRAW_SCHEMA = z.object({
 export const BLOCK_EXPLORER_DRAW_SCHEMA = z.object({
   search: z.boolean().optional(),
 }) satisfies ZodType<DeepPartial<BlockExplorerDraw>>;
+
+/** The schema of a browser block's `draw` as a block stores it. */
+export const BLOCK_BROWSER_DRAW_SCHEMA = z.object({
+  search: z.boolean().optional(),
+}) satisfies ZodType<DeepPartial<BlockBrowserDraw>>;
 
 /** The protocols a frame may load an address of. */
 export const BLOCK_EMBED_PROTOCOLS: readonly string[] = ["http:", "https:"];

@@ -167,7 +167,7 @@ describe("browser", () => {
     ]);
   });
 
-  it("drops the search on opening a folder", async () => {
+  it("keeps the search on opening a folder", async () => {
     const { service } = makeBrowser();
     await service.init();
     service.query.add({ kind: "literal", key: "text", value: "logo" });
@@ -176,8 +176,9 @@ describe("browser", () => {
     expect(wrapper.findAll(".f-chip")).toHaveLength(1);
     await wrapper.get(".f-data-browser-folder-btn").trigger("click");
     await flushPromises();
-    expect(wrapper.findAll(".f-chip")).toHaveLength(0);
-    expect(service.query.text).toBe("");
+    expect(wrapper.findAll(".f-chip")).toHaveLength(1);
+    expect(service.query.text).toBe("logo");
+    expect(service.depth).toBe(1);
   });
 
   it("hides the search when the config says so", () => {

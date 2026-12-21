@@ -1,8 +1,8 @@
 // The assets of the example: a fake backend, a tree in memory, read two
-// ways over one contract. The browser stands in one folder, and its search
-// is that folder's: its `fetch` matches the text and the filters against
-// the files and folders at `path` and no deeper, as a search is dropped on
-// leaving the folder it was typed in. The explorer shows the tree at once,
+// ways over one contract. The browser stands in one folder: its `fetch`
+// matches the text and the filters against the files and folders at
+// `path` and no deeper, and its search goes with it into the folder a
+// visitor opens next. The explorer shows the tree at once,
 // and its search holds across it: its `fetch` lists a folder's matches,
 // and keeps each folder under it that leads to one.
 import type {

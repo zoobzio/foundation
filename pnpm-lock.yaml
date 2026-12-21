@@ -730,6 +730,9 @@ importers:
 
   services/browser:
     dependencies:
+      '@zoobzio/dataset':
+        specifier: workspace:*
+        version: link:../dataset
       '@zoobzio/kit':
         specifier: workspace:*
         version: link:../../packages/kit

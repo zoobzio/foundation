@@ -825,40 +825,34 @@ describe("query", () => {
     expect(actions.fetch).toHaveBeenCalledTimes(3);
   });
 
-  it("leaving the folder drops the search, in one fetch", () => {
+  it("a move carries the search with it, in one fetch", () => {
     const { service, actions, filtered, navigated } = makeService();
     service.query.add({ kind: "literal", key: "text", value: "logo" });
     service.query.setDraft("Na");
+    const { clauses } = service.query;
     vi.mocked(actions.fetch).mockClear();
     filtered.mockClear();
 
     service.open({ key: "media", label: "Media" });
 
-    expect(service.query.clauses).toEqual([]);
-    expect(service.query.draft).toBe("");
+    expect(service.query.clauses).toBe(clauses);
+    expect(service.query.draft).toBe("Na");
     expect(actions.fetch).toHaveBeenCalledTimes(1);
     expect(actions.fetch).toHaveBeenCalledWith(
-      expect.objectContaining({ path: ["media"], query: "", filters: [] }),
+      expect.objectContaining({ path: ["media"], query: "logo", filters: [] }),
       service,
     );
-    expect(filtered).toHaveBeenCalledWith({
-      id: "test-browser",
-      query: "",
-      filters: [],
-    });
+    expect(filtered).not.toHaveBeenCalled();
     expect(navigated).toHaveBeenCalledTimes(1);
 
-    service.query.add({ kind: "literal", key: "text", value: "hero" });
     vi.mocked(actions.fetch).mockClear();
     service.navigate(0);
-    expect(service.query.clauses).toEqual([]);
+    expect(service.query.clauses).toBe(clauses);
     expect(actions.fetch).toHaveBeenCalledTimes(1);
-  });
-
-  it("a move with no search emits no filtered", () => {
-    const { service, filtered } = makeService();
-    service.open({ key: "media", label: "Media" });
-    expect(filtered).not.toHaveBeenCalled();
+    expect(actions.fetch).toHaveBeenCalledWith(
+      expect.objectContaining({ path: [], query: "logo" }),
+      service,
+    );
   });
 
   it("isEmpty holds for a search with no match", async () => {

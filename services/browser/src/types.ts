@@ -7,6 +7,13 @@ import type {
   Values,
 } from "@zoobzio/query";
 import type {
+  Bundle as BaseBundle,
+  Field as BaseField,
+  Service as DatasetService,
+  Searching,
+  Trail,
+} from "@zoobzio/dataset";
+import type {
   Config as SyncConfig,
   Service as Sync,
   State as SyncState,
@@ -169,10 +176,11 @@ export type BrowserCrumb = {
  * returns it, so whether the sort reaches the folders (by their `values`,
  * say) is the fetch's to decide. Its query owns the
  * search: `query` is the committed free text, `filters` the committed
- * column filters. The search is typed in one folder and dropped on leaving
- * it, so a fetch that matches within `path` searches the current folder;
- * how far below `path` it reaches, and whether folders are matched, is the
- * fetch's to decide.
+ * column filters. The search holds as the trail moves, so each folder a
+ * visitor opens is asked by it: what a folder answers under it (its
+ * matches, the folders that lead to one) is the fetch's to decide.
+ *
+ * The shape is the explorer's, so one fetch answers both.
  */
 export interface BrowserFetchParams {
   path: string[];
@@ -272,6 +280,8 @@ export type Config<T> = {
    * `Search`; the browser reads the `text` literal as the fetch's `query`.
    */
   literals?: Record<string, Literal>;
+  /** The clauses the query starts from. */
+  initialClauses?: Clause[];
   /**
    * The sync's config, handed to it as given: the intervals a visitor may
    * pick from, and the one the browser starts on. Read only where the
@@ -368,8 +378,7 @@ export type Actions<T> = {
  *   listing. `path` is the key trail,
  *   `folders`/`files` the section lengths.
  * - `navigated`: the trail changed through `open` or `navigate`.
- * - `filtered`: the query's clauses changed, by the search or by leaving
- *   the folder it was typed in.
+ * - `filtered`: the query's clauses changed.
  * - `restored`: a snapshot replaced the arrangement.
  */
 export type Events<T> = {
@@ -408,7 +417,8 @@ export type Service<T> = {
   /**
    * The query machine over the filterable columns: one field per column,
    * with the operators and values the column declares. A change to its
-   * clauses refetches the current folder; leaving the folder clears it.
+   * clauses refetches the current folder, and they stand as the trail
+   * moves.
    */
   readonly query: Query;
 
@@ -512,4 +522,147 @@ export type Service<T> = {
    * function that removes the listener.
    */
   on<E extends Event<T>>(event: E, listener: Listener<T, E>): () => void;
+};
+
+/**
+ * What a dataset's `load` is handed: the zone and the locale the files
+ * are read in.
+ */
+export type DatasetContext = {
+  timeZone: string;
+  locale: string;
+};
+
+/**
+ * A column as a dataset defines one: a column of the browser, as plain
+ * data, and how a search reads it off a file.
+ *
+ * - `key`: the property of a file the column shows, and the key a filter
+ *   on it carries.
+ * - `type`: names the matcher the search compares the column's values
+ *   by, see `DATASET_MATCHES`, and its `operators` are that
+ *   matcher's.
+ * - `values`: what the value stage suggests: by default every value the
+ *   files hold of a column matched as text, and days of one matched as a
+ *   date; `false` leaves the value free entry, and a list is suggested
+ *   as given.
+ * - `read`: the column's value of a file as the search holds it: one,
+ *   many, or none. By default the property itself. It runs as the
+ *   dataset is built, never in a browser, and what a cell shows is the
+ *   property whatever it gives.
+ *
+ * A column is searched and sorted through the dataset's index, so one
+ * that is neither filtered on nor sorted by, and one of a type with no
+ * matcher, is not in it, and does not sort.
+ */
+export type DatasetColumn<T> = Omit<BrowserColumn<T>, "key" | "values"> & {
+  key: keyof T & string;
+  values?: boolean | readonly string[];
+  read?: BaseField<T>["read"];
+};
+
+/**
+ * What a dataset says of a folder beyond its key: the label it is shown
+ * by, its key without one, and where it lives as a URL.
+ */
+export type DatasetFolder = {
+  label?: string;
+  link?: BrowserLink;
+};
+
+/**
+ * The part of the browser's config a dataset fixes for every explorer
+ * that reads it, as plain data: the property a file is told by, the
+ * root crumb's label and link, the columns, and the locale, the
+ * currency, and the zone its cells format in. The zone and the locale are the ones
+ * the files are searched and sorted in too. `folders` is what the
+ * dataset says of its folders, each under its path as it is written,
+ * `media/logos`.
+ */
+export type DatasetConfig<T> = Pick<
+  Config<T>,
+  "rootLabel" | "rootLink" | "locale" | "currency" | "timeZone"
+> & {
+  fileKey: keyof T & string;
+  columns: Omit<DatasetColumn<T>, "read">[];
+  folders?: Record<string, DatasetFolder>;
+};
+
+/**
+ * How an app builds a browser dataset: where its files come from, the
+ * folder each is in, and how a search reads them. All of it runs as the
+ * app is built.
+ *
+ * - `load`: fetches the files, every one of them, in the order a folder
+ *   with no sort shows them. They are served as JSON, so a `Date`
+ *   reaches a browser as the text of one.
+ * - `path`: the folder a file is in: its folders from the root down, as
+ *   a list or written, `media/logos`. A file with none is in the root.
+ *   The tree is the folders the files are in: a folder with no file in
+ *   it or under it is not in it.
+ * - `columns`: the browser's columns, each a field of the search where
+ *   it is filtered on or sorted by.
+ * - `search`: the words of a file the free text is looked for in. By
+ *   default what its `text` columns, and its columns of no type, hold;
+ *   `false` leaves the dataset with no free text.
+ * - `stopWords`: the words too common to tell one file from another,
+ *   left out of the search: English's for an English locale, by default,
+ *   and none for another; `false` leaves none out.
+ */
+export type DatasetDefinition<T> = Omit<DatasetConfig<T>, "columns"> &
+  Pick<Searching<T>, "search" | "stopWords"> & {
+    columns: DatasetColumn<T>[];
+    path: Trail<T>;
+    load: (context: DatasetContext) => T[] | Promise<T[]>;
+  };
+
+/**
+ * A browser dataset as it is defined: the definition, under the kind a
+ * build tells its datasets apart by.
+ */
+export type Dataset<T = Record<string, unknown>> = DatasetDefinition<T> & {
+  kind: "browser";
+};
+
+/**
+ * A dataset as it is built: plain JSON, a file an app serves beside its
+ * pages, as `@zoobzio/dataset` builds one: its kind, its version, the
+ * instant it was built at, what the query calls each field, and the
+ * index a search is answered from, built over the files in their order
+ * and the folder each is in. Its `config` is the browser's, and its
+ * `records` the files, as they were loaded.
+ */
+export type DatasetBundle<T = Record<string, unknown>> = BaseBundle<
+  "browser",
+  T,
+  DatasetConfig<T>
+>;
+
+/**
+ * What building or opening a dataset may be told: the clock it is
+ * stamped by, and a date column reads today from.
+ */
+export type DatasetOptions = {
+  now?: () => Date;
+};
+
+/**
+ * A dataset opened in a browser: the config and the actions of an
+ * explorer over it. One dataset opened once serves any number of
+ * browsers, each with a container of its own.
+ *
+ * - `config`: the dataset's own, its columns as the browser takes them,
+ *   each with the operators and the values its search has. A browser
+ *   lays its own settings over it.
+ * - `actions`: a `fetch` answered from the bundle, a folder at a time.
+ * - `search`: the listing a fetch answers with.
+ * - `dataset`: the dataset service that holds the bundle, and keeps what
+ *   a search found: the app's own where it was handed one.
+ */
+export type OpenDataset<T = Record<string, unknown>> = {
+  dataset: DatasetService<DatasetBundle<T>>;
+  bundle: DatasetBundle<T>;
+  config: Config<T>;
+  actions: Pick<Actions<T>, "fetch">;
+  search(params: BrowserFetchParams): BrowserFetchResult<T>;
 };

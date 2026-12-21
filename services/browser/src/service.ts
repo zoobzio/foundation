@@ -68,9 +68,8 @@ export class BrowserService<T> implements Service<T> {
   private readonly loader: Loader<BrowserFetchResult<T>>;
 
   /**
-   * Set while the trail moves or a snapshot is restored: either fetches
-   * once itself, so the query it writes on the way does not fetch a
-   * second time.
+   * Set while a snapshot is restored: it fetches once itself, so the
+   * query it writes on the way does not fetch a second time.
    */
   private moving = false;
 
@@ -288,8 +287,8 @@ export class BrowserService<T> implements Service<T> {
   // --- navigation ------------------------------------------------------
 
   /**
-   * Descends into a folder: push its crumb, drop the selection and the
-   * search, refetch.
+   * Descends into a folder: push its crumb, drop the selection, refetch.
+   * The search goes with it.
    */
   open(folder: BrowserFolder<T>): void {
     this.move([
@@ -308,20 +307,14 @@ export class BrowserService<T> implements Service<T> {
   }
 
   /**
-   * Moves the trail. The selection and the search belong to the folder
-   * they were made in, so both are dropped: the committed clauses (which
-   * emits `filtered`) and the draft being typed. One fetch follows.
+   * Moves the trail. The selection belongs to the folder it was made in,
+   * so it is dropped. The search is the browser's, not a folder's: its
+   * clauses and its draft stand, and the one fetch that follows asks the
+   * folder moved to by them.
    */
   private move(path: BrowserCrumb[]): void {
     this.state.path = path;
     this.clearSelection();
-    this.moving = true;
-    try {
-      this.query.clear();
-      this.query.setDraft("");
-    } finally {
-      this.moving = false;
-    }
     this.fetch();
     this.emitter.emit("navigated", { id: this.id, path: this.pathKeys });
   }

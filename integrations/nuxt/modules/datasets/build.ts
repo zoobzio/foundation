@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readdirSync } from "node:fs";
 import { mkdir, readdir, rm, writeFile } from "node:fs/promises";
 import { basename, extname, join } from "node:path";
+import { buildBrowserDataset } from "@zoobzio/browser";
 import { buildCalendarDataset } from "@zoobzio/calendar";
 import { buildExplorerDataset } from "@zoobzio/explorer";
 import { buildTableDataset } from "@zoobzio/table";
@@ -21,6 +22,7 @@ export const BUILDERS: Builders = {
   timeline: (dataset) => buildTimelineDataset(dataset),
   table: (dataset) => buildTableDataset(dataset),
   explorer: (dataset) => buildExplorerDataset(dataset),
+  browser: (dataset) => buildBrowserDataset(dataset),
 };
 
 /**

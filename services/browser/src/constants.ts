@@ -18,6 +18,12 @@ export const BROWSER_DEFAULT_CURRENCY = "USD";
 /** The IANA time zone date cells format in when the config names none. */
 export const BROWSER_DEFAULT_TIME_ZONE = "UTC";
 
+/** The kind a build tells a browser dataset by. */
+export const BROWSER_DATASET_KIND = "browser";
+
+/** The version of the bundle's form. A bundle of another is not opened. */
+export const BROWSER_DATASET_VERSION = 1;
+
 /**
  * The fields of the container, for key-driven iteration independent of a
  * container's runtime keys.
