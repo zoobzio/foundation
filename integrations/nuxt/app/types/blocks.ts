@@ -9,7 +9,8 @@ export type BlocksInitial = Partial<Pick<State, "blocks">>;
 
 /**
  * What `createBlocks` takes: the headless config, the actions (the
- * adapters and the key of a new block), and the initial state. Config and
+ * adapters, the key of a new block, and a context laid over what the
+ * layer captures of the route), and the initial state. Config and
  * actions share no key, so they sit side by side.
  */
 export type BlocksOptions = Config &

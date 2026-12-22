@@ -1,5 +1,5 @@
 import type { PageRegion, PageRegionSeed } from "../types/components/page";
-import type { Service as BlocksService } from "@zoobzio/blocks";
+import type { Context, Service as BlocksService } from "@zoobzio/blocks";
 import type { Reading, Service } from "@zoobzio/pages";
 import type { ComputedRef, ShallowRef } from "vue";
 
@@ -37,10 +37,13 @@ import { pageRegionFetch, pageRegionSeed, pageRegionSync } from "../utils/page";
  * @param service - The pages service. Its state container must be
  * reactive for the view model to follow it.
  * @param blocks - Makes the blocks service of a region.
+ * @param context - The context the page's blocks are fetched in, as it
+ * stands when it is asked for. Each region's seed carries it.
  */
 export const usePage = (
   service: Service,
   blocks: (seed: PageRegionSeed) => BlocksService,
+  context?: () => Partial<Context>,
 ): {
   reading: ComputedRef<Reading | null>;
   regions: Readonly<ShallowRef<PageRegion[]>>;
@@ -75,7 +78,7 @@ export const usePage = (
       const next = new Map<string, BlocksService>();
       const drawn: PageRegion[] = [];
       for (const [name, list] of Object.entries(read?.ok ? read.regions : {})) {
-        const seed = pageRegionSeed(at, name, list);
+        const seed = pageRegionSeed(at, name, list, context);
         const region = held.get(seed.id) ?? blocks(seed);
         next.set(seed.id, region);
         const changed = pageRegionSync(region, list);

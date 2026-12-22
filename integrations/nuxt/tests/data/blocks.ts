@@ -1,7 +1,7 @@
 // A registry for the tests, declared as an app declares its own: an
 // adapter over each of the renderers the layer wraps. Each hands back
 // what its payload holds, but `sermons`, which answers through a store
-// the test fills.
+// the test fills, and `profile`, which reads a parameter of the route.
 import type { Block, Registry } from "@zoobzio/blocks";
 import type { Root } from "hast";
 
@@ -14,6 +14,7 @@ declare module "@zoobzio/blocks" {
     welcome: typeof welcome;
     sermons: typeof sermons;
     week: typeof week;
+    profile: typeof profile;
   }
 }
 
@@ -80,7 +81,16 @@ export const week = defineAdapter({
   }),
 });
 
-export const adapters: Registry = { article, welcome, sermons, week };
+export const profile = defineAdapter({
+  renderer: "prose",
+  schema: z.object({}),
+  context: z.object({ params: z.object({ id: z.string() }) }),
+  fetch: (_payload, { params }) => ({
+    tree: paragraph(`Profile ${params.id}`),
+  }),
+});
+
+export const adapters: Registry = { article, welcome, sermons, week, profile };
 
 export const fakeBlocks = (): Block[] => [
   { id: "hero", type: "welcome", payload: { tagline: "Welcome home" } },

@@ -166,6 +166,61 @@ describe("page", () => {
     expect(second.get("aside").text()).toContain("Faith & Works");
   });
 
+  it("fetches its blocks in the context it is given, and again as it changes", async () => {
+    const { wrapper, service } = await mountPage("home", {
+      context: { params: { id: "ada" } },
+    });
+    service.fill("main", [{ id: "who", type: "profile", payload: {} }]);
+    await flushPromises();
+    expect(wrapper.get('[data-block="who"]').text()).toBe("Profile ada");
+    await wrapper.setProps({ context: { params: { id: "grace" } } });
+    await flushPromises();
+    expect(wrapper.get('[data-block="who"]').text()).toBe("Profile grace");
+  });
+
+  it("marks a block that reads a context the page was not given", async () => {
+    const { wrapper, service } = await mountPage();
+    service.fill("main", [{ id: "who", type: "profile", payload: {} }]);
+    await flushPromises();
+    expect(wrapper.get('[data-block="who"]').attributes("data-status")).toBe(
+      "failed",
+    );
+  });
+
+  it("fetches again over a container filled at another address", async () => {
+    // One page drawn after another over the containers of the first, as
+    // where a visitor goes from one address of a page to the next.
+    const states = new Map<string, ReturnType<typeof createBlocksState>>();
+    const blocks = (seed: PageRegionSeed) => {
+      const state =
+        states.get(seed.id) ?? reactive(createBlocksState(seed.blocks));
+      states.set(seed.id, state);
+      return new BlocksService(seed.id, {}, state, {
+        adapters,
+        context: seed.context,
+      });
+    };
+    const { service } = makePages();
+    await service.open("home");
+    service.fill("main", [
+      { id: "who", type: "profile", payload: {} },
+      { id: "recent", type: "sermons", payload: { limit: 2 } },
+    ]);
+    const props = { service, layouts, adapters, blocks };
+    const first = mount(Page, {
+      props: { ...props, context: { params: { id: "ada" } } },
+    });
+    await flushPromises();
+    expect(first.get('[data-block="who"]').text()).toBe("Profile ada");
+    first.unmount();
+    const second = mount(Page, {
+      props: { ...props, context: { params: { id: "grace" } } },
+    });
+    await flushPromises();
+    expect(second.get('[data-block="who"]').text()).toBe("Profile grace");
+    expect(sermons).toHaveBeenCalledOnce();
+  });
+
   it("shows why a page of an unknown kind is not drawn", async () => {
     const { wrapper } = await mountPage("poster");
     expect(wrapper.attributes("data-status")).toBe("unread");

@@ -7,7 +7,7 @@
 // the layer's `#app` against Nuxt's own types, not this shim, so the loose
 // types here never leak.
 
-import { ref, type Ref } from "vue";
+import { reactive, ref, type Ref } from "vue";
 import { vi } from "vitest";
 import { contract } from "@zoobzio/prose";
 import en from "@zoobzio/prose/messages/en";
@@ -26,6 +26,26 @@ export const useState = (key: string, init?: () => unknown): Ref<unknown> => {
   stateRegistry.set(key, state);
   return state;
 };
+
+// --- route ---------------------------------------------------------------
+
+// The route the layer reads, as the router holds it: reactive, so a test
+// moves it as a visitor does. Reset between tests by tests/setup.ts.
+type Route = {
+  path: string;
+  params: Record<string, string | string[]>;
+  query: Record<string, string | null | (string | null)[]>;
+};
+
+export const route: Route = reactive({ path: "/", params: {}, query: {} });
+
+export const clearNuxtRoute = () => {
+  route.path = "/";
+  route.params = {};
+  route.query = {};
+};
+
+export const useRoute = () => route;
 
 // --- hook bus ----------------------------------------------------------
 

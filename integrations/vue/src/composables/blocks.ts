@@ -6,14 +6,20 @@ import { computed, toValue, watch } from "vue";
 
 /**
  * The blocks' view model over a service: the blocks in order, each with
- * the component that draws it, and the watch that keeps a watched block
- * with its payload. `blocks.vue` is one rendering of it; a consumer's own
- * component is another.
+ * the component that draws it, the watch that keeps a watched block
+ * with its payload, and the one that keeps every block with the context.
+ * `blocks.vue` is one rendering of it; a consumer's own component is
+ * another.
  *
  * A block whose `watch` setting is on is fetched again when its payload
  * changes, by any hand: the service's `update`, or a ref the payload was
  * built over. The service is asked to refresh that block alone, so a
  * change it already fetched for is not fetched twice.
+ *
+ * A block whose adapter reads the context is fetched again when what it
+ * reads of it changes, watched or not: what is held for it answers
+ * another address. The service's `context` must read a reactive source
+ * for the change to be seen.
  *
  * @param service - The blocks service. Its state container must be
  * reactive for the view model to follow it.
@@ -57,6 +63,15 @@ export const useBlocks = (
       if (before[id] !== payload) service.refresh(id).catch(() => {});
     }
   });
+
+  // The context, as a value that moves when it does. The service is
+  // asked to refresh, so a block that reads nothing of what moved is left.
+  watch(
+    () => JSON.stringify(service.context) ?? "",
+    () => {
+      service.refresh().catch(() => {});
+    },
+  );
 
   return { items };
 };

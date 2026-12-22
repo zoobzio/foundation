@@ -1,10 +1,11 @@
-import type { Block } from "@zoobzio/blocks";
+import type { Block, Context, State } from "@zoobzio/blocks";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { flushPromises, mount } from "@vue/test-utils";
-import { defineComponent, h, markRaw, nextTick, ref } from "vue";
+import { defineComponent, h, markRaw, nextTick, reactive, ref } from "vue";
+import { BlocksService, createBlocksState } from "@zoobzio/blocks";
 import Blocks from "../../src/components/blocks.vue";
-import { api, fakeBlocks } from "#test/data/blocks";
+import { adapters, api, fakeBlocks } from "#test/data/blocks";
 import { makeBlocks } from "#test/mount/blocks";
 
 const sermons = vi.spyOn(api, "sermons");
@@ -285,6 +286,49 @@ describe("blocks", () => {
     expect(ctx.id).toBe("blocks");
     expect(ctx.blocks.id).toBe(service.id);
     expect(ctx.items).toHaveLength(3);
+  });
+});
+
+describe("blocks context", () => {
+  /** Blocks over a service that reads a context the test moves. */
+  const mountRead = async () => {
+    const context = reactive<Partial<Context>>({ params: { id: "ada" } });
+    const state = reactive(
+      createBlocksState([
+        { id: "who", type: "profile", payload: {} },
+        { id: "recent", type: "sermons", payload: { limit: 2 } },
+      ]),
+    ) as State;
+    const service = new BlocksService("test-blocks", {}, state, {
+      adapters,
+      context: () => context,
+    });
+    const wrapper = mount(Blocks, { props: { service } });
+    await service.init();
+    await nextTick();
+    return { wrapper, service, context };
+  };
+
+  it("fetches a block again as what its adapter reads of the context changes", async () => {
+    const { wrapper, context } = await mountRead();
+    expect(wrapper.get('[data-block="who"]').text()).toBe("Profile ada");
+    context.params = { id: "grace" };
+    await flushPromises();
+    expect(wrapper.get('[data-block="who"]').text()).toBe("Profile grace");
+    // The block that reads nothing of it is left as it was fetched.
+    expect(sermons).toHaveBeenCalledOnce();
+  });
+
+  it("marks a block the context has not what its adapter reads", async () => {
+    const { wrapper, context } = await mountRead();
+    context.params = {};
+    await flushPromises();
+    expect(wrapper.get('[data-block="who"]').attributes("data-status")).toBe(
+      "failed",
+    );
+    expect(wrapper.get('[data-block="recent"]').attributes("data-status")).toBe(
+      "ready",
+    );
   });
 });
 

@@ -7,7 +7,7 @@ import type {
   Service,
 } from "@zoobzio/blocks";
 
-import { useNuxtApp } from "#app";
+import { useNuxtApp, useRoute } from "#app";
 import { BlocksService } from "@zoobzio/blocks";
 import { accessBlocks } from "../stores/blocks";
 import { resolveText } from "../utils/text";
@@ -34,17 +34,26 @@ function registry(adapters: unknown): unknown {
  * the roster reads in the visitor's locale. The machine itself is `@zoobzio/blocks`;
  * the Vue blocks render it through their `service` prop.
  *
+ * The context the blocks are fetched in is what the layer captures of
+ * the route the composable is called in: its `path`, its `params`, and
+ * its `query`. A `context` of the options is laid over it, member by
+ * member, so parameters read some other way, off the address of a stored
+ * page, say, take the place of the route's. An adapter is handed what its
+ * `context` schema reads of the whole, and its blocks are fetched again
+ * as that changes.
+ *
  * The store holds what was fetched, so `init` in a page's
  * `useAsyncData` fetches as the page is built, and nothing again once
  * the visitor has it.
  */
 export const createBlocks = (id: string, options: BlocksOptions): UseBlocks => {
-  const { adapters, key, initial, ...config } = options;
+  const { adapters, key, context, initial, ...config } = options;
   const settings: Config = config;
   return (): Service => {
     const nuxt = useNuxtApp();
     const log = nuxt.$logger(id);
     const state = accessBlocks(id, initial);
+    const route = useRoute();
     // An adapter is copied with its own text resolved: its schema and its
     // fetch are kept as they are.
     const named = Object.fromEntries(
@@ -64,6 +73,14 @@ export const createBlocks = (id: string, options: BlocksOptions): UseBlocks => {
     const wiring: Actions = {
       adapters: registry(named),
       ...(key && { key }),
+      // Copies, read as the context is asked for: the route is reactive,
+      // and what is read of it is tracked.
+      context: () => ({
+        path: route.path,
+        params: { ...route.params },
+        query: { ...route.query },
+        ...context?.(),
+      }),
     };
     const service = new BlocksService(id, settings, state, wiring);
     service.on("initialized", (event) => {

@@ -1,5 +1,5 @@
 import type { PageRegionSeed } from "../types/components/page";
-import type { AnyBlock, Block, Service } from "@zoobzio/blocks";
+import type { AnyBlock, Block, Context, Service } from "@zoobzio/blocks";
 import type { Component } from "vue";
 
 import { same } from "@zoobzio/pages";
@@ -33,11 +33,13 @@ export const pageRegionSeed = (
   scope: string | undefined,
   name: string,
   blocks: AnyBlock[],
+  context: () => Partial<Context> = () => ({}),
 ): PageRegionSeed => ({
   id: pageRegionId(scope, name),
   name,
   scope,
   blocks: pageBlocks(blocks),
+  context,
 });
 
 /**
@@ -66,8 +68,10 @@ export const pageRegionSync = (
 /**
  * Fetches what a region's service holds nothing for. Where nothing was
  * ever fetched, that is every block, through the service's `init`.
- * Otherwise it is the blocks that never were, those new to the list, and
- * those named as `changed`. A block that is being fetched is left to the
+ * Otherwise it is the blocks that never were, those new to the list,
+ * those named as `changed`, and those fetched in another context: what
+ * their adapter reads of it has moved, as where the page is drawn at
+ * another address. A block that is being fetched is left to the
  * fetch that is out: another service over the same container asked for
  * it, as where a page is drawn twice while one takes the other's place.
  */
@@ -86,5 +90,7 @@ export const pageRegionFetch = async (
   const ids = blocks
     .filter((block) => block.status === "idle" || changed.includes(block.id))
     .map((block) => block.id);
-  await Promise.all(ids.map((id) => service.fetch(id)));
+  // What each fetch asks is held as it is called, so the refresh that
+  // follows asks for none of them again.
+  await Promise.all([...ids.map((id) => service.fetch(id)), service.refresh()]);
 };

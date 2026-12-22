@@ -912,6 +912,12 @@ draws its chrome; `pending` and `failed`, both empty by default; and
 `empty`. `useBlocks(service, renderers)` is the view model on its own,
 with the watch.
 
+The blocks keep each block with the
+[context](../../services/blocks/#context) too: as the service's `context`
+changes, a block whose adapter reads what changed of it is fetched again,
+watched or not, and no other. The `context` action must read a reactive
+source for the change to be seen.
+
 `blocks.vue` takes `editing`: the root then carries `data-editing`, for a
 stylesheet to make room for a builder's chrome, and the blocks draw as
 they do otherwise.
@@ -1016,7 +1022,25 @@ changed. The services are made per page, so two pages never share what
 was fetched. The blocks are fetched as the page is set up, and before a
 server sends it. `blocks` makes a region's service where the app holds
 the state, such as one a server's fetches are carried to the visitor in:
-it is handed `{ id, name, scope, blocks }`.
+it is handed `{ id, name, scope, blocks, context }`.
+
+`context` is the [context](../../services/blocks/#context) the page's
+blocks are fetched in: what was captured of where the page is drawn, the
+parameters of its address, say. Each region's service reads it as it
+stands, so a block whose adapter reads what changed of it is fetched
+again, and no other; a block that reads what the page was not given is
+drawn as `failed`. A page drawn over containers another address of it
+filled fetches those blocks again as it is set up. A `blocks` of the
+app's own hands the seed's `context` to the service it makes.
+
+```vue
+<Page
+  :service="site"
+  :layouts="layouts"
+  :adapters="adapters"
+  :context="{ params: { id } }"
+/>
+```
 
 A draft that cannot be drawn renders the `unread` slot, with
 `unread: { stage, error }` in its context: the stage is `kind` or

@@ -2,8 +2,10 @@ import type {
   Actions,
   Adapter,
   AnyBlock,
+  Asked,
   Block,
   Config,
+  Context,
   Draft,
   Entry,
   Event,
@@ -30,6 +32,17 @@ import { merge, messageOf, signature, typed } from "./util";
 
 /** What a block that failed rejects a fetch with, where it does. */
 type Failure = { cause: unknown };
+
+/** The context through an adapter's schema, or what the schema refused. */
+type Read =
+  | { success: true; data: unknown }
+  | { success: false; error: unknown };
+
+/**
+ * What a context its adapter's schema refused is asked as: no JSON, so
+ * no context that was read is taken for it.
+ */
+const UNREAD = "!";
 
 /**
  * The headless blocks machine. Owns the list of blocks, what was fetched
@@ -63,8 +76,6 @@ export class BlocksService implements Service {
    * that is gone.
    */
   private readonly tokens = new Map<string, number>();
-  /** The payload each block was last fetched with, as its signature. */
-  private readonly asked = new Map<string, string>();
   private count = 0;
   private out = 0;
 
@@ -106,6 +117,10 @@ export class BlocksService implements Service {
     return this.state.initialized;
   }
 
+  get context(): Partial<Context> {
+    return this.wiring.context?.() ?? {};
+  }
+
   /** The blocks with nothing assumed of their types. */
   private get held(): AnyBlock[] {
     return this.state.blocks;
@@ -130,9 +145,6 @@ export class BlocksService implements Service {
     for (const id of this.tokens.keys()) {
       if (!ids.has(id)) this.tokens.delete(id);
     }
-    for (const id of this.asked.keys()) {
-      if (!ids.has(id)) this.asked.delete(id);
-    }
   }
 
   // --- derived ---------------------------------------------------------
@@ -144,6 +156,49 @@ export class BlocksService implements Service {
 
   private settingsOf(block: AnyBlock): Settings {
     return merge(this.settings, block.settings);
+  }
+
+  /**
+   * The context as an adapter reads it, through its schema: null for an
+   * adapter that reads none, and for no adapter.
+   */
+  private read(adapter: Adapter | undefined): Read | null {
+    return adapter?.context ? adapter.context.safeParse(this.context) : null;
+  }
+
+  /** What a block is fetched with, as the context stands. */
+  private asking(
+    block: AnyBlock,
+    read: Read | null = this.read(this.adapterOf(block.type)),
+  ): Asked {
+    let context: string | null = null;
+    if (read) context = read.success ? signature(read.data) : UNREAD;
+    return { payload: signature(block.payload), context };
+  }
+
+  /**
+   * Whether a block was fetched in another context: what its adapter
+   * reads of the context is not what its entry answers.
+   */
+  private displaced(block: AnyBlock): boolean {
+    const asked = this.state.entries[block.id]?.asked;
+    return asked !== undefined && asked.context !== this.asking(block).context;
+  }
+
+  /**
+   * Whether what is held for a block is not what it would be fetched
+   * with: it was never fetched, or its payload or its context has moved.
+   * An entry that says nothing of what it answers is taken as it stands.
+   */
+  private moved(block: AnyBlock): boolean {
+    const entry = this.state.entries[block.id];
+    if (!entry) return true;
+    if (!entry.asked) return entry.status === "idle";
+    const asking = this.asking(block);
+    return (
+      entry.asked.payload !== asking.payload ||
+      entry.asked.context !== asking.context
+    );
   }
 
   get resolved(): Resolved[] {
@@ -171,7 +226,12 @@ export class BlocksService implements Service {
   // --- fetching --------------------------------------------------------
 
   async init(): Promise<boolean> {
-    if (this.initialized) return true;
+    if (this.initialized) {
+      // A container filled for another context: an address of the same
+      // page with another parameter, say.
+      await this.all(this.held.filter((block) => this.displaced(block)));
+      return true;
+    }
     await this.fetch();
     this.state.initialized = true;
     this.emitter.emit("initialized", { id: this.id });
@@ -187,17 +247,15 @@ export class BlocksService implements Service {
   async refresh(id?: string): Promise<void> {
     await this.all(
       this.held.filter(
-        (block) =>
-          (id === undefined || block.id === id) &&
-          this.asked.get(block.id) !== signature(block.payload),
+        (block) => (id === undefined || block.id === id) && this.moved(block),
       ),
     );
   }
 
   /**
    * Fetches blocks together. Every adapter's fetch is called before
-   * anything is awaited, so one that reads the context it is called in
-   * finds it.
+   * anything is awaited, so one that reads what is ambient where it is
+   * called, a framework's own injection, say, finds it.
    */
   private async all(blocks: AnyBlock[]): Promise<void> {
     const failures = await Promise.all(blocks.map((block) => this.run(block)));
@@ -208,9 +266,10 @@ export class BlocksService implements Service {
   private async run(block: AnyBlock): Promise<Failure | null> {
     const token = (this.count += 1);
     this.tokens.set(block.id, token);
-    this.asked.set(block.id, signature(block.payload));
 
     const adapter = this.adapterOf(block.type);
+    const read = this.read(adapter);
+    const asked = this.asking(block, read);
     if (!adapter) {
       return this.fail(
         block,
@@ -218,16 +277,27 @@ export class BlocksService implements Service {
         new Error(
           `blocks "${this.id}": no adapter for the type "${block.type}"`,
         ),
+        asked,
       );
     }
     const parsed = adapter.schema.safeParse(block.payload);
-    if (!parsed.success) return this.fail(block, "payload", parsed.error);
+    if (!parsed.success) {
+      return this.fail(block, "payload", parsed.error, asked);
+    }
+    if (read && !read.success) {
+      return this.fail(block, "context", read.error, asked);
+    }
 
+    // What was answered in another context is another thing's: it is not
+    // drawn while this one is out.
     const held = this.state.entries[block.id];
+    const kept =
+      held?.asked && held.asked.context !== asked.context ? null : held?.props;
     this.enter(block.id, {
       status: "pending",
-      props: held?.props ?? null,
+      props: kept ?? null,
       error: null,
+      asked,
     });
     this.out += 1;
     this.state.loading = true;
@@ -235,7 +305,7 @@ export class BlocksService implements Service {
     let props: unknown;
     let thrown: Failure | null = null;
     try {
-      props = await adapter.fetch(parsed.data);
+      props = await adapter.fetch(parsed.data, read?.data);
     } catch (cause) {
       thrown = { cause };
     } finally {
@@ -245,9 +315,9 @@ export class BlocksService implements Service {
 
     // Overtaken by a later fetch of the block, or the block is gone.
     if (this.tokens.get(block.id) !== token) return null;
-    if (thrown) return this.fail(block, "fetch", thrown.cause);
+    if (thrown) return this.fail(block, "fetch", thrown.cause, asked);
 
-    this.enter(block.id, { status: "ready", props, error: null });
+    this.enter(block.id, { status: "ready", props, error: null, asked });
     this.emitter.emit("fetched", {
       id: this.id,
       block: typed(block),
@@ -260,11 +330,13 @@ export class BlocksService implements Service {
     block: AnyBlock,
     stage: FailureStage,
     cause: unknown,
+    asked: Asked,
   ): Failure | null {
     this.enter(block.id, {
       status: "failed",
       props: null,
       error: messageOf(cause),
+      asked,
     });
     this.emitter.emit("failed", {
       id: this.id,

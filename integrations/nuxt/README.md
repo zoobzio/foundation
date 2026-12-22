@@ -591,6 +591,29 @@ contract and resolve as the service is built, so `roster` reads in the
 visitor's locale. An adapter also takes an `icon`, an alias of the app's
 icons, for a builder to draw beside its label.
 
+The [context](../../services/blocks/#context) the blocks are fetched in
+is what the layer captures of the route the composable is called in,
+`{ path, params, query }`, each as the router holds it. An adapter names
+what it reads of them, and a block of it is fetched again as that
+changes, and where a store another address filled is read:
+
+```ts
+// pages/people/[id].vue draws the blocks of every person.
+const profile = defineAdapter({
+  renderer: "cards",
+  schema: z.object({ limit: z.number() }),
+  context: z.object({ params: z.object({ id: z.string() }) }),
+  fetch: async ({ limit }, { params }) => {
+    const books = await api.books({ author: params.id, limit });
+    return { items: books.map((book) => ({ title: book.title })) };
+  },
+});
+```
+
+A `context` of the options, a function, is laid over the route's, member
+by member: `context: () => ({ params })` takes the place of the route's
+parameters and leaves its path and its query.
+
 `createPages` builds a site's pages: the tree, the page that is open,
 and a draft of what it is made of, over the actions of an API. The store
 holds the tree and the open page, so `init` and `open` inside
@@ -638,7 +661,10 @@ is built as `createBlocks` builds one, over the store
 comes to the visitor with the page, its events are on the hook bus under
 `page-<page id>-<region>`, and a block that fails is logged under that
 id. The blocks are fetched as `Page` is set up, with nothing for the page
-to await.
+to await. They are fetched in what the layer captures of the route, with
+the page's `context` laid over it, member by member: a site whose pages
+are all drawn by one route hands the page the parameters it read off the
+address, `:context="{ params }"`, in place of the route's own.
 
 The hook names and payloads are declared on `RuntimeNuxtHooks` in
 `app/app.d.ts`; the option, initial-state, and hook types live in

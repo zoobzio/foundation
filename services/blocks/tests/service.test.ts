@@ -4,8 +4,24 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { BlocksService } from "../src/service";
 import { createBlocksState } from "../src/state";
-import type { AnyBlock, Block, Config, Options, State } from "../src/types";
-import { adapters, api, deferred, fakeBlocks, intro, latest } from "./data";
+import type {
+  AnyBlock,
+  Block,
+  Config,
+  Context,
+  Options,
+  State,
+} from "../src/types";
+import {
+  adapters,
+  api,
+  byline,
+  deferred,
+  fakeBlocks,
+  intro,
+  latest,
+  text,
+} from "./data";
 
 const posts = vi.spyOn(api, "posts");
 
@@ -20,6 +36,7 @@ const makeService = (
     blocks?: Block[];
     state?: State;
     options?: Options;
+    context?: () => Partial<Context>;
   } = {},
 ) => {
   const state =
@@ -29,7 +46,11 @@ const makeService = (
     "test-blocks",
     overrides.config ?? {},
     state,
-    { adapters, key: () => `new-${(made += 1)}` },
+    {
+      adapters,
+      key: () => `new-${(made += 1)}`,
+      ...(overrides.context && { context: overrides.context }),
+    },
     overrides.options,
   );
   const events = {
@@ -66,6 +87,7 @@ describe("roster", () => {
       "text",
       "banner",
       "post",
+      "author",
     ]);
     expect(service.roster[2]).toMatchObject({
       type: "post",
@@ -196,6 +218,7 @@ describe("fetch", () => {
       status: "pending",
       props: null,
       error: null,
+      asked: { payload: '{"limit":2}', context: null },
     });
     out.resolve([]);
     await fetching;
@@ -214,6 +237,7 @@ describe("fetch", () => {
       status: "pending",
       props: { items: [{ title: "One" }] },
       error: null,
+      asked: { payload: '{"limit":2}', context: null },
     });
     out.resolve([{ title: "Two" }]);
     await fetching;
@@ -264,6 +288,7 @@ describe("failure", () => {
       status: "failed",
       props: null,
       error: "down",
+      asked: { payload: '{"limit":2}', context: null },
     });
     expect(service.entries.intro?.status).toBe("ready");
     expect(events.failed).toHaveBeenCalledWith({
@@ -311,6 +336,7 @@ describe("failure", () => {
       status: "failed",
       props: null,
       error: "gone",
+      asked: { payload: '{"limit":2}', context: null },
     });
   });
 
@@ -366,6 +392,125 @@ describe("init", () => {
   });
 });
 
+describe("context", () => {
+  /** A service over a context the test moves, and the blocks that read it. */
+  const makeRead = (state?: State) => {
+    const context: Partial<Context> = { params: { id: "ada" }, query: {} };
+    const made = makeService({
+      blocks: [structuredClone(intro), structuredClone(byline)],
+      ...(state && { state }),
+      context: () => context,
+    });
+    return { ...made, context };
+  };
+
+  it("is what the actions answer with, and empty without one", () => {
+    const { service, context } = makeRead();
+    expect(service.context).toBe(context);
+    expect(makeService().service.context).toEqual({});
+  });
+
+  it("hands an adapter what its schema reads of it, and no more", async () => {
+    const fetch = vi.spyOn(adapters.author, "fetch");
+    const { service } = makeRead();
+    await service.fetch();
+    expect(fetch).toHaveBeenCalledWith(
+      { prefix: "By" },
+      { params: { id: "ada" } },
+    );
+    expect(service.entries.byline?.props).toEqual({ text: "By ada" });
+    fetch.mockRestore();
+  });
+
+  it("hands nothing of it to an adapter that reads none", async () => {
+    const fetch = vi.spyOn(text, "fetch");
+    const { service } = makeRead();
+    await service.fetch("intro");
+    expect(fetch).toHaveBeenCalledWith({ text: "Hello" }, undefined);
+    expect(service.entries.intro?.asked).toEqual({
+      payload: '{"text":"Hello"}',
+      context: null,
+    });
+    fetch.mockRestore();
+  });
+
+  it("marks a block whose adapter's schema refuses it, unfetched", async () => {
+    const fetch = vi.spyOn(adapters.author, "fetch");
+    const { service, events } = makeService({ blocks: [byline] });
+    await service.fetch();
+    expect(fetch).not.toHaveBeenCalled();
+    expect(service.entries.byline?.status).toBe("failed");
+    expect(events.failed).toHaveBeenCalledWith(
+      expect.objectContaining({ block: byline, stage: "context" }),
+    );
+    fetch.mockRestore();
+  });
+
+  it("refreshes the blocks whose adapter reads what moved, and no other", async () => {
+    const { service, events, context } = makeRead();
+    await service.fetch();
+    events.fetched.mockClear();
+    // Nothing an adapter reads.
+    context.query = { page: "2" };
+    await service.refresh();
+    expect(events.fetched).not.toHaveBeenCalled();
+
+    context.params = { id: "grace" };
+    await service.refresh();
+    expect(events.fetched).toHaveBeenCalledTimes(1);
+    expect(service.entries.byline?.props).toEqual({ text: "By grace" });
+  });
+
+  it("fetches a block that failed for want of it once it is there", async () => {
+    const { service, context } = makeRead();
+    context.params = {};
+    await service.fetch();
+    expect(service.entries.byline?.status).toBe("failed");
+    await service.refresh();
+    expect(service.entries.byline?.status).toBe("failed");
+    context.params = { id: "ada" };
+    await service.refresh();
+    expect(service.entries.byline?.props).toEqual({ text: "By ada" });
+  });
+
+  it("drops what was answered in another context while a fetch is out", async () => {
+    const { service, context } = makeRead();
+    await service.fetch();
+    const out = deferred<{ text: string }>();
+    const fetch = vi.spyOn(adapters.author, "fetch");
+    fetch.mockReturnValue(out.promise);
+    // The same context: what is held is drawn until the answer lands.
+    const again = service.fetch("byline");
+    expect(service.entries.byline?.props).toEqual({ text: "By ada" });
+    context.params = { id: "grace" };
+    const moved = service.fetch("byline");
+    expect(service.entries.byline).toMatchObject({
+      status: "pending",
+      props: null,
+    });
+    out.resolve({ text: "By grace" });
+    await Promise.all([again, moved]);
+    expect(service.entries.byline?.props).toEqual({ text: "By grace" });
+    fetch.mockRestore();
+  });
+
+  it("fetches again, over a container filled in another context", async () => {
+    const first = makeRead();
+    await first.service.init();
+    // Another service over the container, as where a page is drawn again
+    // at another address: what an entry answers is held with it.
+    const second = makeRead(first.state);
+    await second.service.init();
+    expect(second.events.fetched).not.toHaveBeenCalled();
+
+    second.context.params = { id: "grace" };
+    await second.service.init();
+    expect(second.events.fetched).toHaveBeenCalledTimes(1);
+    expect(second.service.entries.byline?.props).toEqual({ text: "By grace" });
+    expect(second.service.entries.intro?.props).toEqual({ text: "Hello" });
+  });
+});
+
 describe("refresh", () => {
   it("fetches the blocks whose payload moved since their fetch", async () => {
     const { service, events } = makeService();
@@ -379,6 +524,16 @@ describe("refresh", () => {
     await service.refresh();
     expect(posts).toHaveBeenCalledWith(5);
     expect(events.fetched).toHaveBeenCalledTimes(1);
+  });
+
+  it("leaves an entry that says nothing of what it answers", async () => {
+    const state = createBlocksState([structuredClone(intro)]);
+    state.entries = {
+      intro: { status: "ready", props: { text: "Put there" }, error: null },
+    };
+    const { service, events } = makeService({ state });
+    await service.refresh();
+    expect(events.fetched).not.toHaveBeenCalled();
   });
 
   it("fetches a block never fetched, and one by id alone", async () => {

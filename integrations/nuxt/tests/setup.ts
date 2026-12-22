@@ -2,6 +2,7 @@ import { beforeEach } from "vitest";
 import {
   clearNuxtHooks,
   clearNuxtLoggers,
+  clearNuxtRoute,
   clearNuxtStateRegistry,
 } from "#test/mocks/app";
 
@@ -11,4 +12,5 @@ beforeEach(() => {
   clearNuxtStateRegistry();
   clearNuxtHooks();
   clearNuxtLoggers();
+  clearNuxtRoute();
 });

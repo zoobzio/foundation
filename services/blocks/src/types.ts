@@ -43,6 +43,25 @@ export interface Renderers {}
 // eslint-disable-next-line @typescript-eslint/no-empty-object-type
 export interface Adapters {}
 
+/**
+ * What the blocks are fetched in: what was captured of where they are
+ * drawn, the address of a page and the parameters read off it, say.
+ * Empty here: the layer that captures it adds its members by declaration
+ * merging, and an app adds its own the same way. Data that survives
+ * JSON, so a block fetched as a page is built is asked the same of by
+ * the visitor.
+ *
+ * ```ts
+ * declare module "@zoobzio/blocks" {
+ *   interface Context {
+ *     params: Record<string, string>;
+ *   }
+ * }
+ * ```
+ */
+// eslint-disable-next-line @typescript-eslint/no-empty-object-type
+export interface Context {}
+
 /** The key of a renderer. */
 export type RendererKey = keyof Renderers & string;
 
@@ -118,19 +137,36 @@ export interface AdapterMeta {
  * itself, which a fetch then hands straight back. `draw` is the adapter's
  * own settings over the renderer's defaults, which a block overrides in
  * turn. `label` and `description` are what a builder lists it by.
+ *
+ * `context` is what the adapter reads of the context its blocks are
+ * fetched in, as a schema of it: the one parameter of an address, say.
+ * An adapter with none is handed nothing of the context, and its blocks
+ * are not fetched again as the context changes.
  */
 export interface Adapter<
   R extends RendererKey = RendererKey,
   S extends ZodType = ZodType,
+  C extends ZodType = ZodType,
 > extends AdapterMeta {
   renderer: R;
   schema: S;
+  /**
+   * A Zod schema of what the adapter reads of the context. What it
+   * yields is all the fetch is handed, and all a block is fetched again
+   * for: a schema names what it reads and no more.
+   */
+  context?: C;
   draw?: DeepPartial<DrawOf<R>>;
   /**
-   * Answers a payload, already through the schema. May answer at once: a
-   * value is awaited as a promise is.
+   * Answers a payload, already through the schema, with what the
+   * adapter reads of the context, through its own: `undefined` for an
+   * adapter that reads none. May answer at once: a value is awaited as a
+   * promise is.
    */
-  fetch: (payload: output<S>) => PropsOf<R> | Promise<PropsOf<R>>;
+  fetch: (
+    payload: output<S>,
+    context: output<C>,
+  ) => PropsOf<R> | Promise<PropsOf<R>>;
 }
 
 /**
@@ -199,15 +235,30 @@ export type Offer = Adapter & { type: string };
 export type Status = "idle" | "pending" | "ready" | "failed";
 
 /**
+ * What a block was last fetched with, each as a value that moves when
+ * it does: its payload, and what its adapter read of the context, null
+ * for an adapter that reads none.
+ */
+export type Asked = {
+  payload: string;
+  context: string | null;
+};
+
+/**
  * What the service holds of one block's fetch: data that survives JSON,
  * so a container filled as a page is built carries to the visitor. The
- * props of a block fetched again stay until the new ones land; a failure
- * drops them. `error` is the failure's message.
+ * props of a block fetched again stay until the new ones land, where it
+ * is fetched in the context they were answered in; a failure drops them,
+ * and so does a fetch in another context. `error` is the failure's
+ * message. `asked` is what the block was last fetched with: it is held
+ * here, and not by a service, so every service over the container knows
+ * what an entry answers. An entry put there by another hand has none.
  */
 export type Entry = {
   status: Status;
   props: unknown;
   error: string | null;
+  asked?: Asked;
 };
 
 /**
@@ -257,20 +308,28 @@ export type Change<K extends StateKey = StateKey> = KitChange<State, K>;
 export type Changers = KitChangers<State>;
 
 /**
- * The consumer-supplied behavior: the adapters, by type, and how a new
- * block is named.
+ * The consumer-supplied behavior: the adapters, by type, how a new
+ * block is named, and the context the blocks are fetched in.
  */
 export type Actions = {
   adapters: Registry;
   /** The id of a new block. Defaults to `crypto.randomUUID`. */
   key?: () => string;
+  /**
+   * The context, as it stands when it is asked for: what was captured
+   * of it, which need not be all of it. It is read as each block is
+   * fetched, and as the service is asked what has moved. Empty without
+   * one.
+   */
+  context?: () => Partial<Context>;
 };
 
 /**
  * What of a block failed: its `type` names no adapter, its `payload` did
- * not pass the schema, or its `fetch` threw.
+ * not pass the schema, the `context` did not pass its adapter's, or its
+ * `fetch` threw.
  */
-export type FailureStage = "type" | "payload" | "fetch";
+export type FailureStage = "type" | "payload" | "context" | "fetch";
 
 /**
  * The events of a blocks service, keyed by name. Each value is the
@@ -317,6 +376,12 @@ export type Service = {
    * an adapter's schema.
    */
   readonly roster: readonly Offer[];
+  /**
+   * The context the blocks are fetched in, as it stands: what the
+   * actions' `context` answers with, read on each access, so a reactive
+   * source makes it reactive. Empty without one.
+   */
+  readonly context: Partial<Context>;
 
   readonly blocks: Block[];
   readonly entries: Record<string, Entry>;
@@ -332,7 +397,11 @@ export type Service = {
   /** The block under an id. */
   find(id: string): Block | undefined;
 
-  /** Fetches them all once: nothing where the container was initialized. */
+  /**
+   * Fetches them all once. Where the container was initialized, nothing
+   * is fetched but a block that was fetched in another context: one
+   * whose adapter reads of the context something that has moved.
+   */
   init(): Promise<boolean>;
 
   /**
@@ -345,8 +414,9 @@ export type Service = {
   fetch(id?: string): Promise<void>;
 
   /**
-   * Fetches the blocks whose payload is not the one they were last
-   * fetched with: one block, or each of them. What a watcher calls.
+   * Fetches the blocks that were never fetched, and those whose payload,
+   * or what their adapter reads of the context, is not what they were
+   * last fetched with: one block, or each of them. What a watcher calls.
    */
   refresh(id?: string): Promise<void>;
 

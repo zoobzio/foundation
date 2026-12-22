@@ -6,6 +6,7 @@ import type { BlocksOptions } from "../../../app/types/blocks";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { useNuxtApp } from "#app";
+import { route } from "#test/mocks/app";
 import { createBlocks } from "../../../app/factories/blocks";
 import { adapters, api, fakeBlocks } from "#test/data/blocks";
 
@@ -82,6 +83,63 @@ describe("createBlocks", () => {
       "ready",
       "ready",
     ]);
+  });
+
+  it("fetches in what the layer captures of the route", async () => {
+    route.path = "/people/ada";
+    route.params = { id: "ada" };
+    route.query = { tab: "books" };
+    const who = createBlocks(
+      "who",
+      makeOptions({
+        initial: { blocks: [{ id: "who", type: "profile", payload: {} }] },
+      }),
+    )();
+    expect(who.context).toEqual({
+      path: "/people/ada",
+      params: { id: "ada" },
+      query: { tab: "books" },
+    });
+    await who.init();
+    expect(who.entries.who?.asked?.context).toBe('{"params":{"id":"ada"}}');
+
+    // The next address of the route: the store is the id's, and what it
+    // holds answers the last.
+    route.path = "/people/grace";
+    route.params = { id: "grace" };
+    const next = createBlocks("who", makeOptions())();
+    await next.init();
+    expect(next.entries.who?.asked?.context).toBe('{"params":{"id":"grace"}}');
+  });
+
+  it("lays a context of the options over the route's, member by member", () => {
+    route.path = "/site/people/ada";
+    route.params = { path: ["people", "ada"] };
+    const who = createBlocks(
+      "who",
+      makeOptions({ context: () => ({ params: { id: "ada" } }) }),
+    )();
+    expect(who.context).toEqual({
+      path: "/site/people/ada",
+      params: { id: "ada" },
+      query: {},
+    });
+  });
+
+  it("marks a block the route has not what its adapter reads", async () => {
+    const failed = vi.fn();
+    useNuxtApp().hook("blocks:failed", failed);
+    const who = createBlocks(
+      "who",
+      makeOptions({
+        initial: { blocks: [{ id: "who", type: "profile", payload: {} }] },
+      }),
+    )();
+    await who.init();
+    expect(failed.mock.calls[0]?.[0]).toMatchObject({
+      id: "who",
+      stage: "context",
+    });
   });
 
   it("relays the service's events onto the hook bus", async () => {

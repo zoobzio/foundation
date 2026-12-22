@@ -54,17 +54,22 @@ export function typed(value: AnyBlock | AnyBlock[]): unknown {
 }
 
 /**
- * Creates an adapter. Returns it as given: the renderer and the schema
- * are inferred, so the fetch is checked against what the renderer draws
- * and its payload is the schema's.
+ * Creates an adapter. Returns it as given: the renderer and the schemas
+ * are inferred, so the fetch is checked against what the renderer draws,
+ * its payload is the schema's, and its context is what the `context`
+ * schema yields, `undefined` without one.
  */
-export const defineAdapter = <R extends RendererKey, S extends ZodType>(
-  adapter: Adapter<R, S>,
-): Adapter<R, S> => adapter;
+export const defineAdapter = <
+  R extends RendererKey,
+  S extends ZodType,
+  C extends ZodType = ZodType<undefined>,
+>(
+  adapter: Adapter<R, S, C>,
+): Adapter<R, S, C> => adapter;
 
 /**
- * A payload as a value that moves when the payload does: its JSON. A
- * payload is data that survives it.
+ * A payload, or what was read of the context, as a value that moves when
+ * it does: its JSON. Each is data that survives it.
  */
 export const signature = (payload: unknown): string =>
   JSON.stringify(payload) ?? "";

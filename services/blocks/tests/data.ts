@@ -1,7 +1,8 @@
-// A registry for the tests: two renderers, and three adapters over them,
+// A registry for the tests: two renderers, and four adapters over them,
 // declared as an app declares its own. `text` hands its payload back at
-// once, `post` answers through a store the test fills, and `banner` is a
-// second adapter over the renderer `text` uses.
+// once, `post` answers through a store the test fills, `banner` is a
+// second adapter over the renderer `text` uses, and `author` reads a
+// parameter of the context, which is declared as a layer declares its own.
 import { z } from "zod";
 import { defineAdapter } from "../src/util";
 import type { Block, Registry } from "../src/types";
@@ -24,6 +25,11 @@ declare module "../src/types" {
     text: typeof text;
     banner: typeof banner;
     post: typeof post;
+    author: typeof author;
+  }
+  interface Context {
+    params: Record<string, string>;
+    query: Record<string, string>;
   }
 }
 
@@ -56,7 +62,14 @@ export const post = defineAdapter({
   fetch: async ({ limit }) => ({ items: await api.posts(limit) }),
 });
 
-export const adapters: Registry = { text, banner, post };
+export const author = defineAdapter({
+  renderer: "prose",
+  schema: z.object({ prefix: z.string().default("By") }),
+  context: z.object({ params: z.object({ id: z.string() }) }),
+  fetch: ({ prefix }, { params }) => ({ text: `${prefix} ${params.id}` }),
+});
+
+export const adapters: Registry = { text, banner, post, author };
 
 export const intro: Block = {
   id: "intro",
@@ -73,6 +86,12 @@ export const latest: Block = {
   id: "latest",
   type: "post",
   payload: { limit: 2 },
+};
+
+export const byline: Block = {
+  id: "byline",
+  type: "author",
+  payload: {},
 };
 
 export const fakeBlocks = (): Block[] => [

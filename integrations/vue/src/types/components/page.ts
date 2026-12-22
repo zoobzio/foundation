@@ -9,6 +9,7 @@ import type {
 import type {
   AnyBlock,
   Block,
+  Context,
   Registry,
   Service as BlocksService,
 } from "@zoobzio/blocks";
@@ -55,13 +56,16 @@ export type PageLayoutSlots<K extends KindKey> = Record<
 /**
  * What a region's blocks service is made from: the `name` of the region,
  * the `scope` of the page it is of, which is the page's id, the `id` the
- * service goes by, which holds both, and the list it starts from.
+ * service goes by, which holds both, the list it starts from, and the
+ * `context` the page was given, as it stands when it is asked for: what
+ * the service's own `context` is, or is laid under.
  */
 export type PageRegionSeed = {
   id: string;
   name: string;
   scope: string | undefined;
   blocks: Block[];
+  context: () => Partial<Context>;
 };
 
 /**
@@ -116,6 +120,13 @@ export type PageProps = {
   adapters: Registry;
   /** The renderers of the blocks, over the package's own. */
   renderers?: BlockRenderers;
+  /**
+   * The context the page's blocks are fetched in: what was captured of
+   * where the page is drawn, the parameters of its address, say. Each
+   * region's service reads it, and a block whose adapter reads what
+   * changed of it is fetched again.
+   */
+  context?: Partial<Context>;
   /** Makes the blocks service of a region. */
   blocks?: (seed: PageRegionSeed) => BlocksService;
   pt?: PT<PagePassthrough>;

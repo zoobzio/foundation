@@ -251,6 +251,7 @@ describe("adding a block", () => {
       "week",
       "video",
       "quote",
+      "profile",
     ]);
     expect(offers[2]?.textContent).toContain("Sermon cards");
     expect(offers[2]?.textContent).toContain("The latest sermons, as cards");

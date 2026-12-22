@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { flushPromises, mount } from "@vue/test-utils";
 import { reactive } from "vue";
 import { useNuxtApp } from "#app";
+import { route } from "#test/mocks/app";
 import { BlocksService, createBlocksState } from "@zoobzio/blocks";
 import Page from "../../../app/components/page";
 import { createBlocks } from "../../../app/factories/blocks";
@@ -73,6 +74,32 @@ describe("page wrapper", () => {
     ]);
     site.recast("stack");
     expect(wrapper.emitted("edited")).toHaveLength(1);
+  });
+
+  it("fetches a region's blocks in the route, and again as it moves", async () => {
+    route.params = { id: "ada" };
+    const { wrapper, site } = await mountPage();
+    site.fill("main", [{ id: "who", type: "profile", payload: {} }]);
+    await flushPromises();
+    expect(wrapper.get('[data-block="who"]').text()).toBe("Profile ada");
+    route.params = { id: "grace" };
+    await flushPromises();
+    expect(wrapper.get('[data-block="who"]').text()).toBe("Profile grace");
+    // The blocks that read nothing of the route are left as they were.
+    expect(sermons).toHaveBeenCalledOnce();
+  });
+
+  it("lays the page's context over the route's", async () => {
+    route.params = { path: ["people", "ada"] };
+    const { wrapper, site } = await mountPage("about", {
+      context: { params: { id: "ada" } },
+    });
+    site.fill("main", [{ id: "who", type: "profile", payload: {} }]);
+    await flushPromises();
+    expect(wrapper.get('[data-block="who"]').text()).toBe("Profile ada");
+    await wrapper.setProps({ context: { params: { id: "grace" } } });
+    await flushPromises();
+    expect(wrapper.get('[data-block="who"]').text()).toBe("Profile grace");
   });
 
   it("lets a consumer's blocks stand over the layer's", async () => {

@@ -42,7 +42,7 @@ const NOTHING: Standing = {
 </script>
 
 <script setup lang="ts">
-const { service, layouts, adapters, renderers, blocks, pt } =
+const { service, layouts, adapters, renderers, context, blocks, pt } =
   defineProps<PageProps>();
 
 const emit = defineEmits<PageEmits>();
@@ -54,16 +54,18 @@ const el = useTemplateRef<HTMLDivElement>("el");
 /**
  * The blocks service of a region: the consumer's, or one over a
  * container of the page's own. The adapters are handed on as they were
- * defined, so no reactive proxy wraps a schema.
+ * defined, so no reactive proxy wraps a schema, and the context as the
+ * page holds it when it is asked for.
  */
 const make = (seed: PageRegionSeed): Service =>
   blocks
     ? blocks(seed)
     : new BlocksService(seed.id, {}, reactive(createBlocksState(seed.blocks)), {
         adapters: toRaw(adapters),
+        context: seed.context,
       });
 
-const { reading, regions, init } = usePage(service, make);
+const { reading, regions, init } = usePage(service, make, () => context ?? {});
 
 const standing = computed<Standing>(() => {
   const read = reading.value;

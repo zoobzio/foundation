@@ -4,8 +4,9 @@
 // over the layer's blocks store, built as `createBlocks` builds one. What
 // a server fetched for a region comes to the visitor with the page, a
 // block's events are on the hook bus under the region's id, and an
-// adapter's text reads in the visitor's locale. A `blocks` the consumer
-// names stands over the layer's.
+// adapter's text reads in the visitor's locale. Its blocks are fetched in
+// what the layer captures of the route, with the page's `context` laid
+// over it. A `blocks` the consumer names stands over the layer's.
 import type { PageRegionSeed } from "@zoobzio/vue/types/components/page";
 import type { Registry, Service } from "@zoobzio/blocks";
 
@@ -20,13 +21,14 @@ import Blocks from "./blocks";
  * Makes the blocks service of a region over the store of the region's
  * id, seeded with the region's list where the store is new. The adapters
  * are handed on as they were defined, so no reactive proxy wraps a
- * schema.
+ * schema, and the page's context is laid over the route's.
  */
 const region =
   (adapters: Registry) =>
   (seed: PageRegionSeed): Service =>
     createBlocks(seed.id, {
       adapters: toRaw(adapters),
+      context: seed.context,
       initial: { blocks: seed.blocks },
     })();
 

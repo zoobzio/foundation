@@ -10,7 +10,8 @@ and answers a payload with exactly what that renderer draws; many adapters
 may share a renderer. Owns: the list, what was fetched for each block, and
 where each stands. Delegates: the answer to a payload (the adapter's
 `fetch`), the drawing (a renderer is a key here, a component in the layer
-that draws), and state storage (the container).
+that draws), the context the blocks are fetched in (the layer that
+captures it), and state storage (the container).
 
 The service knows nothing of pages: where a list is stored, what it is
 the page of, and when it is fetched are the app's.
@@ -92,8 +93,10 @@ the schema's output. An adapter is:
 
 - `renderer`: the key of the one renderer it is tied to.
 - `schema`: a Zod schema of the block's payload.
-- `fetch(payload)`: answers the payload with the renderer's props. It may
-  answer at once; a value is awaited as a promise is.
+- `context`: a Zod schema of what the adapter reads of the
+  [context](#context), optional.
+- `fetch(payload, context)`: answers the payload with the renderer's
+  props. It may answer at once; a value is awaited as a promise is.
 - `draw`: the adapter's own settings over the renderer's defaults.
 - `label`, `description`: what a builder lists the adapter by, each
   optional. Display only.
@@ -138,29 +141,91 @@ The config is the app's, not the page's: a site built ahead sets
 `failure: "throw"` so a broken block fails the build, and a builder sets
 `watch: true` over the same stored list.
 
+## Context
+
+A block is stored once and drawn in many places: the one page at
+`/people/ada` and at `/people/grace`. The **context** is what was
+captured of where the blocks are drawn, and the service is handed it as
+an action, a function read as each block is fetched:
+
+```ts
+const blocks = new BlocksService("person", {}, state, {
+  adapters: { profile },
+  context: () => ({ params: { id: route.params.id } }),
+});
+```
+
+`Context` is a registry as `Renderers` is, empty here: the layer that
+captures a context declares what it holds, and an app adds its own. It is
+data that survives JSON.
+
+```ts
+declare module "@zoobzio/blocks" {
+  interface Context {
+    params: Record<string, string>;
+  }
+}
+```
+
+An adapter names what it reads of the context, as a schema, and its
+fetch is handed what the schema yields and no more:
+
+```ts
+const profile = defineAdapter({
+  renderer: "cards",
+  schema: z.object({ limit: z.number() }),
+  context: z.object({ params: z.object({ id: z.string() }) }),
+  fetch: async ({ limit }, { params }) => {
+    const books = await api.books({ author: params.id, limit });
+    return { items: books.map((book) => ({ title: book.title })) };
+  },
+});
+```
+
+So the schema says three things. A block drawn where the context has not
+what its adapter reads, a `profile` on a page with no `id`, fails at the
+`context` stage, unfetched. A block is fetched again when what its
+adapter reads has moved, and for nothing else the context holds. And a
+builder reads off `roster` what a type of block needs of the page it is
+put on. An adapter with no `context` is handed `undefined`, and its
+blocks are not fetched again as the context changes.
+
+`blocks.context` is the context as it stands. `refresh()` fetches the
+blocks whose adapter reads what moved, which is what the layer that draws
+the blocks calls as the context changes.
+
 ## Fetching
 
 `init()` fetches every block once, and does nothing over a container that
 was initialized: a container filled as a page is built carries to the
-visitor, and nothing is fetched again. `fetch()` fetches them all anew, and
+visitor, and nothing is fetched again. The one exception is a block that
+was fetched in another context, what its adapter reads having moved since:
+a container filled at one address of a page and read at the next.
+`fetch()` fetches them all anew, and
 `fetch(id)` one. Every adapter's fetch is called before anything is
 awaited, and each answer lands as it comes.
 
 A block stands as `idle` (never fetched), `pending`, `ready`, or `failed`.
-A block fetched again keeps its props until the new ones land. An answer
-that a later fetch of the same block overtook, or whose block was
-removed, is dropped.
+A block fetched again keeps its props until the new ones land, where it
+is fetched in the context they were answered in; one fetched in another
+holds none while the fetch is out, so nothing of another address is
+drawn. An answer that a later fetch of the same block overtook, or whose
+block was removed, is dropped.
 
 A block fails where its `type` names no adapter, its payload does not
-pass the schema, or its fetch throws. It is marked `failed` with the
+pass the schema, the context does not pass its adapter's, or its fetch
+throws. It is marked `failed` with the
 failure's message, its props are dropped, and `failed` is emitted with
 the stage and the cause.
 
-`refresh(id?)` fetches only the blocks whose payload is not the one they
-were last fetched with. It is what a watcher calls: the service's own
-`update` and `insert` call it for a watched block, and the layer that
-draws the blocks calls it when a payload built over reactive state
-changes.
+`refresh(id?)` fetches only the blocks that were never fetched, and
+those whose payload, or what their adapter reads of the context, is not
+what they were last fetched with. It is what a watcher calls: the
+service's own `update` and `insert` call it for a watched block, and the
+layer that draws the blocks calls it when a payload built over reactive
+state changes, and when the context does. What a block was last fetched
+with is held in its entry, so every service over a container agrees on
+it, the visitor's over the one a server filled among them.
 
 ## The list
 
@@ -180,7 +245,7 @@ Nothing is stored: the app reads `blocks` and saves it where it keeps it.
 ```ts
 {
   blocks, // Block[]
-  entries, // Record<string, Entry>: by block id, { status, props, error }
+  entries, // Record<string, Entry>: by block id, { status, props, error, asked }
   loading, // while a fetch is out
   initialized,
 }

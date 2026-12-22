@@ -16,7 +16,9 @@ describe("the registry", () => {
       text: string;
       loud?: boolean | undefined;
     }>();
-    expectTypeOf<Block["type"]>().toEqualTypeOf<"text" | "banner" | "post">();
+    expectTypeOf<Block["type"]>().toEqualTypeOf<
+      "text" | "banner" | "post" | "author"
+    >();
 
     const narrow = (block: Block) => {
       if (block.type === "post") {
@@ -39,7 +41,7 @@ describe("the registry", () => {
         // @ts-expect-error: a type with no adapter
         type: "gone",
         // @ts-expect-error: and so no payload it could have
-        payload: {},
+        payload: null,
       },
       {
         id: "c",
@@ -72,6 +74,19 @@ describe("the registry", () => {
       // @ts-expect-error: not a setting of the cards renderer
       draw: { width: "wide" },
       fetch: () => ({ items: [] }),
+    });
+    defineAdapter({
+      renderer: "prose",
+      schema: z.object({}),
+      context: z.object({ params: z.object({ id: z.string() }) }),
+      // @ts-expect-error: not what the context's schema yields
+      fetch: (_payload, { params }) => ({ text: params.slug }),
+    });
+    defineAdapter({
+      renderer: "prose",
+      schema: z.object({}),
+      // @ts-expect-error: an adapter with no schema of it reads no context
+      fetch: (_payload, context) => ({ text: context.params.id }),
     });
     defineAdapter({
       // @ts-expect-error: no such renderer
