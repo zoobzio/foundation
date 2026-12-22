@@ -29,7 +29,7 @@ catalog:
   "@icon-sheets/nuxt": 0.0.8
   "@iconify-json/lucide": ^1.2.148
   "@internationalized/date": ^3.7.0
-  "@letters-patent/kit": 0.0.5
+  "@letters-patent/kit": 0.0.6
   "@nuxt/kit": ^4.5.0
   "@open-apiary/kit": 0.0.8
   "@prosary/kit": 0.0.11
@@ -58,7 +58,7 @@ catalog:
   hast-util-to-html: ^9.0.5
   icon-sheets: 0.0.8
   jiti: ^2.7.0
-  letters-patent: 0.0.5
+  letters-patent: 0.0.6
   ltrl-http: ^0.0.20
   minisearch: ^7.2.0
   nuxt: ^4.5.0
