@@ -9,7 +9,7 @@ import type {
 } from "./types";
 import type { SeriesBundle, Service as DatasetService } from "@zoobzio/dataset";
 
-import { SERIES_DATASET, openDataset } from "@zoobzio/dataset";
+import { SERIES_DATASET, openDataset, valueOf } from "@zoobzio/dataset";
 import { TIMELINE_DEFAULT_LIMIT, TIMELINE_DEFAULT_ORDER } from "./constants";
 
 /**
@@ -26,6 +26,9 @@ import { TIMELINE_DEFAULT_LIMIT, TIMELINE_DEFAULT_ORDER } from "./constants";
  *
  * What a search found is kept by the dataset until another is asked, so
  * the batches of one search are cut from one answer.
+ *
+ * Where the series names a `link`, the config's `link` answers what a
+ * record holds under it.
  *
  * It is handed the bundle, or the dataset service an app loaded it into:
  * a timeline and a calendar read one series, so hand both the one
@@ -75,11 +78,17 @@ export const openTimelineDataset = <T extends RecordData>(
     };
   };
 
-  const { key, at, label, timeZone, locale } = bundle.config;
+  const { key, at, label, link, timeZone, locale } = bundle.config;
   const config: Config<T> = {
     ...(key !== undefined && { key }),
     ...(at !== undefined && { at }),
     ...(label !== undefined && { label }),
+    ...(link !== undefined && {
+      link: (record) => {
+        const href = valueOf(record, link);
+        return typeof href === "string" && href !== "" ? href : undefined;
+      },
+    }),
     ...(timeZone !== undefined && { timeZone }),
     ...(locale !== undefined && { locale }),
     ...query,

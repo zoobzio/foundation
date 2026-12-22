@@ -248,4 +248,28 @@ describe("timeline", () => {
     expect(card.get(".f-data-timeline-record-label b").text()).toBe("e5");
     expect(wrapper.get(".head").text()).toBe("2 on Mar 4, 2026");
   });
+
+  it("draws the name of a record the config links as an anchor, and the rest as buttons", async () => {
+    const { service } = makeTimeline({
+      link: (held) => (held.sha === "e5" ? `/commits/${held.sha}` : undefined),
+    });
+    const wrapper = await mountTimeline({
+      service,
+      pt: { link: () => ({ class: "led" }) },
+    });
+    const linked = wrapper.get('[data-key="e5"] .f-data-timeline-record-label');
+    expect(linked.element.tagName).toBe("A");
+    expect(linked.attributes("href")).toBe("/commits/e5");
+    expect(linked.classes()).toContain("f-anchor");
+    expect(linked.attributes("type")).toBeUndefined();
+    expect(linked.classes()).toContain("led");
+    expect(linked.text()).toBe("Fix the build");
+    const plainOne = wrapper.get(
+      '[data-key="d4"] .f-data-timeline-record-label',
+    );
+    expect(plainOne.element.tagName).toBe("BUTTON");
+    expect(plainOne.classes()).toContain("f-button");
+    await plainOne.trigger("click");
+    expect(service.selected).toBe("d4");
+  });
 });

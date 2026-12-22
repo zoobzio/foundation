@@ -1034,6 +1034,15 @@ of the service. `usePage(service, blocks)` is the view model on its own:
 the reading, the regions with their services, and `init`, which resolves
 once every block has been fetched.
 
+The page keeps the draft and its regions' lists as one, both ways. A
+region's service is brought to the list the draft holds, and a list
+edited through a region's service, an `insert`, a `move`, a `remove`,
+or an `update`, is written to the draft under the region's name as it is
+made, by the service's `fill`: the draft has drifted, and `save()`
+stores it. The list is read off the service's container, so an edit by
+any service over the same container is written too, a builder's own
+among them, and once where two pages draw the one region.
+
 `views.vue` renders a headless `@zoobzio/views` service: the saved views
 of a table or a browser as a row of tabs, and the actions of the active
 one in a menu beside them. The component owns one piece of state, the name

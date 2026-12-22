@@ -9,6 +9,7 @@ import type {
   Rendered,
 } from "../passthrough";
 import type { Definition } from "../definition";
+import type { LinkProps } from "../common";
 import type { Events, RecordData, Service } from "@zoobzio/timeline";
 import type {
   ButtonHTMLAttributes,
@@ -21,7 +22,8 @@ import type {
 /**
  * One record as a card reads it: its key, the record itself, its name,
  * and its time, as text in the timeline's zone and as the instant it is.
- * A record whose time does not read as one has neither.
+ * A record whose time does not read as one has neither. `link` is where
+ * the record leads, where the config's `link` names a route for it.
  */
 export interface TimelineItem<T extends RecordData> {
   key: string;
@@ -29,6 +31,7 @@ export interface TimelineItem<T extends RecordData> {
   label: string;
   time: string;
   datetime: string | undefined;
+  link: string | undefined;
 }
 
 /**
@@ -55,6 +58,9 @@ export interface TimelineGroup<T extends RecordData> {
  * of their own over the timeline. `groups` is the list of the groups,
  * `group` each of them, and `heading` its heading; `record` is the card
  * of each record, and `label` the button inside it that selects it;
+ * `link` is the anchor drawn in that button's place for a record the
+ * config's `link` names a route for, which a consumer's `pt` swaps
+ * through `as`, for a router link, say;
  * `more` is the button that loads the batch after the records held.
  */
 export type TimelinePassthrough<T extends RecordData> = {
@@ -66,6 +72,7 @@ export type TimelinePassthrough<T extends RecordData> = {
   heading: PassthroughIter<TimelineGroup<T>, HTMLAttributes>;
   record: PassthroughIter<TimelineItem<T>, HTMLAttributes>;
   label: PassthroughIter<TimelineItem<T>, ButtonHTMLAttributes>;
+  link: PassthroughIter<TimelineItem<T>, LinkProps>;
   more: Rendered<FabProps & ButtonHTMLAttributes, FabEmits>;
 };
 
@@ -113,7 +120,7 @@ export type TimelineContext<T extends RecordData> = {
  * group's content, and `heading` its heading. `record` replaces a
  * record's card: the slot a consumer draws its own card in.
  * `recordPrepend` and `recordAppend` add to the card before and after
- * what it holds, `recordLabel` fills the button that selects the record,
+ * what it holds, `recordLabel` fills the button that selects the record, or its link,
  * and `recordTime` replaces its time. `empty` is what the timeline shows
  * with no record, and `more` replaces the button that loads the next
  * batch.

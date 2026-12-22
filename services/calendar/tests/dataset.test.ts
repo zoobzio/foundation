@@ -352,4 +352,75 @@ describe("openCalendarDataset", () => {
       true,
     );
   });
+
+  it("answers where an occurrence leads, off the property the series names", async () => {
+    type Linked = JSCalendar.Event & { url?: string };
+    const bundle: SeriesBundle<Linked> = JSON.parse(
+      JSON.stringify(
+        await buildSeriesDataset(
+          defineSeriesDataset<Linked>({
+            load: () => [
+              {
+                ...event("standup", "2026-03-02T09:00:00", {
+                  recurrenceRule: { frequency: "weekly" },
+                }),
+                url: "/events/standup",
+              },
+              event("review", "2026-03-10T14:00:00"),
+              { ...event("empty", "2026-03-11T14:00:00"), url: "" },
+            ],
+            key: "uid",
+            at: "start",
+            link: "url",
+          }),
+          { now: () => NOW },
+        ),
+      ),
+    );
+    const dataset = openCalendarDataset(bundle);
+    const calendar = new CalendarService(
+      "linked",
+      dataset.config,
+      createCalendarState(dataset.config, () => NOW),
+      { ...dataset.actions, now: () => NOW },
+    );
+    await calendar.init();
+    const led = (uid: string) =>
+      calendar.occurrences
+        .filter((found) => found.uid === uid)
+        .map((found) => dataset.config.link?.(found));
+    // Every occurrence of a recurring entry leads where its record does.
+    expect(led("standup").length).toBeGreaterThan(1);
+    expect(new Set(led("standup"))).toEqual(new Set(["/events/standup"]));
+    expect(led("review")).toEqual([undefined]);
+    expect(led("empty")).toEqual([undefined]);
+  });
+
+  it("makes no link where the series names none, and links a record that is no entry", async () => {
+    expect(openCalendarDataset(await build()).config.link).toBeUndefined();
+    type Shift = { id: number; from: string; page: string };
+    const bundle: SeriesBundle<Shift> = JSON.parse(
+      JSON.stringify(
+        await buildSeriesDataset(
+          defineSeriesDataset<Shift>({
+            load: () => [{ id: 7, from: "2026-03-10", page: "/shifts/7" }],
+            at: "from",
+            link: "page",
+          }),
+          { now: () => NOW },
+        ),
+      ),
+    );
+    const dataset = openCalendarDataset(bundle);
+    const calendar = new CalendarService(
+      "shifts",
+      dataset.config,
+      createCalendarState(dataset.config, () => NOW),
+      { ...dataset.actions, now: () => NOW },
+    );
+    await calendar.init();
+    expect(
+      calendar.occurrences.map((found) => dataset.config.link?.(found)),
+    ).toEqual(["/shifts/7"]);
+  });
 });

@@ -514,12 +514,15 @@ export type DirectoryBundle<T = Record<string, unknown>> = Bundle<
  * - `end`: the property that holds the time it ends at, for a record
  *   that lasts.
  * - `label`: the property it is called by. Its key without one.
+ * - `link`: the property that holds where it leads, a URL as the load
+ *   wrote it. A reader draws a record that has one as a link to it.
  */
 export type SeriesConfig<T> = {
   key?: keyof T & string;
   at?: keyof T & string;
   end?: keyof T & string;
   label?: keyof T & string;
+  link?: keyof T & string;
   timeZone?: string;
   locale?: string;
 };

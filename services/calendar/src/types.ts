@@ -81,7 +81,7 @@ export type Snapshot = {
 
 /**
  * Config the consumer provides. Plain serializable data, except that a
- * field's `values` may be a provider.
+ * field's `values` may be a provider, and `link` is a function.
  */
 export type Config = {
   /**
@@ -127,6 +127,12 @@ export type Config = {
    * live for imperative use.
    */
   searchable?: boolean;
+  /**
+   * The route of an occurrence. A view draws an occurrence that has one
+   * as a link to it, in place of the button that selects it. An
+   * occurrence it answers nothing for has none.
+   */
+  link?: (occurrence: Occurrence) => string | undefined;
 };
 
 /**
@@ -371,8 +377,9 @@ export type DatasetOptions = {
  * calendars, each with a container of its own, and a timeline beside
  * them.
  *
- * - `config`: the dataset's zone and locale, and the query's fields
- *   over them. A calendar lays its own settings over it: its views, the
+ * - `config`: the dataset's zone and locale, the query's fields over
+ *   them, and the `link` of an occurrence where the series names the
+ *   property that holds one. A calendar lays its own settings over it: its views, the
  *   one it opens in, the day its week starts on.
  * - `actions`: the identity codec, and a `fetch` answered from the
  *   bundle.

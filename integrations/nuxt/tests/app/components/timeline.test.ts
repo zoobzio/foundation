@@ -111,4 +111,13 @@ describe("timeline wrapper", () => {
       "c3",
     ]);
   });
+
+  it("draws the name of a record that leads somewhere through NuxtLink", async () => {
+    const wrapper = await mountTimeline(
+      makeTimeline({ link: (held) => `/commits/${held.sha}` }),
+    );
+    const link = wrapper.get('[data-key="e5"] a[data-nuxt]');
+    expect(link.attributes("href")).toBe("/commits/e5");
+    expect(link.text()).toBe("Fix the build");
+  });
 });

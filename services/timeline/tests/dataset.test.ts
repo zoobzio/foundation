@@ -226,4 +226,33 @@ describe("openTimelineDataset", () => {
     await up.init();
     expect(shas(up.records)).toEqual(["a1", "b2"]);
   });
+
+  it("answers where a record leads, off the property the series names", async () => {
+    expect(openTimelineDataset(await build()).config.link).toBeUndefined();
+    type Post = { slug: string; at: string; url?: string | number };
+    const bundle: SeriesBundle<Post> = JSON.parse(
+      JSON.stringify(
+        await buildSeriesDataset(
+          defineSeriesDataset<Post>({
+            load: () => [
+              { slug: "a", at: "2026-03-01T09:00:00Z", url: "/news/a" },
+              { slug: "b", at: "2026-03-02T09:00:00Z" },
+              { slug: "c", at: "2026-03-03T09:00:00Z", url: "" },
+              { slug: "d", at: "2026-03-04T09:00:00Z", url: 4 },
+            ],
+            key: "slug",
+            link: "url",
+          }),
+          { now: () => NOW },
+        ),
+      ),
+    );
+    const { config } = openTimelineDataset(bundle);
+    expect(bundle.records.map((record) => config.link?.(record))).toEqual([
+      "/news/a",
+      undefined,
+      undefined,
+      undefined,
+    ]);
+  });
 });

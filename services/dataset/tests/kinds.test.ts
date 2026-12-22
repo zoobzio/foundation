@@ -321,6 +321,11 @@ describe("a series dataset", () => {
     expect(bundle.index.timeZone).toBe("Europe/Amsterdam");
   });
 
+  it("holds the property a record's link is read off, where it names one", async () => {
+    const bundle = await series({ link: "slug" });
+    expect(bundle.config.link).toBe("slug");
+  });
+
   it("puts the records in the order of their times, one with none after the rest", async () => {
     const bundle = await series();
     expect(bundle.records.map(({ slug }) => slug)).toEqual([

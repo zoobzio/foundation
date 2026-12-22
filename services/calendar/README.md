@@ -78,7 +78,8 @@ Call.
 
 ## Config
 
-Plain data, except that a field's `values` may be a provider.
+Plain data, except that a field's `values` may be a provider, and
+`link` is a function.
 
 | Key              | Default        | Meaning                                                                      |
 | ---------------- | -------------- | ---------------------------------------------------------------------------- |
@@ -92,6 +93,15 @@ Plain data, except that a field's `values` may be a provider.
 | `initialClauses` | none           | The clauses the query starts from                                            |
 | `sync`           | off            | The sync's config: its `intervals`, and the `interval` it starts on          |
 | `searchable`     | see below      | Whether a view renders the search: by default, with `fields` or `literals`   |
+| `link`           | none           | The route of an occurrence: a view draws one that has it as a link           |
+
+`link` is handed an occurrence and answers where it leads, or nothing:
+
+```ts
+const config = {
+  link: (occurrence) => `/events/${occurrence.uid}`,
+};
+```
 
 ## Search
 
@@ -234,6 +244,10 @@ A record of the series is read as an entry one of two ways:
   dataset's zone reads it, and lasting until its `end` where the series
   names one. A time written as a day alone, `2026-03-12`, is a day with
   no time. A record whose time does not read as one is no entry.
+
+Where the series names a `link`, the property of a record that holds
+where it leads, the config's `link` answers it for every occurrence of
+the record's entry, so a calendar over the dataset draws each as a link.
 
 So the posts of a timeline are events on a calendar, a day each, and the
 entries of a calendar are records of a timeline, each once, where it

@@ -10,6 +10,7 @@ import {
   shallowRef,
   watch,
 } from "vue";
+import { same } from "@zoobzio/pages";
 import { pageRegionFetch, pageRegionSeed, pageRegionSync } from "../utils/page";
 
 /**
@@ -23,6 +24,12 @@ import { pageRegionFetch, pageRegionSeed, pageRegionSync } from "../utils/page";
  * service is brought to its list, and what nothing is held for yet is
  * fetched: a block new to the list, and one whose payload changed. A
  * block's failure is in its entry and its event.
+ *
+ * It goes the other way too: a list edited through a region's service,
+ * or through any other service over the same container, a builder's say,
+ * is written to the draft under the region's name as it is made. So the
+ * draft drifts with the edit, and a save stores it. The container of a
+ * region's service must be reactive for the edit to be seen.
  *
  * Called in a component's setup, the blocks are fetched as the page is
  * rendered on a server too, before it is sent.
@@ -80,6 +87,25 @@ export const usePage = (
       regions.value = drawn;
     },
     { immediate: true },
+  );
+
+  // The other way: a region's list as its container holds it, written to
+  // the draft where the two differ. A list the draft was just brought to
+  // is the draft's own, and so is one another page over the same
+  // container already wrote, so each edit is written once. As the edit is
+  // made, so the draft has drifted by the time its caller reads it.
+  watch(
+    () => regions.value.map((region) => region.service.blocks),
+    (lists) => {
+      regions.value.forEach((region, at) => {
+        const read = reading.value;
+        const list = lists[at];
+        if (!read?.ok || !list || !(region.name in read.regions)) return;
+        if (same(read.regions[region.name], list)) return;
+        service.fill(region.name, [...list]);
+      });
+    },
+    { flush: "sync" },
   );
 
   const init = async (): Promise<void> => {

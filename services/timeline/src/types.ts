@@ -114,7 +114,7 @@ export type Snapshot = {
 
 /**
  * Config the consumer provides. Plain serializable data, except that a
- * field's `values` may be a provider.
+ * field's `values` may be a provider, and `link` is a function.
  */
 export type Config<T extends RecordData> = {
   /** The property that tells one record from another. Defaults to `id`. */
@@ -129,6 +129,12 @@ export type Config<T extends RecordData> = {
    * nothing else to draw. Defaults to the key.
    */
   label?: Property<T>;
+  /**
+   * The route of a record. A view draws the name of a record that has
+   * one as a link to it, in place of the button that selects it. A record
+   * it answers nothing for has none.
+   */
+  link?: (record: T) => string | undefined;
   /**
    * The way the records run, which the fetch answers in. Defaults to
    * `desc`. The timeline orders nothing a fetch answers; it reads this to

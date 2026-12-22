@@ -422,4 +422,39 @@ describe("calendar", () => {
       "views",
     ]);
   });
+
+  it("draws an occurrence the config links as an anchor, and the rest as buttons", async () => {
+    const { service } = makeCalendar({
+      link: (occurrence) =>
+        occurrence.uid === "lunch" ? `/events/${occurrence.uid}` : undefined,
+    });
+    const wrapper = await mountCalendar({
+      service,
+      pt: { link: () => ({ class: "led" }) },
+    });
+    const lunch = wrapper.get('[data-key="lunch"]');
+    expect(lunch.element.tagName).toBe("A");
+    expect(lunch.attributes("href")).toBe("/events/lunch");
+    expect(lunch.classes()).toEqual(
+      expect.arrayContaining(["f-anchor", "f-data-calendar-occurrence"]),
+    );
+    expect(lunch.attributes("type")).toBeUndefined();
+    expect(lunch.classes()).toContain("led");
+    expect(lunch.get(".f-span").text()).toBe("Lunch");
+    expect(lunch.find("time").exists()).toBe(true);
+    const offsite = wrapper.get('[data-key="offsite"]');
+    expect(offsite.element.tagName).toBe("BUTTON");
+    expect(offsite.classes()).toContain("f-button");
+    expect(offsite.classes()).not.toContain("led");
+    await offsite.trigger("click");
+    expect(service.selected).toBe("offsite");
+
+    // The agenda draws the same.
+    service.show("agenda");
+    await flushPromises();
+    await nextTick();
+    const listed = wrapper.get('.f-data-calendar-agenda [data-key="lunch"]');
+    expect(listed.element.tagName).toBe("A");
+    expect(listed.attributes("href")).toBe("/events/lunch");
+  });
 });

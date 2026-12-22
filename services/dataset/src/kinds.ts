@@ -226,7 +226,7 @@ export const buildSeriesDataset = async <T>(
   dataset: SeriesDataset<T>,
   options: KindOptions = {},
 ): Promise<SeriesBundle<T>> => {
-  const { key, at, end, label, timeZone, locale } = dataset;
+  const { key, at, end, label, link, timeZone, locale } = dataset;
   const { search, stopWords, fields } = dataset;
   const context = contextOf(dataset);
   const loaded = await dataset.load(context);
@@ -267,6 +267,7 @@ export const buildSeriesDataset = async <T>(
           ...(at !== undefined && { at }),
           ...(end !== undefined && { end }),
           ...(label !== undefined && { label }),
+          ...(link !== undefined && { link }),
           ...(timeZone !== undefined && { timeZone }),
           ...(locale !== undefined && { locale }),
         },

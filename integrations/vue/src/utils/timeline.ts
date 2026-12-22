@@ -45,6 +45,7 @@ export const timelineGroups = <T extends RecordData>(
         label: service.labelOf(record),
         time: date === null ? "" : time.format(date),
         datetime: date?.toISOString(),
+        link: service.config.link?.(record),
       };
     });
     return {

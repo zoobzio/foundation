@@ -89,6 +89,9 @@ const timeIn = (
  * one. A time written as a day alone is a day with no time. A record
  * whose time does not read as one is no entry.
  *
+ * Where the series names a `link`, the config's `link` answers what a
+ * record holds under it for every occurrence of its entry.
+ *
  * It is handed the bundle, or the dataset service an app loaded it into:
  * a calendar and a timeline read one series, so hand both the one
  * service.
@@ -102,8 +105,11 @@ export const openCalendarDataset = <T>(
     SERIES_DATASET,
     options,
   );
-  const { key, at, end, label, timeZone, locale } = bundle.config;
+  const { key, at, end, label, link, timeZone, locale } = bundle.config;
   const zone = timeZone ?? CALENDAR_DEFAULT_TIME_ZONE;
+
+  /** Where each entry leads, by its `uid`, as its record says. */
+  const links = new Map<string, string>();
 
   /** A record as an entry, or none where it has no time to stand at. */
   const entryOf = (record: T, place: number): Entry | null => {
@@ -138,6 +144,8 @@ export const openCalendarDataset = <T>(
     const entry = record === undefined ? null : entryOf(record, place);
     let made: (typeof read)[number] = null;
     if (entry) {
+      const href = link === undefined ? undefined : valueOf(record, link);
+      if (typeof href === "string" && href !== "") links.set(entry.uid, href);
       const occurrence = recurs(entry)
         ? undefined
         : expand([entry], ALWAYS, zone)[0]?.occurrence;
@@ -166,6 +174,9 @@ export const openCalendarDataset = <T>(
     ...(timeZone !== undefined && { timeZone }),
     ...(locale !== undefined && { locale }),
     ...query,
+    ...(link !== undefined && {
+      link: (occurrence) => links.get(occurrence.uid),
+    }),
   };
 
   return {

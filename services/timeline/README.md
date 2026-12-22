@@ -40,13 +40,15 @@ await history.fetch(); // starts over from the first
 
 ## Config
 
-Plain data, except that a field's `values` may be a provider.
+Plain data, except that a field's `values` may be a provider, and
+`link` is a function.
 
 | Key              | Default     | Meaning                                                                    |
 | ---------------- | ----------- | -------------------------------------------------------------------------- |
 | `key`            | `id`        | The property that tells one record from another                            |
 | `at`             | `at`        | The property that holds a record's time                                    |
 | `label`          | the key     | The property a view reads as a record's name                               |
+| `link`           | none        | The route of a record: `(record) => "/news/" + record.slug`, say           |
 | `order`          | `desc`      | The way the records run: `desc` from the latest back, or `asc`             |
 | `group`          | `day`       | What the records are grouped under: `day`, `month`, `year`, or `none`      |
 | `limit`          | `30`        | How many records a batch asks for                                          |
@@ -160,7 +162,10 @@ const news = new TimelineService(
 `openTimelineDataset` answers with the `config` and the `actions` of a
 timeline over the dataset. The config is the properties the series reads
 a record by, `key`, `at`, and `label`, its `timeZone` and its
-`locale`, and the query's `fields`. The way a timeline runs, what it
+`locale`, and the query's `fields`. Where the series names a `link`,
+the property of a record that holds where it leads, the config's `link`
+answers it, so a timeline over the dataset draws the record's name as a
+link. The way a timeline runs, what it
 groups under, and the size of its batch are the timeline's own, laid
 over it.
 

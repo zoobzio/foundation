@@ -7,6 +7,7 @@ import { reactive } from "vue";
 import { useNuxtApp } from "#app";
 import { BlocksService, createBlocksState } from "@zoobzio/blocks";
 import Page from "../../../app/components/page";
+import { createBlocks } from "../../../app/factories/blocks";
 import { createPages } from "../../../app/factories/pages";
 import { accessBlocks } from "../../../app/stores/blocks";
 import { adapters, api } from "#test/data/blocks";
@@ -110,5 +111,24 @@ describe("page wrapper", () => {
     site.fill("main", []);
     await flushPromises();
     expect(wrapper.find("[data-block]").exists()).toBe(false);
+  });
+
+  it("writes an edit of a region's store to the draft, whichever service made it", async () => {
+    const { wrapper, site } = await mountPage("home");
+    expect(site.drifted).toBe(false);
+    // A builder's own service over the region's store.
+    const builder = createBlocks("page-home-main", { adapters })();
+    builder.remove("hero");
+    expect(site.drifted).toBe(true);
+    expect(site.draft?.regions.main?.map((block) => block.id)).toEqual([
+      "body",
+    ]);
+    await flushPromises();
+    expect(wrapper.find('[data-block="hero"]').exists()).toBe(false);
+    site.revert();
+    await flushPromises();
+    expect(
+      accessBlocks("page-home-main").blocks.map((block) => block.id),
+    ).toEqual(["hero", "body"]);
   });
 });

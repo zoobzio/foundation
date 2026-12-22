@@ -158,4 +158,13 @@ describe("calendar wrapper", () => {
       "Previous",
     );
   });
+
+  it("draws an occurrence that leads somewhere through NuxtLink", async () => {
+    const wrapper = await mountCalendar(
+      makeCalendar({ link: (occurrence) => `/events/${occurrence.uid}` }),
+    );
+    const lunch = wrapper.get('a[data-nuxt][data-key="lunch"]');
+    expect(lunch.attributes("href")).toBe("/events/lunch");
+    expect(lunch.text()).toContain("Lunch");
+  });
 });

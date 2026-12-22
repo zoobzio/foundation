@@ -5,12 +5,14 @@
 // the layer's Menu, its items in the visitor's locale and `check` after
 // the interval the sync is on. The button that loads the next batch and
 // the text of a timeline with no record read in the visitor's locale too.
-// A record's name is the record's own text, never a message.
+// A record's name is the record's own text, never a message, and a
+// NuxtLink where the record leads somewhere.
 import type { TimelinePassthrough } from "@zoobzio/vue/types/components/timeline";
 import type { RecordData } from "@zoobzio/timeline";
 
 import Core from "@zoobzio/vue/components/timeline.vue";
 
+import NuxtLink from "#app/components/nuxt-link";
 import { layer } from "@zoobzio/vue/utils/passthrough";
 import { wrap } from "@zoobzio/vue/utils/wrap";
 import Menu from "./menu";
@@ -26,6 +28,7 @@ export default wrap(Core, {
       refresh: { label: text("timeline.refresh") },
       syncMenu: { as: Menu },
       more: { label: text("timeline.more") },
+      link: () => ({ as: NuxtLink }),
     }),
   slots: {
     refresh: ({ settings }) => iconPart(settings.refresh, "refresh"),

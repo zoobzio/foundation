@@ -11,6 +11,7 @@ import type {
   RenderedIter,
 } from "../passthrough";
 import type { Definition } from "../definition";
+import type { LinkProps } from "../common";
 import type { Day, Events, Occurrence, Service } from "@zoobzio/calendar";
 import type { ToolbarRootProps, ToolbarSeparatorProps } from "reka-ui";
 import type {
@@ -100,6 +101,10 @@ export interface CalendarDay {
  * accessible name; `grid` is the table of the month, week, and day
  * views, and `agenda` the list of the agenda view;
  * `weekday`, `day`, `dayLabel`, and `occurrence` are built per item.
+ * `occurrence` is the button that selects an occurrence, and `link` the
+ * anchor drawn in its place for an occurrence the config's `link` names
+ * a route for: a consumer's `pt` swaps the anchor through `as`, for a
+ * router link, say.
  */
 export type CalendarPassthrough = {
   search: Rendered<AutocompleteProps, AutocompleteEmits>;
@@ -117,6 +122,7 @@ export type CalendarPassthrough = {
   day: PassthroughIter<CalendarDay, TdHTMLAttributes & LiHTMLAttributes>;
   dayLabel: PassthroughIter<CalendarDay, ButtonHTMLAttributes>;
   occurrence: PassthroughIter<Occurrence, ButtonHTMLAttributes>;
+  link: PassthroughIter<Occurrence, LinkProps>;
 };
 
 /**
@@ -183,8 +189,8 @@ export type CalendarContext<I, O> = {
  * draws an icon makes the button icon-only while the tool's label stays
  * its accessible name. `weekday` replaces a column heading's content.
  * `day` replaces a day's content, `dayLabel` its date button, and
- * `occurrence` one occurrence's button; `occurrenceTime` and
- * `occurrenceLabel` fill that button. `empty` is what the agenda shows
+ * `occurrence` one occurrence's button, or its link; `occurrenceTime`
+ * and `occurrenceLabel` fill either. `empty` is what the agenda shows
  * with no occurrence in its days.
  */
 export type CalendarSlots<I, O> = {

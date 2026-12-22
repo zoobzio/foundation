@@ -9,7 +9,7 @@
 // its items in the visitor's locale and `check` after the interval the
 // sync is on. An
 // untitled occurrence and the empty agenda read in the visitor's locale
-// too.
+// too. An occurrence that leads somewhere is a NuxtLink.
 import type {
   CalendarPassthrough,
   CalendarTool,
@@ -18,6 +18,7 @@ import type { VNode } from "vue";
 
 import Core from "@zoobzio/vue/components/calendar.vue";
 
+import NuxtLink from "#app/components/nuxt-link";
 import { h } from "vue";
 import { layer } from "@zoobzio/vue/utils/passthrough";
 import { wrap } from "@zoobzio/vue/utils/wrap";
@@ -56,6 +57,7 @@ export default wrap(Core, {
       refresh: { label: text("calendar.refresh") },
       syncMenu: { as: Menu },
       tool: toolLayer,
+      link: () => ({ as: NuxtLink }),
     }),
   slots: {
     refresh: ({ settings }) => iconPart(settings.refresh, "refresh"),

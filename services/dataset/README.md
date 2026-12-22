@@ -214,6 +214,7 @@ const news = defineSeriesDataset<Post>({
   key: "slug",
   at: "published",
   label: "title",
+  link: "url", // "/news/a-slug", as the load wrote it
   fields: {
     author: { label: "Author", read: (post) => post.author },
   },
@@ -228,6 +229,7 @@ const bundle = await buildSeriesDataset(news);
 | `at`     | `at`    | The property that holds its time                                       |
 | `end`    | none    | The property that holds the time it ends at, for a record that lasts   |
 | `label`  | its key | The property it is called by, and where the free text looks by default |
+| `link`   | none    | The property that holds where it leads: a reader draws it as a link    |
 | `fields` | none    | The [fields](#the-definition) the query filters on                     |
 
 A time is an ISO 8601 date-time, a count of milliseconds since the

@@ -6,13 +6,19 @@ import type {
   CalendarProps,
   CalendarSlots,
 } from "../types/components/calendar";
+import type { Occurrence } from "@zoobzio/calendar";
 
 import Autocomplete from "./autocomplete.vue";
 import Fab from "./fab.vue";
 import Menu from "./menu.vue";
 import Primitive from "./primitive.vue";
 
-import { ToolbarButton, ToolbarRoot, ToolbarSeparator } from "reka-ui";
+import {
+  Primitive as RekaPrimitive,
+  ToolbarButton,
+  ToolbarRoot,
+  ToolbarSeparator,
+} from "reka-ui";
 
 import { useTemplateRef } from "vue";
 import { useServiceEmits } from "../composables/events";
@@ -48,6 +54,9 @@ const { view, loading, selected, occurrences } = useRefs(service);
 
 const { tools, groups, heading, weekdays, days, weeks, time, open } =
   useCalendar(service);
+
+/** Where an occurrence leads, where the config's `link` says. */
+const linkOf = (occurrence: Occurrence) => service.config.link?.(occurrence);
 
 const settings = usePassthrough<CalendarPassthrough>(() => ({
   pt,
@@ -106,6 +115,7 @@ const settings = usePassthrough<CalendarPassthrough>(() => ({
       "aria-pressed": occurrence.key === selected.value,
       onClick: () => service.select(occurrence.key),
     }),
+    link: (occurrence) => ({ as: "a", href: linkOf(occurrence) }),
   },
 }));
 
@@ -234,13 +244,18 @@ const slots = defineSlots<CalendarSlots<I, O>>();
                   class="f-li f-data-calendar-occurrence-item"
                 >
                   <slot name="occurrence" v-bind="{ ...ctx, day, occurrence }">
-                    <button
-                      class="f-button f-data-calendar-occurrence"
+                    <RekaPrimitive
+                      class="f-data-calendar-occurrence"
+                      :class="linkOf(occurrence) ? 'f-anchor' : 'f-button'"
                       :data-key="occurrence.key"
                       :data-type="occurrence.entry['@type']"
                       :data-all-day="occurrence.allDay || undefined"
                       :data-selected="occurrence.key === selected || undefined"
-                      v-bind="settings.occurrence(occurrence)"
+                      v-bind="
+                        linkOf(occurrence)
+                          ? settings.link(occurrence)
+                          : { as: 'button', ...settings.occurrence(occurrence) }
+                      "
                     >
                       <slot
                         name="occurrenceTime"
@@ -264,7 +279,7 @@ const slots = defineSlots<CalendarSlots<I, O>>();
                           }}
                         </span>
                       </slot>
-                    </button>
+                    </RekaPrimitive>
                   </slot>
                 </li>
               </ul>
@@ -330,15 +345,23 @@ const slots = defineSlots<CalendarSlots<I, O>>();
                       name="occurrence"
                       v-bind="{ ...ctx, day, occurrence }"
                     >
-                      <button
-                        class="f-button f-data-calendar-occurrence"
+                      <RekaPrimitive
+                        class="f-data-calendar-occurrence"
+                        :class="linkOf(occurrence) ? 'f-anchor' : 'f-button'"
                         :data-key="occurrence.key"
                         :data-type="occurrence.entry['@type']"
                         :data-all-day="occurrence.allDay || undefined"
                         :data-selected="
                           occurrence.key === selected || undefined
                         "
-                        v-bind="settings.occurrence(occurrence)"
+                        v-bind="
+                          linkOf(occurrence)
+                            ? settings.link(occurrence)
+                            : {
+                                as: 'button',
+                                ...settings.occurrence(occurrence),
+                              }
+                        "
                       >
                         <slot
                           name="occurrenceTime"
@@ -362,7 +385,7 @@ const slots = defineSlots<CalendarSlots<I, O>>();
                             }}
                           </span>
                         </slot>
-                      </button>
+                      </RekaPrimitive>
                     </slot>
                   </li>
                 </ul>

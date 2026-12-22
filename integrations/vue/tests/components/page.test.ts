@@ -270,4 +270,90 @@ describe("page", () => {
     expect(html).toContain("About us.");
     expect(html).toContain("Faith &amp; Works");
   });
+
+  it("writes a region's edits to the draft, as each is made", async () => {
+    const made = new Map<string, BlocksService>();
+    const edited = vi.fn();
+    const { wrapper, service } = await mountPage("home", {
+      blocks: (seed) => {
+        const region = own(seed);
+        made.set(seed.name, region);
+        return region;
+      },
+    });
+    service.on("edited", edited);
+    const main = made.get("main")!;
+    expect(service.drifted).toBe(false);
+
+    main.insert({
+      type: "article",
+      payload: { text: "And more." },
+      id: "more",
+    });
+    expect(service.drifted).toBe(true);
+    expect(service.draft?.regions.main?.map((block) => block.id)).toEqual([
+      "hero",
+      "body",
+      "more",
+    ]);
+    main.move("more", 0);
+    main.update("more", { payload: { text: "First." } });
+    main.remove("hero");
+    expect(service.draft?.regions.main).toEqual([
+      { id: "more", type: "article", payload: { text: "First." } },
+      { id: "body", type: "article", payload: { text: "Grace and peace." } },
+    ]);
+    // One write of the draft for each edit, and none for following it.
+    await flushPromises();
+    expect(edited).toHaveBeenCalledTimes(4);
+    expect(wrapper.get('[data-block="more"]').text()).toBe("First.");
+
+    // The draft put back is the region's list again, and no edit of it.
+    service.revert();
+    await flushPromises();
+    expect(main.blocks.map((block) => block.id)).toEqual(["hero", "body"]);
+    expect(service.drifted).toBe(false);
+    expect(edited).toHaveBeenCalledTimes(4);
+  });
+
+  it("writes nothing to the draft for a region the page holds no list for", async () => {
+    const edited = vi.fn();
+    const { service } = await mountPage();
+    service.edit({ kind: "split", config: {}, regions: {} });
+    service.on("edited", edited);
+    await flushPromises();
+    expect(service.draft?.regions).toEqual({});
+    expect(edited).not.toHaveBeenCalled();
+  });
+
+  it("writes an edit once where two pages share a container, whoever made it", async () => {
+    const states = new Map<string, ReturnType<typeof createBlocksState>>();
+    const blocks = (seed: PageRegionSeed) => {
+      const state =
+        states.get(seed.id) ?? reactive(createBlocksState(seed.blocks));
+      states.set(seed.id, state);
+      return new BlocksService(seed.id, {}, state, { adapters });
+    };
+    const { service } = makePages();
+    await service.open("home");
+    const props = { service, layouts, adapters, blocks };
+    mount(Page, { props });
+    mount(Page, { props });
+    await flushPromises();
+    const edited = vi.fn();
+    service.on("edited", edited);
+    // A builder's own service over the region's container.
+    const builder = new BlocksService(
+      "page-home-main",
+      {},
+      states.get("page-home-main")!,
+      { adapters },
+    );
+    builder.remove("hero");
+    await flushPromises();
+    expect(service.draft?.regions.main?.map((block) => block.id)).toEqual([
+      "body",
+    ]);
+    expect(edited).toHaveBeenCalledOnce();
+  });
 });

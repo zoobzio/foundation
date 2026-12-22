@@ -13,6 +13,8 @@ import Fab from "./fab.vue";
 import Menu from "./menu.vue";
 import Primitive from "./primitive.vue";
 
+import { Primitive as RekaPrimitive } from "reka-ui";
+
 import { useTemplateRef } from "vue";
 import { useServiceEmits } from "../composables/events";
 import { useRefs } from "../composables/ref";
@@ -85,6 +87,7 @@ const settings = usePassthrough<TimelinePassthrough<T>>(() => ({
       "aria-pressed": item.key === selected.value,
       onClick: () => service.select(item.key),
     }),
+    link: (item) => ({ as: "a", href: item.link }),
     more: {
       as: Fab,
       class: "f-data-timeline-more",
@@ -184,14 +187,19 @@ const slots = defineSlots<TimelineSlots<T>>();
                       name="recordPrepend"
                       v-bind="{ ...ctx, group, item }"
                     />
-                    <button
-                      class="f-button f-data-timeline-record-label"
-                      v-bind="settings.label(item)"
+                    <RekaPrimitive
+                      class="f-data-timeline-record-label"
+                      :class="item.link ? 'f-anchor' : 'f-button'"
+                      v-bind="
+                        item.link
+                          ? settings.link(item)
+                          : { as: 'button', ...settings.label(item) }
+                      "
                     >
                       <slot name="recordLabel" v-bind="{ ...ctx, group, item }">
                         <span class="f-span">{{ item.label }}</span>
                       </slot>
-                    </button>
+                    </RekaPrimitive>
                     <slot name="recordTime" v-bind="{ ...ctx, group, item }">
                       <time
                         v-if="item.datetime"
