@@ -183,6 +183,7 @@ const assets = defineDirectoryDataset<Asset>({
   path: (asset) => asset.folder, // "media/logos", or ["media", "logos"]
   key: "id",
   label: "name",
+  link: "url", // "/assets/an-id", as the load wrote it
   columns: [
     { key: "name", label: "Name", sortable: true },
     { key: "size", label: "Size", type: "filesize", sortable: true },
@@ -196,6 +197,7 @@ const bundle = await buildDirectoryDataset(assets);
 | --------- | ------------------------------------------------------------------------------------------ |
 | `path`    | The folder a record is in, from the root down; a record with none is in the root           |
 | `label`   | The property a record is called by                                                         |
+| `link`    | The property that holds where a record leads: an explorer draws its name as a link         |
 | `folders` | What is said of a folder beyond its key, under its path as written: a `label` and a `link` |
 
 and a records dataset's `load`, `key`, `columns`, and `currency`. The

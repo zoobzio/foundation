@@ -140,8 +140,8 @@ export interface BulkAction extends ActionDescriptor {
 }
 
 /**
- * Where a folder lives as a URL. A view renders the label of a folder
- * with a link as an anchor.
+ * Where a folder or a file lives as a URL. A view renders the label of a
+ * node with a link as an anchor.
  */
 export type ExplorerLink = {
   to: string;
@@ -243,7 +243,8 @@ export type ExplorerFolderNode<T> = {
 /**
  * A file as a node of the tree. `key` is unique in the tree; `label` is
  * the file's `fileLabel` property as text. `path` is the trail of the
- * folder the file is in.
+ * folder the file is in. `link` is where the file leads, where the
+ * config's `link` names a route for it.
  */
 export type ExplorerFileNode<T> = {
   key: string;
@@ -251,6 +252,7 @@ export type ExplorerFileNode<T> = {
   label: string;
   path: string[];
   row: T;
+  link?: ExplorerLink;
   children?: undefined;
 };
 
@@ -274,7 +276,8 @@ export interface Snapshot {
 }
 
 /**
- * Config the consumer provides — pure serializable data. Actions are
+ * Config the consumer provides — pure serializable data, except that
+ * `link` is a function. Actions are
  * descriptor records: the key is the action's identity, shared with the
  * handler record in `Actions`. `actions` covers files, `folderActions`
  * folders, and `bulkActions` the selection, files and folders alike:
@@ -288,6 +291,12 @@ export type Config<T> = {
    * first column.
    */
   fileLabel?: keyof T;
+  /**
+   * The route of a file. A view draws the name of a file that has one as
+   * a link to it, beside whatever actions it has. A file it answers
+   * nothing for has none.
+   */
+  link?: (row: T) => string | undefined;
   actions?: Record<string, ActionDescriptor>;
   folderActions?: Record<string, ActionDescriptor>;
   bulkActions?: Record<string, ActionDescriptor>;
@@ -591,7 +600,8 @@ export type DatasetOptions = {
  * them.
  *
  * - `config`: the dataset's own, as an explorer names it: `fileKey` its
- *   `key`, `fileLabel` its `label`, and its columns, each with the
+ *   `key`, `fileLabel` its `label`, `link` what a file holds under the
+ *   property its `link` names, and its columns, each with the
  *   operators and the values its search has. An explorer lays its own
  *   settings over it.
  * - `actions`: a `fetch` answered from the bundle, a branch at a time.

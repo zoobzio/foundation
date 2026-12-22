@@ -50,7 +50,9 @@ export type ExplorerCell<T> = {
  * `tree` is the tree the nodes render in. `rowCheckbox` selects a node;
  * `actionsMenu` and `folderActionsMenu` list a file's and a folder's
  * actions behind `actionsTrigger`; `link` is the anchor of a `url` cell,
- * built per cell.
+ * built per cell. The name of a file the config's `link` names a route
+ * for, as that of a folder with a `link`, is the tree's own `link` part,
+ * reached through `tree`'s `pt`.
  */
 export type ExplorerPassthrough<T> = {
   search: Rendered<AutocompleteProps, AutocompleteEmits>;

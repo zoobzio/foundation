@@ -218,6 +218,23 @@ describe("openExplorerDataset", () => {
     expect((await open({ label: "name" })).config.fileLabel).toBe("name");
   });
 
+  it("answers where a file leads, off the property the dataset names", async () => {
+    expect((await open()).config.link).toBeUndefined();
+    const { config, bundle } = await open({
+      link: "thumb",
+      load: () => [
+        asset("a", "readme", 2, []),
+        asset("b", "notes", 9, [], { thumb: "" }),
+        asset("c", "draft", 4, [], { thumb: 4 as unknown as string }),
+      ],
+    });
+    expect(bundle.records.map((file) => config.link?.(file))).toEqual([
+      "/thumbs/a.png",
+      undefined,
+      undefined,
+    ]);
+  });
+
   it("is not searchable where there is nothing to search by", async () => {
     const { config } = await open({
       search: false,

@@ -398,7 +398,11 @@ its own. A click on a folder, or the arrow keys on it, calls `expand` or
 `collapse` on the service, which fetches the branch a folder opens; a row
 whose branch is out carries `data-pending`, and every row `data-kind`
 (`folder` or `file`). Activating a node emits `select` with it, which is
-where a consumer opens a file.
+where a consumer opens a file. The name of a file the config's `link`
+names a route for is an anchor to it, as that of a folder with a `link`
+is: the tree's `link` part, which a consumer swaps through
+`pt.tree.pt.link`, for a router link, say. The file keeps its actions
+menu beside it.
 
 A row reads, in order: `nodeToggle`, the checkbox where the service is
 selectable (`rowCheckbox`; a row that is selected carries `data-checked`),

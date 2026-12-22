@@ -2,7 +2,9 @@
 // TableSearch as its search, the layer's Menu for the sort options, the
 // sync, and a file's and a folder's actions (so a column's or an action's
 // `icon` draws), the layer's Tree as its tree, the layer's Checkbox for a
-// node's, and NuxtLink under a `url` cell's `link`. Its Fab slots draw the
+// node's, and NuxtLink under a `url` cell's `link`; the name of a file or
+// a folder that leads somewhere is the Tree's link, a NuxtLink too. Its
+// Fab slots draw the
 // `sort`, `refresh` and `actions` icons, the sort trigger as the browser's
 // does. A folder draws `expand` as its toggle and `folder` before its
 // label, `folder-open` while it stands open; a bulk action draws its own

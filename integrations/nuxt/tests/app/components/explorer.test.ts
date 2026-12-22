@@ -64,6 +64,19 @@ describe("explorer wrapper", () => {
     expect(row(wrapper, "Media").find("a[data-nuxt]").exists()).toBe(false);
   });
 
+  it("draws the name of a file that leads somewhere through NuxtLink", async () => {
+    const { service } = makeExplorer({
+      link: (entry) => `/files/${entry.id}`,
+    });
+    await service.init();
+    const wrapper = mountExplorer({ service });
+    const link = wrapper.get(
+      '.f-tree-item[data-kind="file"] a[data-nuxt][href="/files/1"]',
+    );
+    expect(link.text()).toBe("readme.md");
+    expect(link.attributes("target")).toBeUndefined();
+  });
+
   it("composes a consumer's pt.link over NuxtLink", async () => {
     const { service } = makeExplorer();
     await service.init();

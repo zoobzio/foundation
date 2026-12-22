@@ -42,6 +42,7 @@ export const openBrowserDataset = <T>(
   const {
     key,
     label: _l,
+    link: _k,
     columns: defined,
     folders,
     ...settings

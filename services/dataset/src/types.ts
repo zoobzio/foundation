@@ -464,11 +464,12 @@ export type RecordsBundle<T = Record<string, unknown>> = Bundle<
 /**
  * What a directory dataset fixes for every service that reads it: a
  * records dataset's, the property a file is called by, its key without
- * one, and what is said of the folders, each under its path as the index
- * holds it, `media/logos`.
+ * one, the property that holds where a file leads, and what is said of
+ * the folders, each under its path as the index holds it, `media/logos`.
  */
 export type DirectoryConfig<T> = RecordsConfig<T> & {
   label?: keyof T & string;
+  link?: keyof T & string;
   folders?: Record<string, TreeFolder>;
 };
 
@@ -481,6 +482,8 @@ export type DirectoryConfig<T> = RecordsConfig<T> & {
  *   root. The tree is the folders the records are in: a folder with no
  *   record in it or under it is not in it.
  * - `label`: the property a record is called by.
+ * - `link`: the property that holds where a record leads, a URL as the
+ *   load wrote it. A reader draws a record that has one as a link to it.
  * - `folders`: what is said of a folder beyond its key, under its path
  *   as it is written: its `label`, its key without one, and its `link`.
  */

@@ -196,6 +196,18 @@ describe("ExplorerService", () => {
       expect(service.nodes.at(-1)?.label).toBe("2");
     });
 
+    it("carries a file's link, where the config names a route for it", async () => {
+      const { service } = makeService({
+        config: {
+          link: (file) => (file.id === 1 ? `/files/${file.id}` : undefined),
+        },
+      });
+      await service.init();
+      const [readme, notes] = service.nodes.slice(-2);
+      expect(readme).toMatchObject({ kind: "file", link: { to: "/files/1" } });
+      expect(notes).not.toHaveProperty("link");
+    });
+
     it("carries a folder's link", async () => {
       const tree = {
         "": {

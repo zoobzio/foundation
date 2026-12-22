@@ -229,13 +229,17 @@ export class ExplorerService<T> implements Service<T> {
           children: open.has(key) ? this.grow(key, open) : [],
         };
       }),
-      ...branch.files.map((row): ExplorerNode<T> => ({
-        key: fileId(id, this.keyOf(row)),
-        kind: "file",
-        label: this.labelOf(row),
-        path,
-        row,
-      })),
+      ...branch.files.map((row): ExplorerNode<T> => {
+        const to = this.config.link?.(row);
+        return {
+          key: fileId(id, this.keyOf(row)),
+          kind: "file",
+          label: this.labelOf(row),
+          path,
+          row,
+          ...(to && { link: { to } }),
+        };
+      }),
     ];
   }
 

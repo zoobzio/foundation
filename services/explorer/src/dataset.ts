@@ -4,7 +4,12 @@ import type {
   Service as DatasetService,
 } from "@zoobzio/dataset";
 
-import { DIRECTORY_DATASET, openDataset, treeOf } from "@zoobzio/dataset";
+import {
+  DIRECTORY_DATASET,
+  openDataset,
+  treeOf,
+  valueOf,
+} from "@zoobzio/dataset";
 import { EXPLORER_DEFAULT_LOCALE } from "./constants";
 
 /**
@@ -25,6 +30,9 @@ import { EXPLORER_DEFAULT_LOCALE } from "./constants";
  * What a search found is kept by the dataset until another is asked, so
  * every branch of one search is cut from one answer.
  *
+ * Where the dataset names a `link`, the config's `link` answers what a
+ * file holds under it.
+ *
  * Each column is the explorer's own, with the operators and the values
  * its search has. Where there is nothing to search by, no words and no
  * column to filter on, the config is not `searchable`.
@@ -39,7 +47,14 @@ export const openExplorerDataset = <T>(
 ): OpenDataset<T> => {
   const opened = openDataset(source, DIRECTORY_DATASET, options);
   const { dataset, bundle, query } = opened;
-  const { key, label, columns: defined, folders, ...settings } = bundle.config;
+  const {
+    key,
+    label,
+    link,
+    columns: defined,
+    folders,
+    ...settings
+  } = bundle.config;
   const { search, columns, searchable } = treeOf(opened, {
     columns: defined,
     ...(folders !== undefined && { folders }),
@@ -51,6 +66,12 @@ export const openExplorerDataset = <T>(
     columns,
     fileKey: key,
     ...(label !== undefined && { fileLabel: label }),
+    ...(link !== undefined && {
+      link: (row) => {
+        const href = valueOf(row, link);
+        return typeof href === "string" && href !== "" ? href : undefined;
+      },
+    }),
     ...(query.literals && { literals: query.literals }),
     ...(!searchable && { searchable: false }),
   };

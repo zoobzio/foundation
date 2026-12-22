@@ -80,14 +80,18 @@ in the order the fetch returned each.
 ```ts
 type ExplorerNode<T> =
   | { kind: "folder"; key; label; path; folder; link?; children }
-  | { kind: "file"; key; label; path; row };
+  | { kind: "file"; key; label; path; row; link? };
 ```
 
 A folder's `key` is its id and its `path` its own trail; `children` is the
 branch under it where the folder is open and its listing held, and empty
 otherwise. A file's `key` is unique in the tree (its folder's id, `#`, its
 own key), its `label` the property `fileLabel` names (the first column's,
-by default), and its `path` the trail of the folder it is in. A tree view
+by default), and its `path` the trail of the folder it is in. Where the
+config's `link`, a function, answers a route for a file,
+`(file) => "/assets/" + file.id`, say, its node carries it as
+`link: { to }`, and a view draws the file's name as a link to it, beside
+whatever actions it has. A tree view
 takes `nodes` as its items and `expanded` as its open keys.
 
 ## Branches
@@ -156,6 +160,7 @@ const assets = defineDirectoryDataset<Asset>({
   path: (asset) => asset.folder, // "media/logos", or ["media", "logos"]
   key: "id",
   label: "name",
+  link: "url", // "/assets/an-id", as the load wrote it
   columns: [
     { key: "name", label: "Name", sortable: true },
     { key: "size", label: "Size", type: "filesize", sortable: true },
@@ -179,8 +184,10 @@ const explorer = new ExplorerService(
 explorer over the dataset. The config is the dataset's own as an explorer
 names it: `fileKey` is its `key`, `fileLabel` its `label`, and each of
 its columns is the explorer's, with the operators and the values its
-search has. Where there is nothing to search by, the config is not
-`searchable`. An explorer lays its own settings over it.
+search has. Where the dataset names a `link`, the property of a file
+that holds where it leads, the config's `link` answers it, so an explorer
+over the dataset draws the file's name as a link. Where there is nothing
+to search by, the config is not `searchable`. An explorer lays its own settings over it.
 
 The fetch is answered from the dataset's index, a branch at a time: the
 files in the folder that the free text and the filters leave, in the

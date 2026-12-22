@@ -145,6 +145,32 @@ describe("explorer", () => {
     expect(service.expanded).toEqual([]);
   });
 
+  it("draws the name of a file the config links as an anchor, beside its actions", async () => {
+    const { service } = makeExplorer(
+      {
+        link: (entry) => (entry.id === 1 ? `/files/${entry.id}` : undefined),
+        actions: fakeEntryActions,
+      },
+      { actions: { download: vi.fn() } },
+    );
+    await service.init();
+    await service.expand("drafts");
+    const wrapper = mountExplorer({
+      service,
+      pt: { tree: { pt: { link: () => ({ class: "led" }) } } },
+    });
+    await flushPromises();
+    const [draft, readme] = wrapper.findAll('.f-tree-item[data-kind="file"]');
+    const link = readme!.get("a.f-anchor");
+    expect(link.attributes("href")).toBe("/files/1");
+    expect(link.classes()).toContain("led");
+    expect(link.text()).toBe("readme.md");
+    expect(readme!.find(".f-explorer-node-actions").exists()).toBe(true);
+    expect(draft!.find("a").exists()).toBe(false);
+    expect(draft!.get(".f-span").text()).toBe("draft.md");
+    expect(row(wrapper, "Media").find("a").exists()).toBe(false);
+  });
+
   it("shows a node's values under the columns but the label's", async () => {
     const { service } = makeExplorer();
     await service.init();

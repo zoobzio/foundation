@@ -160,7 +160,8 @@ export const buildDirectoryDataset = async <T>(
   dataset: DirectoryDataset<T>,
   options: KindOptions = {},
 ): Promise<DirectoryBundle<T>> => {
-  const { key, label, columns, folders, locale, currency, timeZone } = dataset;
+  const { key, label, link, columns, folders } = dataset;
+  const { locale, currency, timeZone } = dataset;
   const { search, stopWords, path } = dataset;
   const context = contextOf(dataset);
   const records = await dataset.load(context);
@@ -180,6 +181,7 @@ export const buildDirectoryDataset = async <T>(
       config: {
         key,
         ...(label !== undefined && { label }),
+        ...(link !== undefined && { link }),
         columns: held,
         ...(folders !== undefined && { folders: foldersAt(folders) }),
         ...(locale !== undefined && { locale }),

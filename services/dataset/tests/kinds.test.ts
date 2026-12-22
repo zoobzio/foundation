@@ -140,6 +140,11 @@ describe("a directory dataset", () => {
     );
   });
 
+  it("holds the property a file's link is read off, where it names one", async () => {
+    expect((await build()).config).not.toHaveProperty("link");
+    expect((await build({ link: "name" })).config.link).toBe("name");
+  });
+
   it("holds each folder under its path as the index writes it", async () => {
     const { config } = await build();
     expect(config.folders).toEqual({
