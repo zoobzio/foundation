@@ -278,4 +278,130 @@ describe("makeLoader", () => {
       expect(state.rows).toEqual(["given"]);
     });
   });
+
+  describe("more", () => {
+    /** A loader whose owner holds its rows a batch at a time, two batches in all. */
+    const batched = (actions: Partial<LoaderActions<Params, Result>> = {}) => {
+      const made = setup({
+        next: () =>
+          made.state.rows.length < 2 ? { page: made.state.rows.length } : null,
+        append: (result) => {
+          made.state.rows = [...made.state.rows, ...result.rows];
+        },
+        ...actions,
+      });
+      made.state.appending = false;
+      return made;
+    };
+
+    it("does nothing without a next and an append", async () => {
+      const { state, loader, fetch } = setup();
+      await loader.init();
+      await loader.more();
+      expect(fetch).toHaveBeenCalledTimes(1);
+      expect(state.appending).toBe(undefined);
+    });
+
+    it("asks nothing before the first fetch, or while one is out", async () => {
+      const out = deferred<Result>();
+      const fetch = vi.fn(() => out.promise);
+      const { loader } = batched({ fetch });
+      await loader.more();
+      expect(fetch).not.toHaveBeenCalled();
+      const done = loader.init();
+      await loader.more();
+      expect(fetch).toHaveBeenCalledTimes(1);
+      out.resolve({ rows: ["page 0"] });
+      await done;
+    });
+
+    it("fetches the batch the owner names next, and hands it to append", async () => {
+      const { state, loader, fetch, settled } = batched();
+      await loader.init();
+      await loader.more();
+      expect(fetch).toHaveBeenLastCalledWith({ page: 1 });
+      expect(state.rows).toEqual(["page 0", "page 1"]);
+      expect(state.appending).toBe(false);
+      expect(state.loading).toBe(false);
+      // A batch is the owner's to tell of, in append: it is no fetch settled.
+      expect(settled).toHaveBeenCalledTimes(1);
+    });
+
+    it("leaves the mark where it was", async () => {
+      const { state, loader } = batched();
+      await loader.init();
+      const since = state.since;
+      await loader.more();
+      expect(state.since).toBe(since);
+    });
+
+    it("asks nothing where no batch follows", async () => {
+      const { loader, fetch } = batched();
+      await loader.init();
+      await loader.more();
+      await loader.more();
+      expect(fetch).toHaveBeenCalledTimes(2);
+    });
+
+    it("holds appending while a batch is out, and asks one at a time", async () => {
+      const out = deferred<Result>();
+      const { state, loader, fetch } = batched();
+      await loader.init();
+      fetch.mockImplementationOnce(() => out.promise);
+      const done = loader.more();
+      expect(state.appending).toBe(true);
+      expect(state.loading).toBe(false);
+      await loader.more();
+      expect(fetch).toHaveBeenCalledTimes(2);
+      out.resolve({ rows: ["page 1"] });
+      await done;
+      expect(state.appending).toBe(false);
+    });
+
+    it("has landed the batch as append runs", async () => {
+      const seen: (boolean | undefined)[] = [];
+      const made = batched({
+        append: () => seen.push(made.state.appending),
+      });
+      await made.loader.init();
+      await made.loader.more();
+      expect(seen).toEqual([false]);
+    });
+
+    it("rests and rejects where the batch fails", async () => {
+      const { state, loader, fetch } = batched();
+      await loader.init();
+      fetch.mockRejectedValueOnce(new Error("down"));
+      await expect(loader.more()).rejects.toThrow("down");
+      expect(state.appending).toBe(false);
+      expect(state.rows).toEqual(["page 0"]);
+    });
+
+    it("drops a batch that comes back after a fetch began", async () => {
+      const out = deferred<Result>();
+      const { state, loader, fetch } = batched();
+      await loader.init();
+      fetch.mockImplementationOnce(() => out.promise);
+      const done = loader.more();
+      const again = loader.fetch();
+      expect(state.appending).toBe(false);
+      await again;
+      out.resolve({ rows: ["stale"] });
+      await done;
+      expect(state.rows).toEqual(["page 0"]);
+    });
+
+    it("drops a batch that comes back after a result was loaded", async () => {
+      const out = deferred<Result>();
+      const { state, loader, fetch } = batched();
+      await loader.init();
+      fetch.mockImplementationOnce(() => out.promise);
+      const done = loader.more();
+      loader.load({ rows: ["given"] });
+      expect(state.appending).toBe(false);
+      out.resolve({ rows: ["stale"] });
+      await done;
+      expect(state.rows).toEqual(["given"]);
+    });
+  });
 });

@@ -94,6 +94,7 @@
     "@zoobzio/editor": "workspace:*",
     "@zoobzio/explorer": "workspace:*",
     "@zoobzio/form": "workspace:*",
+    "@zoobzio/gallery": "workspace:*",
     "@zoobzio/kit": "workspace:*",
     "@zoobzio/pages": "workspace:*",
     "@zoobzio/pdf": "workspace:*",

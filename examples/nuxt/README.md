@@ -24,7 +24,8 @@ search filters by message and by author, and a button pushes a commit to
 the backend and reads the history again from the top. `/blocks` holds a
 page drawn from stored data: a list of block configs over a fake backend,
 each answered by its adapter and drawn by the renderer the adapter is tied
-to, a hero, prose, cards, a list, and an embed. The blocks are fetched as
+to, a hero, prose, cards, a list, and an embed, and a gallery over the
+sermon archive's dataset, the first sermon leading the rest. The blocks are fetched as
 the page is built and come to the visitor with it. `/blocks` is the page as a visitor reads it, `Blocks` alone.
 `/blocks/edit` holds a `BlockEditor` over the same list, so what is
 edited there is what `/blocks` draws, until a reload starts again from
@@ -93,6 +94,7 @@ app/assets/css/app.css      — the page shell, on aurora's tokens
 app/assets/css/editor.css   — the editor: toolbar, tools, separators, content
 app/assets/css/calendar.css — the calendar: toolbar, grid, agenda, occurrences
 app/assets/css/timeline.css — the timeline: search, groups, cards, load more
+app/assets/css/gallery.css  — the gallery: search, sort, the leading card, the grid, load more
 app/assets/css/pages.css    — the page, the two layouts, and the demo's menu and bar
 app/assets/css/browser.css  — the browser: search, sort, head, rows, checkboxes
 app/assets/css/explorer.css — the explorer: toolbar, tree rows, cells, checkboxes
@@ -102,5 +104,5 @@ nuxt.config.ts              — extends @zoobzio/nuxt, loads the stylesheets
 ```
 
 The layer ships no CSS of its own beyond a reset: every `f-*` class is a
-bare hook. `editor.css`, `calendar.css`, `timeline.css`, `browser.css`, `explorer.css`, `table.css`, and `pdf.css` are
+bare hook. `editor.css`, `calendar.css`, `timeline.css`, `gallery.css`, `browser.css`, `explorer.css`, `table.css`, and `pdf.css` are
 one way to bind them, and the shape another app would copy and change.

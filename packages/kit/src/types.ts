@@ -138,6 +138,12 @@ export type LoaderState = {
   loading: boolean;
   initialized: boolean;
   since: string | null;
+  /**
+   * Whether a further batch is out, in a container whose owner loads what
+   * it holds a batch at a time. The loader writes it only where the owner
+   * names a `next` and an `append`.
+   */
+  appending?: boolean;
 };
 
 /**
@@ -175,6 +181,18 @@ export type LoaderActions<P, R> = {
    * owner emits its event.
    */
   settled?: (params: P) => void;
+  /**
+   * What the fetch of the batch after what is held is handed, as the
+   * container stands, and `null` where no batch follows. With `append`
+   * it is what gives the loader its `more`.
+   */
+  next?: () => P | null;
+  /**
+   * Adds a further batch to what is held: where the owner writes it into
+   * the container and emits its event. The mark stays as it was: what a
+   * batch adds is no newer reading of what was held.
+   */
+  append?: (result: R) => void;
   /** The clock a request's time is read from. Defaults to the system's. */
   now?: () => Date;
   /**
@@ -203,6 +221,14 @@ export type Loader<R> = {
   refresh(since: string): Promise<void>;
   /** Lands a result with no fetch. A fetch that is out is dropped. */
   load(result: R): void;
+  /**
+   * Fetches the batch after what is held and hands it to `append`.
+   * Nothing where the owner names no `next` or no `append`, where no
+   * batch follows, before the first fetch, or while a fetch or another
+   * batch is out. A batch that comes back after a fetch began, or a
+   * result was loaded, is dropped.
+   */
+  more(): Promise<void>;
 };
 
 /**

@@ -436,6 +436,7 @@ const users = useUsers(() => ({
 | `createCode`     | `accessCode`     | `code:loaded`, `code:updated`, `code:mounted`, `code:unmounted`                                                                                                                                                                                               |
 | `createCalendar` | `accessCalendar` | `calendar:navigated`, `calendar:loaded`, `calendar:changed`, `calendar:selected`, `calendar:filtered`, `calendar:restored`                                                                                                                                    |
 | `createTimeline` | `accessTimeline` | `timeline:loaded`, `timeline:appended`, `timeline:selected`, `timeline:filtered`, `timeline:restored`                                                                                                                                                         |
+| `createGallery`  | `accessGallery`  | `gallery:loaded`, `gallery:appended`, `gallery:sorted`, `gallery:filtered`, `gallery:restored`                                                                                                                                                                |
 | `createViews`    | `accessViews`    | `views:initialized`, `views:selected`, `views:saved`, `views:renamed`, `views:removed`, `views:reverted`, `views:failed`                                                                                                                                      |
 | `createBlocks`   | `accessBlocks`   | `blocks:initialized`, `blocks:loaded`, `blocks:inserted`, `blocks:moved`, `blocks:removed`, `blocks:updated`, `blocks:fetched`, `blocks:failed`                                                                                                               |
 | `createPages`    | `accessPages`    | `pages:initialized`, `pages:loaded`, `pages:opened`, `pages:closed`, `pages:edited`, `pages:reverted`, `pages:saved`, `pages:stale`, `pages:created`, `pages:updated`, `pages:moved`, `pages:removed`, `pages:published`, `pages:unpublished`, `pages:failed` |
@@ -455,7 +456,7 @@ const engine = localEngine();
 export const useContract = createPdf("contract", { ...url, engine });
 ```
 
-`createTable`, `createBrowser`, `createExplorer`, `createCalendar`, and `createTimeline` take a `refresh` beside the `fetch`: with
+`createTable`, `createBrowser`, `createExplorer`, `createCalendar`, `createTimeline`, and `createGallery` take a `refresh` beside the `fetch`: with
 it the service has a sync, the refresh button opens the sync menu, its
 items read in the visitor's locale (`sync.now`, `sync.off`, `sync.seconds`,
 `sync.minutes`) with `check` after the interval the sync is on, and a poll
@@ -480,11 +481,11 @@ Each relay is also logged at `debug` under the service's id (see
 
 `createViews` builds saved views over another service. Its composable
 takes what the views are over, anything with a `snapshot` and a `restore`,
-which a table, a browser, an explorer, a calendar, and a timeline service each have;
+which a table, a browser, an explorer, a calendar, a timeline, and a gallery service each have;
 `TABLE_VIEW_SCHEMA`, `BROWSER_VIEW_SCHEMA`, `EXPLORER_VIEW_SCHEMA`,
-`CALENDAR_VIEW_SCHEMA`, and `TIMELINE_VIEW_SCHEMA` are the Zod schemas of
+`CALENDAR_VIEW_SCHEMA`, `TIMELINE_VIEW_SCHEMA`, and `GALLERY_VIEW_SCHEMA` are the Zod schemas of
 what each yields, and `TableView`, `BrowserView`, `ExplorerView`,
-`CalendarView`, and `TimelineView` their types. An explorer's view holds
+`CalendarView`, `TimelineView`, and `GalleryView` their types. An explorer's view holds
 the folders that stand open beside its sort and search. Each carries the sync's `interval`, off where
 a view stored before it names none, so a saved view keeps itself up to
 date as it was saved to. Without a `load`, a `save`, and
@@ -573,7 +574,7 @@ block with `toc` in its `draw` lists its headings through the layer's
 `Toc`, whose entries are NuxtLinks under a label in the visitor's locale
 (`toc.label`). The
 renderers are `BlockProse`, `BlockHero`, `BlockCards`, `BlockList`,
-`BlockEmbed`, `BlockCalendar`, `BlockTimeline`, `BlockTable`, `BlockExplorer`, and `BlockBrowser`, each usable on its own. A block that fails is logged as a
+`BlockEmbed`, `BlockCalendar`, `BlockTimeline`, `BlockTable`, `BlockGallery`, `BlockExplorer`, and `BlockBrowser`, each usable on its own. A block that fails is logged as a
 warning under the service's id.
 
 `BlockEditor` edits the list in place: the vue block editor over the
@@ -696,7 +697,7 @@ The hook names and payloads are declared on `RuntimeNuxtHooks` in
 
 ## Datasets
 
-A site built ahead has no API for a calendar, a timeline, a table, an explorer, or a browser to ask. A
+A site built ahead has no API for a calendar, a timeline, a table, a gallery, an explorer, or a browser to ask. A
 **dataset** is the records an interactive block reads, fetched once as the app is built and
 served as a file of the app's own. The layer's `datasets` module builds
 them: every file of the app's `datasets/` folder defines one, named as
@@ -728,7 +729,7 @@ tells them apart by what defined them:
 | Defined by               | Is                 | Read by                         |
 | ------------------------ | ------------------ | ------------------------------- |
 | `defineSeriesDataset`    | Records in time    | A calendar and a timeline block |
-| `defineRecordsDataset`   | Records in columns | A table block                   |
+| `defineRecordsDataset`   | Records in columns | A table and a gallery block     |
 | `defineDirectoryDataset` | Records in folders | An explorer and a browser block |
 
 A dataset says what is true of its records and nothing of how they are
@@ -806,6 +807,24 @@ const refunds = defineTableBlock({
 });
 ```
 
+A gallery block reads a records dataset the same way, through
+`defineGalleryBlock`, with the `gallery` renderer's `draw`: the records
+as cards, the first of them leading, a page added to the ones held at a
+time. A records dataset a table block draws may be drawn by a gallery
+block beside it. Its `card` is what stands where on a card of every
+block of the type, each region under the name of the property of a
+record it reads, and `link` the property that holds where a record
+leads; without one a gallery reads its card off the dataset's columns.
+
+```ts
+const people = defineGalleryBlock({ label: "People" });
+const sermons = defineGalleryBlock({
+  label: "Sermons",
+  card: { eyebrow: "given", title: "title", subtitle: "speaker" },
+  draw: { pageSize: 7, columns: "3" },
+});
+```
+
 An explorer block reads a directory dataset the same way, through
 `defineExplorerBlock`, with the `explorer` renderer's `draw`: the
 block's tree, its search, and its sort are answered in the visitor's
@@ -852,8 +871,8 @@ There is one dataset service to a dataset, whatever asks for it, a block
 among them: the file is fetched once and searched through one index. A
 service's own reading of a dataset is its `open` over what a loader
 answers with: `openCalendarDataset(events)` and
-`openTimelineDataset(events)` for a series, `openTableDataset` for
-records, `openExplorerDataset` and `openBrowserDataset` for a directory.
+`openTimelineDataset(events)` for a series, `openTableDataset` and
+`openGalleryDataset` for records, `openExplorerDataset` and `openBrowserDataset` for a directory.
 `seriesDatasets()`, `recordsDatasets()`, and `directoryDatasets()` name
 the ones the app has of each kind. A file is served under
 the app's `baseURL` as the build knew it.
@@ -952,7 +971,7 @@ app/
   components/     — the wrapped vue components: wrap(<Core>, { pt, slots }), NuxtLink under link parts, icons in the slots, the layer's components under nested parts; icon.ts is the icon glue they share
   error.vue       — the error page
   app.d.ts        — RuntimeNuxtHooks augmentation for the relayed events; the vue item types and the headless action descriptors widened with `icon`
-  constants/      — error page status codes, log levels, the editor's and the calendar's tools' icons and text, the table's search key, the schemas of a table's, a browser's, an explorer's, a calendar's and a timeline's saved view
+  constants/      — error page status codes, log levels, the editor's and the calendar's tools' icons and text, the table's search key, the schemas of a table's, a browser's, an explorer's, a calendar's, a timeline's and a gallery's saved view
   assets/css/     — reset.css, loaded by the layer config
   composables/    — useAppError, useFocusKey, useHooks, useLogger, useNotifications, useRequest, useLazyRequest
   factories/      — create<Name>(id, options) → use<Name>(): Service

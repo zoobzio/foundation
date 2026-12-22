@@ -20,6 +20,7 @@ event emitter, the state container proxy, and their types) live in
 | [`@zoobzio/pdf`](./pdf/)           | PDF service: one document over EmbedPDF, pages, zoom, rotation, search, outline, annotations, bytes/url codecs |
 | [`@zoobzio/calendar`](./calendar/) | Calendar service: JSCalendar entries over a range, recurrence, occurrences, scoped changes                     |
 | [`@zoobzio/timeline`](./timeline/) | Timeline service: records in the order of their time, a batch at a time by cursor, grouped by day              |
+| [`@zoobzio/gallery`](./gallery/)   | Gallery service: records as cards, the first leading, a page at a time and added to, sort, search, datasets    |
 | [`@zoobzio/views`](./views/)       | Views service: saved payloads over a Zod schema, the active view, drift from it, save and delete               |
 | [`@zoobzio/blocks`](./blocks/)     | Blocks service: a list of block configs, each a query its adapter answers with what a renderer draws           |
 | [`@zoobzio/pages`](./pages/)       | Pages service: the tree of a site's pages, the open page, its kind and regions, drift, save and move           |
@@ -35,10 +36,10 @@ opens and saves through its codecs, and leaves the drawing of the pages to
 a view. The calendar
 holds JSCalendar entries and expands and edits them through
 [`@zoobzio/time`](../packages/time/), and searches through a query over the fields its config
-declares; the timeline holds the consumer's own records, and searches the same way. The table, the browser, the explorer, the calendar, and the timeline keep what they hold alive
+declares; the timeline holds the consumer's own records, and searches the same way. The gallery holds the consumer's own records too, read through the fetch a table is, and adds each page to the ones it holds where a table moves between them. The table, the browser, the explorer, the calendar, the timeline, and the gallery keep what they hold alive
 through a sync, where their wiring names a `refresh` to poll. The views hold no payload of their own: they sit over a table,
-a browser, an explorer, a calendar, or a timeline, whose `snapshot` and `restore` they read and
+a browser, an explorer, a calendar, a timeline, or a gallery, whose `snapshot` and `restore` they read and
 apply through. The blocks hold a list of block configs and what each one's adapter fetched for it: they draw nothing, and name a renderer by its key alone. The pages hold the tree of a site's pages and a draft of the one that is open, whose regions are each a list the blocks hold: they store nothing, and every read and write is an action of their wiring. The table, the
-form, the browser, the explorer, the pdf viewer, the calendar, the timeline, the views, the blocks, and the pages render through [`@zoobzio/vue`](../integrations/vue/),
+form, the browser, the explorer, the pdf viewer, the calendar, the timeline, the gallery, the views, the blocks, and the pages render through [`@zoobzio/vue`](../integrations/vue/),
 and their Nuxt wiring lives in [`@zoobzio/nuxt`](../integrations/nuxt/) as
 `stores/<name>.ts` and `factories/<name>.ts`.

@@ -12,8 +12,9 @@ dependency.
   emits `change` with `{ field, before, after }`. A key outside `fields` goes
   straight to the container.
 - `makeLoader(state, actions)`: the loader of a service that holds what a
-  fetch answered: `init`, `fetch`, the quiet `refresh` a sync polls, and
-  `load`. It owns the order between them; see below.
+  fetch answered: `init`, `fetch`, the quiet `refresh` a sync polls,
+  `load`, and `more`, the further batch of a service that holds what it
+  loads a batch at a time. It owns the order between them; see below.
 - `makeKeyedLoader(state, actions)`: the loader of a service that holds one
   result per key, several out at once: `fetch`, `refresh`, and `drop`, each
   by key; see below.
@@ -80,6 +81,11 @@ const loader = makeLoader<Params, Result>(state, {
   settled: (params) => emitter.emit("updated", { id }),
   busy: () => saving > 0, // optional: work a refresh must not land over
   version: () => state.revision, // optional: moves when the owner changes
+  // Optional, together: a service that adds a batch to what it holds.
+  next: () => (state.more ? { page: state.pages } : null),
+  append: (result) => {
+    state.rows = [...state.rows, ...result.rows];
+  },
 });
 ```
 
@@ -97,10 +103,21 @@ const loader = makeLoader<Params, Result>(state, {
   `version` changed) is dropped.
 - `load(result)` lands a result the owner was handed, with no fetch, and
   drops a fetch that is out.
+- `more()` fetches the batch `next` names and hands it to `append`,
+  where the owner names both: a timeline's next batch, a gallery's next
+  page. It holds `appending`, not `loading`, so what is held does not
+  read as loading anew, and the mark stays where it was. It asks nothing
+  where `next` answers `null`, before the first fetch, or while a fetch
+  or another batch is out. A batch that comes back after a fetch began,
+  or a result was loaded, is dropped, and `appending` ends with the
+  fetch that overtook it. The owner emits its own event in `append`: a
+  batch is not `settled`.
 
 The container carries `loading`, `initialized`, and `since` among its
-fields (`LoaderState`); the loader writes the first two and reads the
-third, and the result and the mark are the owner's to write, in `land`.
+fields (`LoaderState`), and `appending` where its owner loads a batch at
+a time; the loader writes `loading`, `initialized`, and `appending`, and
+reads `since`, and the result and the mark are the owner's to write, in
+`land`.
 
 ### One result per key
 

@@ -58,6 +58,7 @@
     "@zoobzio/editor": "workspace:*",
     "@zoobzio/explorer": "workspace:*",
     "@zoobzio/form": "workspace:*",
+    "@zoobzio/gallery": "workspace:*",
     "@zoobzio/icons": "workspace:*",
     "@zoobzio/kit": "workspace:*",
     "@zoobzio/pages": "workspace:*",

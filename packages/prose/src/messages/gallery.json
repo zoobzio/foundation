@@ -1,0 +1,26 @@
+{
+  "empty": {
+    "defaultMessage": "Nothing yet",
+    "description": "The text of the gallery when it holds no record."
+  },
+  "more": {
+    "defaultMessage": "Load more",
+    "description": "The button under the gallery's cards that loads the next page of them."
+  },
+  "search": {
+    "defaultMessage": "Search...",
+    "description": "The placeholder of the gallery's search."
+  },
+  "sort": {
+    "defaultMessage": "Sort",
+    "description": "The button that opens the list of columns the gallery's records sort by."
+  },
+  "refresh": {
+    "defaultMessage": "Refresh",
+    "description": "The button that fetches the gallery's records again, from the first page."
+  },
+  "text": {
+    "defaultMessage": "Search",
+    "description": "The label of the search's text literal: the option that opens the quote and takes free text, leading the field panel."
+  }
+}

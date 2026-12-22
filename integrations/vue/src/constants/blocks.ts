@@ -3,6 +3,7 @@ import type { BlockCalendarDraw } from "../types/components/block-calendar";
 import type { BlockCardsDraw } from "../types/components/block-cards";
 import type { BlockEmbedDraw } from "../types/components/block-embed";
 import type { BlockExplorerDraw } from "../types/components/block-explorer";
+import type { BlockGalleryDraw } from "../types/components/block-gallery";
 import type { BlockHeroDraw } from "../types/components/block-hero";
 import type { BlockListDraw } from "../types/components/block-list";
 import type { BlockProseDraw } from "../types/components/block-prose";
@@ -156,6 +157,17 @@ export const BLOCK_TABLE_DRAW: BlockTableDraw = {
 };
 
 /**
+ * The gallery block's settings where neither an adapter nor a block names
+ * one: the gallery's own page size, as many cards to a row as fit, with
+ * its search.
+ */
+export const BLOCK_GALLERY_DRAW: BlockGalleryDraw = {
+  pageSize: "default",
+  columns: "auto",
+  search: true,
+};
+
+/**
  * The explorer block's settings where neither an adapter nor a block
  * names one: with its search.
  */
@@ -243,6 +255,17 @@ export const BLOCK_TABLE_DRAW_SCHEMA = z.object({
   search: z.boolean().optional(),
 }) satisfies ZodType<DeepPartial<BlockTableDraw>>;
 
+/**
+ * The schema of a gallery block's `draw` as a block stores it. A block
+ * names how many records a page holds, or names nothing and has the
+ * gallery's own.
+ */
+export const BLOCK_GALLERY_DRAW_SCHEMA = z.object({
+  pageSize: z.int().positive().optional(),
+  columns: z.literal(["auto", "1", "2", "3", "4"]).optional(),
+  search: z.boolean().optional(),
+}) satisfies ZodType<DeepPartial<BlockGalleryDraw>>;
+
 /** The schema of an explorer block's `draw` as a block stores it. */
 export const BLOCK_EXPLORER_DRAW_SCHEMA = z.object({
   search: z.boolean().optional(),
@@ -267,6 +290,7 @@ export const BLOCK_DRAW_SCHEMAS = {
   calendar: { draw: BLOCK_CALENDAR_DRAW_SCHEMA },
   timeline: { draw: BLOCK_TIMELINE_DRAW_SCHEMA },
   table: { draw: BLOCK_TABLE_DRAW_SCHEMA },
+  gallery: { draw: BLOCK_GALLERY_DRAW_SCHEMA },
   explorer: { draw: BLOCK_EXPLORER_DRAW_SCHEMA },
   browser: { draw: BLOCK_BROWSER_DRAW_SCHEMA },
 } satisfies BlockRenderers;

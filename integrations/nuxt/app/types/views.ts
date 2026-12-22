@@ -3,6 +3,7 @@ import type {
   BROWSER_VIEW_SCHEMA,
   CALENDAR_VIEW_SCHEMA,
   EXPLORER_VIEW_SCHEMA,
+  GALLERY_VIEW_SCHEMA,
   TABLE_VIEW_SCHEMA,
   TIMELINE_VIEW_SCHEMA,
 } from "../constants/views";
@@ -32,6 +33,12 @@ export type ExplorerView = z.output<typeof EXPLORER_VIEW_SCHEMA>;
  * it: the calendar's `Snapshot`.
  */
 export type CalendarView = z.output<typeof CALENDAR_VIEW_SCHEMA>;
+
+/**
+ * The payload of a gallery's saved view, as `GALLERY_VIEW_SCHEMA` yields
+ * it: the gallery's `Snapshot`.
+ */
+export type GalleryView = z.output<typeof GALLERY_VIEW_SCHEMA>;
 
 /**
  * The payload of a timeline's saved view, as `TIMELINE_VIEW_SCHEMA` yields

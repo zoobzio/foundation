@@ -42,12 +42,12 @@ const picker = defineSelect({
 
 ```
 src/
-  components/        — interactive components (34) plus the stateless data components: the table (table.vue and its table-* parts), the form (form.vue, form-field.vue, and form-group.vue), the browser (browser.vue and its browser-* parts), the explorer (explorer.vue, over tree.vue), the editor (editor.vue), the code editor (code.vue), the PDF viewer (pdf.vue), the calendar (calendar.vue), the timeline (timeline.vue), the saved views (views.vue), the blocks (blocks.vue, its block-* renderers, and block-editor.vue), and the page (page.vue)
-  composables/       — usePassthrough, useForward, useModel, useContext, useSelection, useSearch, useScroller, useTocSpy, useDrag, useKeywords, usePaginate, useServiceRefs, useServiceEmits, useSync, useEditor, useCode, usePdf, useCalendar, useTimeline, useBlocks, useBlockWriter, useBlockWriters, usePage
+  components/        — interactive components (34) plus the stateless data components: the table (table.vue and its table-* parts), the form (form.vue, form-field.vue, and form-group.vue), the browser (browser.vue and its browser-* parts), the explorer (explorer.vue, over tree.vue), the editor (editor.vue), the code editor (code.vue), the PDF viewer (pdf.vue), the calendar (calendar.vue), the timeline (timeline.vue), the gallery (gallery.vue), the saved views (views.vue), the blocks (blocks.vue, its block-* renderers, and block-editor.vue), and the page (page.vue)
+  composables/       — usePassthrough, useForward, useModel, useContext, useSelection, useSearch, useScroller, useTocSpy, useDrag, useKeywords, usePaginate, useServiceRefs, useServiceEmits, useSync, useEditor, useCode, usePdf, useCalendar, useTimeline, useGallery, useBlocks, useBlockWriter, useBlockWriters, usePage
   definitions/       — define<Name>(definition | source) constructors
   types/             — common, events, passthrough (Passthrough, Rendered, PT), forward, slots, context, definition, wrap; per-component types in core/
-  utils/             — passthrough merge, forward render, part (renders a Rendered part's `as`), wrap (a component with a pt layer and slot defaults), define runtime, date, file, keywords, paginate, table, browser, explorer, sync, editor, code, pdf, calendar, timeline, blocks, toc, page
-  constants/         — constants by domain: date, filter, pagination, popper, scroll, selection, form, table, browser, explorer, sync, editor, code, pdf, calendar, timeline, views, blocks, toc
+  utils/             — passthrough merge, forward render, part (renders a Rendered part's `as`), wrap (a component with a pt layer and slot defaults), define runtime, date, file, keywords, paginate, table, browser, explorer, sync, editor, code, pdf, calendar, timeline, gallery, blocks, toc, page
+  constants/         — constants by domain: date, filter, pagination, popper, scroll, selection, form, table, browser, explorer, sync, editor, code, pdf, calendar, timeline, gallery, views, blocks, toc
 tests/               — vitest + happy-dom, mirroring src/ path-for-path
 ```
 
@@ -769,6 +769,82 @@ The parts are `search`, `refresh`, `syncMenu`, `groups`, `group`,
 model on its own, the groups with their records as cards read them, for a
 consumer's own rendering.
 
+`gallery.vue` renders a headless `@zoobzio/gallery` service: records as
+cards, the first of them leading the rest. The cards are one list
+(`f-data-gallery-items`), each entry a `f-data-gallery-item` holding an
+`article`, `f-data-gallery-card`; the entry and the card of the first
+record carry `data-lead`, which is all that sets them apart, so a
+stylesheet gives the leading card a row of its own and lays the rest in
+a grid under it. Under the cards stands the button that loads the next
+page (`f-data-gallery-more`), while the service has `more`: the page is
+added to the cards held, and the one that led still leads. The component
+owns no feature state: it reads the service, calls its methods, and
+relays its `loaded`, `appended`, `sorted`, `filtered`, and `restored`
+events as emits.
+
+```ts
+import { reactive } from "vue";
+import { GalleryService, createGalleryState } from "@zoobzio/gallery";
+import Gallery from "@zoobzio/vue/components/gallery.vue";
+import type { GalleryCard } from "@zoobzio/vue/types/components/gallery";
+
+const state = reactive(createGalleryState<Sermon>(config));
+const service = new GalleryService<Sermon>("sermons", config, state, {
+  fetch,
+});
+service.init();
+
+const card: GalleryCard<Sermon> = {
+  media: "cover",
+  eyebrow: "given",
+  title: "title",
+  subtitle: "speaker",
+  body: "summary",
+  link: (sermon) => `/sermons/${sermon.slug}`,
+};
+```
+
+```vue
+<Gallery :service="service" :card="card" @appended="onAppended" />
+```
+
+The `card` prop is what stands where on a card, typed by the record: each
+region, `eyebrow`, `title`, `subtitle`, `body`, and `footer`, the
+regions of a cards block, under the property of a record it reads.
+`media` is the property that holds where a record's picture loads from,
+and `mediaAlt` the one that says what it shows. `link` is where a record
+leads, the property that holds it or what answers it for a record, and
+the title of a record that leads somewhere is an anchor to it. A region
+with no property, or a record that holds nothing under it, is not drawn.
+What a property holds is written as its column's `type` says, in the
+service's locale, currency, and zone, and as text where the service has
+no column of it. Without a `card` the gallery reads one off the service's
+columns: the first `image` column is the picture, and the first three of
+the rest the title, the subtitle, and the footer.
+
+The first card is the first record in whatever order the service holds
+them: the sort's, from the sort menu, or the fetch's own with none. A
+sort, a search, and the refresh each start over from the first page, so
+the pages a visitor added go, and the first of the new order leads.
+
+The component is unstyled and lays nothing out: the root carries
+`data-loading` while the records are fetched anew and `data-appending`
+while a further page is out, and a card `data-key` and `data-lead`, for a
+stylesheet to read. Over the cards stand the controls, the search, the
+sort menu of the sortable columns, and the refresh or sync menu, under
+`f-data-gallery-controls`.
+
+The parts are `search`, `sortMenu`, `sortTrigger`, `refresh`,
+`syncMenu`, `items`, `item`, `card`, `media`, `link`, and `more`; the
+slots are `controls`, `search`, `sort`, `sortPrepend`, `sortAppend`,
+`refresh`, `syncPrepend`, `syncLabel`, `syncAppend`, `card`,
+`cardPrepend`, `media`, `eyebrow`, `title`, `subtitle`, `body`,
+`footer`, `cardAppend`, `empty`, and `more`. The `card` slot replaces a
+card whole, given the `item` (its `key`, the `record` itself, whether it
+is the `lead`, and what each region holds). `useGallery(service, card)`
+is the view model on its own, the records as cards read them, for a
+consumer's own rendering.
+
 `blocks.vue` renders a headless `@zoobzio/blocks` service: a list of
 block configs as rows, each drawn by the renderer its adapter is tied to.
 A row is a `f-blocks-block` carrying `data-block` (the block's id),
@@ -808,15 +884,16 @@ and a block's `draw` are checked against them:
 | `calendar` | `block-calendar.vue` | `{ dataset, heading, clauses }`: a calendar over a dataset, by its name       | `view`, `search`                             |
 | `timeline` | `block-timeline.vue` | `{ dataset, heading, clauses }`: a timeline over a dataset, by its name       | `group`, `limit`, `search`                   |
 | `table`    | `block-table.vue`    | `{ dataset, heading, clauses }`: a table over a dataset, by its name          | `pageSize`, `search`                         |
+| `gallery`  | `block-gallery.vue`  | `{ dataset, heading, card, clauses }`: a gallery over a dataset, by its name  | `pageSize`, `columns`, `search`              |
 | `explorer` | `block-explorer.vue` | `{ dataset, heading, clauses }`: an explorer over a dataset, by its name      | `search`                                     |
 | `browser`  | `block-browser.vue`  | `{ dataset, heading, clauses }`: a browser over a dataset, by its name        | `search`                                     |
 
-The last five draw a service over a [dataset](../../services/dataset/)
+The last six draw a service over a [dataset](../../services/dataset/)
 of `@zoobzio/dataset`, built ahead, and hold the dataset's name alone: a
 page carries none of its records. There are three kinds of dataset, and
 the blocks over one kind read the same dataset: the calendar and the
 timeline block a [series](../../services/dataset/#a-series), the table
-block [records](../../services/dataset/#records), and the explorer and
+and the gallery block [records](../../services/dataset/#records), and the explorer and
 the browser block a [directory](../../services/dataset/#a-directory). So
 a page may show one dataset two ways.
 
@@ -830,8 +907,8 @@ the search is drawn. The root carries `data-status`: `pending`,
 `ready`, or `failed`, each of the last two a slot. A `load` reaches the
 block through the blocks' `pt.renderer`, or from a layer's wrapper, as
 `@zoobzio/nuxt`'s does. `useBlockCalendar`, `useBlockTimeline`,
-`useBlockTable`, `useBlockExplorer`, and `useBlockBrowser` are each the
-same over a consumer's own component.
+`useBlockTable`, `useBlockGallery`, `useBlockExplorer`, and
+`useBlockBrowser` are each the same over a consumer's own component.
 
 What a block shows of the dataset is the block's `draw`, as the dataset
 says nothing of it, and `default` is the service's own:
@@ -844,6 +921,14 @@ says nothing of it, and `default` is the service's own:
 - The table block searches, sorts, and pages the rows in the visitor's
   browser, as they were loaded until a visitor sorts them. `pageSize` is
   how many rows a page holds.
+- The gallery block draws the records as cards, the first of them
+  leading, and adds a page to the ones it holds from the button under
+  them. Its content's `card` is what stands where on a card, each region
+  under the name of the property it reads, and `link` the property that
+  holds where a record leads; without one it is read off the dataset's
+  columns. `pageSize` is how many records a page holds, and `columns`
+  how many cards stand in a row under the leading one, carried as
+  `data-columns` for a stylesheet.
 - The explorer block opens, searches, and sorts the tree a branch at a
   time.
 - The browser block opens, searches, and sorts the folders a folder at a

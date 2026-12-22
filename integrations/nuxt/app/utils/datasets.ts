@@ -3,6 +3,7 @@ import type {
   CalendarBlockOptions,
   DirectoryDatasetName,
   ExplorerBlockOptions,
+  GalleryBlockOptions,
   RecordsDatasetName,
   SeriesDatasetName,
   TableBlockOptions,
@@ -106,7 +107,7 @@ export const seriesDatasets = (): SeriesDatasetName[] =>
 
 /**
  * The names of the app's records datasets, in the order of their names:
- * the ones a table reads.
+ * the ones a table and a gallery read.
  */
 export const recordsDatasets = (): RecordsDatasetName[] =>
   named(RECORDS_DATASET.kind);
@@ -146,8 +147,9 @@ export const loadSeriesDataset = <T = Record<string, unknown>>(
 
 /**
  * Loads a records dataset of the app, by its name: records in columns,
- * which a table reads, as `loadSeriesDataset` loads a series.
- * `openTableDataset` takes what it answers with.
+ * which a table and a gallery read, as `loadSeriesDataset` loads a
+ * series. `openTableDataset` and `openGalleryDataset` take what it
+ * answers with.
  */
 export const loadRecordsDataset = <T = Record<string, unknown>>(
   name: string,
@@ -287,6 +289,47 @@ export const defineTableBlock = ({
     fetch: ({ dataset, heading }) => ({
       dataset,
       ...(heading && { heading }),
+      ...(clauses?.length && { clauses }),
+    }),
+  });
+
+/**
+ * Defines the adapter of a gallery block: a block that names one of the
+ * app's records datasets, drawn by the `gallery` renderer, as
+ * `defineCalendarBlock` defines a calendar's: the datasets a table block
+ * names are the ones a gallery block does. Its `card` is what stands
+ * where on a card of every block of the type, each region under the name
+ * of the property of a record it reads; without one a gallery reads its
+ * card off the dataset's columns. None of the dataset's records are in
+ * the page.
+ *
+ * ```ts
+ * const people = defineGalleryBlock({ label: "People" });
+ * const sermons = defineGalleryBlock({
+ *   label: "Sermons",
+ *   datasets: ["sermons"],
+ *   card: { eyebrow: "given", title: "title", subtitle: "speaker" },
+ *   draw: { pageSize: 7, columns: "3" },
+ * });
+ * ```
+ */
+export const defineGalleryBlock = ({
+  datasets: offered,
+  card,
+  clauses,
+  ...rest
+}: GalleryBlockOptions = {}) =>
+  defineAdapter({
+    renderer: "gallery",
+    schema: z.object({
+      dataset: z.enum(offered ?? recordsDatasets()),
+      heading: z.string().optional(),
+    }),
+    ...rest,
+    fetch: ({ dataset, heading }) => ({
+      dataset,
+      ...(heading && { heading }),
+      ...(card && { card }),
       ...(clauses?.length && { clauses }),
     }),
   });

@@ -36,7 +36,7 @@ import { defineSelect } from "@zoobzio/vue/definitions/select";
 | Tier       | Where                | What it is                                                                                                                                                                                                                        |
 | ---------- | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Packages   | `packages/*`         | The kit the services share (emitter, state proxy, codecs) in [`@zoobzio/kit`](./packages/kit/), the time they read (JSCalendar, recurrence) in [`@zoobzio/time`](./packages/time/), and the built contracts: prose, icons, theme. |
-| Services   | `services/*`         | Headless data machines (query, sync, browser, explorer, form, table, editor, code, pdf, calendar, timeline, views, blocks, pages) in pure TypeScript, each built on [`@zoobzio/kit`](./packages/kit/).                            |
+| Services   | `services/*`         | Headless data machines (query, sync, browser, explorer, form, table, editor, code, pdf, calendar, timeline, gallery, views, blocks, pages) in pure TypeScript, each built on [`@zoobzio/kit`](./packages/kit/).                   |
 | Components | `integrations/vue/`  | Unstyled composites of [reka-ui](https://reka-ui.com) primitives and semantic HTML (`f-*` classes), with full passthrough & slotthrough.                                                                                          |
 | Nuxt       | `integrations/nuxt/` | The Nuxt layer: `useState`-backed stores, hook-bus factories, and the app shell over `@zoobzio/vue` and the services.                                                                                                             |
 
@@ -80,6 +80,7 @@ services/
   pdf/            — @zoobzio/pdf: headless PDF viewer service over EmbedPDF, the consumer's engine, bytes and url codecs (pure TS, no framework)
   calendar/       — @zoobzio/calendar: headless calendar service over JSCalendar 2.0 entries, with recurrence, occurrences, and scoped changes (pure TS, no framework)
   timeline/       — @zoobzio/timeline: headless timeline service: records in time order, a batch at a time, grouped by day (pure TS, no framework)
+  gallery/        — @zoobzio/gallery: headless gallery service: records as cards, the first leading, a page at a time and added to, sort, and search (pure TS, no framework)
   views/          — @zoobzio/views: headless saved views service over a Zod schema, with drift from the active view and the save lifecycle (pure TS, no framework)
   blocks/         — @zoobzio/blocks: headless blocks service: a list of block configs, each a query its adapter answers with what a renderer draws (pure TS, no framework)
   pages/          — @zoobzio/pages: headless pages service: the tree of a site's pages, the page that is open and what it is made of, with drift and the save lifecycle (pure TS, no framework)

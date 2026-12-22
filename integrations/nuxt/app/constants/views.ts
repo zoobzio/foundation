@@ -73,6 +73,19 @@ export const CALENDAR_VIEW_SCHEMA = z.object({
 });
 
 /**
+ * The schema of a gallery's saved view: what the gallery's `snapshot`
+ * yields and its `restore` takes. The sort, the search, and the sync's
+ * interval: a saved view opens on its first page, however many were
+ * added when it was saved.
+ */
+export const GALLERY_VIEW_SCHEMA = z.object({
+  sortField: z.string().nullable().default(null),
+  sortDirection: z.enum(["asc", "desc"]).default("asc"),
+  clauses: z.array(clause).default([]),
+  interval,
+});
+
+/**
  * The schema of a timeline's saved view: what the timeline's `snapshot`
  * yields and its `restore` takes. The search and the sync's interval: a
  * saved view opens on the latest records, however far down it was read.

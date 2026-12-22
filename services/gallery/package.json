@@ -1,0 +1,43 @@
+{
+  "name": "@zoobzio/gallery",
+  "version": "0.1.18",
+  "description": "Headless gallery service: records as cards, the first of them leading, loaded a page at a time and added to, in the order of a sort, with a search over the columns. No framework dependency.",
+  "license": "MIT",
+  "author": {
+    "name": "Alex Thorwaldson",
+    "email": "alex@zoobz.io",
+    "url": "https://zoobz.io"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zoobzio/foundation.git",
+    "directory": "services/gallery"
+  },
+  "files": [
+    ".dist"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "main": "./.dist/index.mjs",
+  "types": "./.dist/index.d.mts",
+  "exports": {
+    ".": {
+      "types": "./.dist/index.d.mts",
+      "import": "./.dist/index.mjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "build": "obuild",
+    "stub": "obuild --stub",
+    "lint": "oxlint",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@zoobzio/dataset": "workspace:*",
+    "@zoobzio/kit": "workspace:*",
+    "@zoobzio/query": "workspace:*",
+    "@zoobzio/sync": "workspace:*"
+  }
+}

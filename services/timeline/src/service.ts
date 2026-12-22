@@ -74,8 +74,8 @@ export class TimelineService<T extends RecordData> implements Service<T> {
    */
   private readonly loader: Loader<FetchResult<T>>;
   /**
-   * Counts the times the records were replaced, or began to be: a further
-   * batch that comes back to a later count is of records no longer held.
+   * Counts the times the records were replaced, or began to be: a fetch
+   * that settles under a later count has nothing left to say of them.
    */
   private epoch = 0;
   /**
@@ -132,6 +132,11 @@ export class TimelineService<T extends RecordData> implements Service<T> {
           count: this.records.length,
           more: this.more,
         }),
+      next: () => {
+        const cursor = this.state.cursor;
+        return cursor === null ? null : this.params(cursor);
+      },
+      append: (result) => this.append(result),
       now: () => this.now(),
     });
 
@@ -254,11 +259,10 @@ export class TimelineService<T extends RecordData> implements Service<T> {
     this.loader.load(result);
   }
 
-  /** The records are about to be replaced: a batch that is out is theirs no more. */
+  /** The records are about to be replaced: what lands next takes their place. */
   private began(): number {
     this.epoch += 1;
     this.fresh = true;
-    this.state.appending = false;
     return this.epoch;
   }
 
@@ -270,32 +274,23 @@ export class TimelineService<T extends RecordData> implements Service<T> {
     if (epoch === this.epoch) this.fresh = false;
   }
 
-  async loadMore(): Promise<void> {
-    const cursor = this.state.cursor;
-    if (!this.initialized || this.loading || this.appending || cursor === null)
-      return;
-    const epoch = this.epoch;
-    this.state.appending = true;
-    try {
-      const result = await this.actions.fetch(this.params(cursor), this);
-      if (epoch !== this.epoch) return;
-      // One a refresh brought in the meantime is held already.
-      const held = new Set(this.records.map((record) => this.keyOf(record)));
-      const added = result.data.filter(
-        (record) => !held.has(this.keyOf(record)),
-      );
-      this.state.records = [...this.records, ...added];
-      this.state.cursor = result.cursor ?? null;
-      this.state.appending = false;
-      this.emitter.emit("appended", {
-        id: this.id,
-        count: this.records.length,
-        added: added.length,
-        more: this.more,
-      });
-    } finally {
-      if (epoch === this.epoch) this.state.appending = false;
-    }
+  loadMore(): Promise<void> {
+    return this.loader.more();
+  }
+
+  /** Adds a further batch to the records, and moves the cursor past it. */
+  private append(result: FetchResult<T>): void {
+    // One a refresh brought in the meantime is held already.
+    const held = new Set(this.records.map((record) => this.keyOf(record)));
+    const added = result.data.filter((record) => !held.has(this.keyOf(record)));
+    this.state.records = [...this.records, ...added];
+    this.state.cursor = result.cursor ?? null;
+    this.emitter.emit("appended", {
+      id: this.id,
+      count: this.records.length,
+      added: added.length,
+      more: this.more,
+    });
   }
 
   /** What a fetch is handed, as the container stands, from a cursor. */

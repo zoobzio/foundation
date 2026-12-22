@@ -3,7 +3,7 @@
 // links are NuxtLinks and its rich text is the app's prose, an embed
 // block through the layer's, so what it is edited by is named in the
 // visitor's locale, and a
-// calendar, a timeline, a table, an explorer, and a browser block through
+// calendar, a timeline, a table, a gallery, an explorer, and a browser block through
 // the layer's, so each opens the app's datasets. A renderer the consumer names stands over the
 // layer's, as over the package's.
 import Core from "@zoobzio/vue/components/blocks.vue";
@@ -15,6 +15,7 @@ import BlockCalendar from "./block-calendar";
 import BlockCards from "./block-cards";
 import BlockEmbed from "./block-embed";
 import BlockExplorer from "./block-explorer";
+import BlockGallery from "./block-gallery";
 import BlockHero from "./block-hero";
 import BlockList from "./block-list";
 import BlockProse from "./block-prose";
@@ -34,6 +35,7 @@ export default wrap(Core, {
         calendar: { component: BlockCalendar },
         timeline: { component: BlockTimeline },
         table: { component: BlockTable },
+        gallery: { component: BlockGallery },
         explorer: { component: BlockExplorer },
         browser: { component: BlockBrowser },
       },

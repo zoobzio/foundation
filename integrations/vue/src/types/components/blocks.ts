@@ -10,6 +10,7 @@ import type {
 } from "./block-prose";
 import type { BlockBrowserContent, BlockBrowserDraw } from "./block-browser";
 import type { BlockExplorerContent, BlockExplorerDraw } from "./block-explorer";
+import type { BlockGalleryContent, BlockGalleryDraw } from "./block-gallery";
 import type { BlockTableContent, BlockTableDraw } from "./block-table";
 import type { BlockTimelineContent, BlockTimelineDraw } from "./block-timeline";
 import type { Definition } from "../definition";
@@ -36,6 +37,7 @@ declare module "@zoobzio/blocks" {
     calendar: { props: BlockCalendarContent; draw: BlockCalendarDraw };
     timeline: { props: BlockTimelineContent; draw: BlockTimelineDraw };
     table: { props: BlockTableContent; draw: BlockTableDraw };
+    gallery: { props: BlockGalleryContent; draw: BlockGalleryDraw };
     explorer: { props: BlockExplorerContent; draw: BlockExplorerDraw };
     browser: { props: BlockBrowserContent; draw: BlockBrowserDraw };
   }

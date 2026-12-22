@@ -372,6 +372,9 @@ importers:
       '@zoobzio/form':
         specifier: workspace:*
         version: link:../../services/form
+      '@zoobzio/gallery':
+        specifier: workspace:*
+        version: link:../../services/gallery
       '@zoobzio/icons':
         specifier: workspace:*
         version: link:../../packages/icons
@@ -499,6 +502,9 @@ importers:
       '@zoobzio/form':
         specifier: workspace:*
         version: link:../../services/form
+      '@zoobzio/gallery':
+        specifier: workspace:*
+        version: link:../../services/gallery
       '@zoobzio/kit':
         specifier: workspace:*
         version: link:../../packages/kit
@@ -862,6 +868,21 @@ importers:
       zod:
         specifier: 'catalog:'
         version: 4.6.7
+
+  services/gallery:
+    dependencies:
+      '@zoobzio/dataset':
+        specifier: workspace:*
+        version: link:../dataset
+      '@zoobzio/kit':
+        specifier: workspace:*
+        version: link:../../packages/kit
+      '@zoobzio/query':
+        specifier: workspace:*
+        version: link:../query
+      '@zoobzio/sync':
+        specifier: workspace:*
+        version: link:../sync
 
   services/pages:
     dependencies:

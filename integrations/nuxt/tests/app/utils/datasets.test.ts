@@ -21,6 +21,7 @@ import {
   defineCalendarBlock,
   defineExplorerBlock,
   defineTableBlock,
+  defineGalleryBlock,
   defineTimelineBlock,
   directoryDatasets,
   loadDirectoryDataset,
@@ -391,6 +392,45 @@ describe("defineTableBlock", () => {
     const { schema } = defineTableBlock({ datasets: ["refunds"] });
     expect(schema.safeParse({ dataset: "refunds" }).success).toBe(true);
     expect(schema.safeParse({ dataset: "orders" }).success).toBe(false);
+  });
+});
+
+describe("defineGalleryBlock", () => {
+  it("is drawn by the gallery renderer, over the records a table block names, with its card", async () => {
+    datasets.sermons = { kind: "records", path: "/s.json" };
+    name();
+    const clauses = [{ kind: "filter" as const, key: "speaker", value: "Ada" }];
+    const card = { eyebrow: "given", title: "title", link: "href" };
+    const adapter = defineGalleryBlock({
+      label: "Sermons",
+      card,
+      clauses,
+      draw: { pageSize: 7, columns: "3" },
+    });
+    expect(adapter.renderer).toBe("gallery");
+    expect(adapter.draw).toEqual({ pageSize: 7, columns: "3" });
+    expect(adapter.schema.safeParse({ dataset: "events" }).success).toBe(false);
+    const payload = adapter.schema.parse({
+      dataset: "sermons",
+      heading: "Sermons",
+    });
+    expect(await adapter.fetch(payload)).toEqual({
+      dataset: "sermons",
+      heading: "Sermons",
+      card,
+      clauses,
+    });
+  });
+
+  it("answers with a name alone where it is told nothing more, and takes only the datasets it is told to offer", async () => {
+    datasets.sermons = { kind: "records", path: "/s.json" };
+    const plain = defineGalleryBlock();
+    expect(await plain.fetch({ dataset: "sermons" })).toEqual({
+      dataset: "sermons",
+    });
+    const { schema } = defineGalleryBlock({ datasets: ["people"] });
+    expect(schema.safeParse({ dataset: "people" }).success).toBe(true);
+    expect(schema.safeParse({ dataset: "sermons" }).success).toBe(false);
   });
 });
 

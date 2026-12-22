@@ -26,6 +26,7 @@
       "@zoobzio/pdf",
       "@zoobzio/calendar",
       "@zoobzio/timeline",
+      "@zoobzio/gallery",
       "@zoobzio/views",
       "@zoobzio/blocks",
       "@zoobzio/pages",

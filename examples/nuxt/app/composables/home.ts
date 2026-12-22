@@ -13,6 +13,7 @@ import {
   defineBrowserBlock,
   defineCalendarBlock,
   defineExplorerBlock,
+  defineGalleryBlock,
   defineTableBlock,
   defineTimelineBlock,
 } from "@zoobzio/nuxt/utils/datasets";
@@ -35,6 +36,7 @@ declare module "@zoobzio/blocks" {
     notices: typeof notices;
     archive: typeof archive;
     psalms: typeof psalms;
+    featured: typeof featured;
     files: typeof files;
     library: typeof library;
     happenings: typeof happenings;
@@ -317,6 +319,25 @@ const psalms = defineTableBlock({
 });
 
 /**
+ * A gallery over the dataset the archive reads: the same sermons as
+ * cards, the first of whatever order a visitor sorts them in leading the
+ * rest, and a page added to the ones held at a time. What stands where
+ * on a card is named here, by the properties of a sermon.
+ */
+const featured = defineGalleryBlock({
+  label: "Sermon gallery",
+  description: "The sermons as cards, the first of them leading",
+  card: {
+    eyebrow: "given",
+    title: "title",
+    subtitle: "speaker",
+    footer: "series",
+  },
+  // One to lead, and two rows of three under it.
+  draw: { pageSize: 7, columns: "3" },
+});
+
+/**
  * An explorer over one of the app's datasets, by the dataset's name: the
  * shared files, a folder opened, searched, and sorted in the visitor's
  * browser.
@@ -403,6 +424,11 @@ const stored: Block[] = [
     payload: { dataset: "sermons", heading: "The Psalms" },
   },
   {
+    id: "featured",
+    type: "featured",
+    payload: { dataset: "sermons", heading: "Sermons" },
+  },
+  {
     id: "files",
     type: "files",
     payload: { dataset: "assets", heading: "Shared files" },
@@ -430,6 +456,7 @@ export const adapters = {
   notices,
   archive,
   psalms,
+  featured,
   files,
   library,
   happenings,

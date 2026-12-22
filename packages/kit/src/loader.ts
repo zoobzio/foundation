@@ -23,9 +23,13 @@ import type {
  * - A refresh that comes back to an owner that has moved on since (a
  *   fetch began, the mark moved, the owner is busy, or its `version`
  *   changed) is dropped: what happened since is the newer word.
+ * - A further batch, where the owner loads a batch at a time, is asked
+ *   one at a time and never over a fetch: `appending` is its own flag, so
+ *   what is held does not read as loading anew. A fetch, or a load, ends
+ *   it: the batch that is out is of what is held no more, and is dropped.
  *
- * The loader writes `loading` and `initialized` to the container and reads
- * `since` from it; the result and the mark are the owner's to write, in
+ * The loader writes `loading`, `initialized`, and `appending` to the
+ * container and reads `since` from it; the result and the mark are the owner's to write, in
  * `land`. The counter lives in the closure, so a reactive proxy around the
  * owner changes nothing here.
  */
@@ -39,8 +43,15 @@ export const makeLoader = <P, R>(
   const now = (): string => (actions.now?.() ?? new Date()).toISOString();
   const busy = (): boolean => actions.busy?.() ?? false;
 
+  /** What is held is about to be replaced: a batch that is out is dropped. */
+  const begin = (): number => {
+    request += 1;
+    if (state.appending) state.appending = false;
+    return request;
+  };
+
   const fetch = async (): Promise<void> => {
-    const id = ++request;
+    const id = begin();
     const params = actions.params();
     const at = now();
     state.loading = true;
@@ -86,14 +97,33 @@ export const makeLoader = <P, R>(
   };
 
   const load = (result: R): void => {
-    request += 1;
+    begin();
     actions.land(result, now());
     state.loading = false;
     state.initialized = true;
     actions.settled?.(actions.params());
   };
 
-  return { init, fetch, refresh, load };
+  const more = async (): Promise<void> => {
+    const { next, append } = actions;
+    if (!next || !append) return;
+    if (!state.initialized || state.loading || state.appending) return;
+    const params = next();
+    if (params === null) return;
+    const id = request;
+    state.appending = true;
+    try {
+      const result = await actions.fetch(params);
+      if (id !== request) return;
+      // Before the owner's event, so a listener reads the batch as landed.
+      state.appending = false;
+      append(result);
+    } finally {
+      if (id === request && state.appending) state.appending = false;
+    }
+  };
+
+  return { init, fetch, refresh, load, more };
 };
 
 /**
