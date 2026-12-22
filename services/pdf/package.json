@@ -1,6 +1,6 @@
 {
   "name": "@zoobzio/pdf",
-  "version": "0.1.16",
+  "version": "0.1.18",
   "description": "Headless PDF viewer service over EmbedPDF: one document, a feature set, the snapshot a view reads (pages, zoom, rotation, tool, search, outline), reader/writer seams for the form a consumer opens and saves, and the bytes and url codecs. No framework dependency.",
   "license": "MIT",
   "author": {

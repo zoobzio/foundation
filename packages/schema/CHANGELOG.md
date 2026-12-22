@@ -1,5 +1,12 @@
 # @zoobzio/schema
 
+## 0.1.18
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @zoobzio/database@0.1.18
+
 ## 0.1.17
 
 ### Patch Changes

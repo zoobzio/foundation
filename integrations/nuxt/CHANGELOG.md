@@ -1,5 +1,164 @@
 # @zoobzio/nuxt
 
+## 0.1.18
+
+### Patch Changes
+
+- [`da7c767`](https://github.com/zoobzio/foundation/commit/da7c767c3bbed46ea75f950926b37c5ca1722378) Thanks [@zoobzio](https://github.com/zoobzio)! - A browser's search goes with it into the folder a visitor opens, and a browser reads a dataset.
+
+  `@zoobzio/browser`: `open` and `navigate` no longer drop the search. The clauses and the draft stand as the trail moves, the one fetch of the move is handed them beside the new `path`, and no `filtered` is emitted by a move. The selection is still dropped. A fetch that matched the current folder alone answers each folder a visitor opens by the same search; one that should start a folder clean clears the query on `navigated`. The config takes `initialClauses`, and `createBrowserState(config)` starts the query from them.
+
+  It adds `openBrowserDataset`, over a directory dataset of `@zoobzio/dataset`, the one an explorer reads: a fetch answered a folder at a time, the files the search leaves in the folder and the folders under it that lead to one, each with the `count` found in it and under it, in the order of their labels.
+
+  `@zoobzio/dataset` adds `treeOf` and `foldersAt`: the tree of a dataset read a branch at a time, with the columns as its search has them, which the explorer and the browser both answer their fetch from.
+
+  `@zoobzio/vue` adds the `browser` block: `block-browser.vue`, `useBlockBrowser`, `BLOCK_BROWSER_DRAW`, and its schema. `@zoobzio/nuxt` adds `loadBrowserDataset`, `defineBrowserBlock`, and the `BlockBrowser` wrapper that loads the dataset a block names.
+
+- [`6edd7c2`](https://github.com/zoobzio/foundation/commit/6edd7c221ad882c4295bfb831493d24dea921044) Thanks [@zoobzio](https://github.com/zoobzio)! - Calendar datasets, and a calendar block over one: a calendar a visitor searches and moves through on a site built ahead, with no API behind it.
+
+  `@zoobzio/search` is new: the search the services share where there is no backend to ask. `buildIndex(records, definition)` indexes records as an app is built, the words of each the free text is looked for in and the fields a filter names, each with a `read` off a record and a matcher, `text`, `number`, or `date`, that gives its operators their meaning. The index is plain JSON. `openIndex(index)` answers `search({ text, filters })` with the places of the records found: the text through an index of terms, MiniSearch's, where a term matches the words it begins and a long one the words it nearly spells, with the stop words of the definition (English's, for an English locale) left out of the index and of what is asked, and each filter through the records held under each value, so a search costs what it finds and not what the index holds. The places come in the records' own order, by `rank`, or sorted by one field or several, each as its matcher orders values. `minisearch` is its one dependency beside Temporal.
+
+  `@zoobzio/calendar` adds `defineCalendarDataset`, `buildCalendarDataset`, and `openCalendarDataset`. A dataset is how an app has its entries, a `load` and the calendar's reader, and how a search reads them: the words the free text is looked for in, and the fields of the query, each as `@zoobzio/search` defines a field. Building one runs the load and indexes the entries into a bundle of plain JSON; opening a bundle gives the config and the actions of a `CalendarService` whose fetch is answered from it, the query's draft, panels, suggestions, and saved views as they are over a backend. One open dataset serves any number of calendars.
+
+  `@zoobzio/vue` adds the `calendar` renderer, `block-calendar.vue`: `{ dataset, heading, clauses }` under the settings `view` and `search`. The block holds the dataset's name alone and opens it through its `load` prop once mounted, so a page carries no entries and a page built ahead draws it as pending. Each block has a calendar and a container of its own. `useBlockCalendar` is the same over a consumer's own component.
+
+  `@zoobzio/nuxt` adds the `datasets` module: every file of an app's `datasets/` folder (`datasets.dir` in the Nuxt config names another) defines a dataset, built as the app is and served at `/_datasets/<name>.<hash>.json`, with `#datasets` naming the ones the app was built with. `defineCalendarBlock` defines the adapter of a calendar block over them, `BlockCalendar` opens the dataset a block names, and `loadCalendarDataset` and `calendarDatasets` read them outside a block. `jiti` and `zod` are dependencies of the layer.
+
+- [`a2c1777`](https://github.com/zoobzio/foundation/commit/a2c177703cc46e57a55276118b957f6d8e8a1281) Thanks [@zoobzio](https://github.com/zoobzio)! - Search and the dataset are services. `SearchService` reads records into an index as they are added, wherever it runs, and building ahead is its consumer's choice.
+
+  `@zoobzio/search` adds `SearchService` and `createSearchState`, in the form of every service: an id, a config (`timeZone`, `locale`, `stopWords`), a state container (`size`, `revision`), and its wiring, how a record is read: its `key`, its `text`, and its `fields`. `load`, `add`, and `remove` change the records it holds, each known by its key, a count where the wiring names none; `search` answers with keys, and keeps what it found until another is asked or the records change; `branch` takes and gives keys. `snapshot` is what it holds as plain JSON and `restore` holds what one held, so an index built ahead is a snapshot, and a search restored from one reads no record. `buildIndex` and `openIndex` are those two ends, and `openIndex` answers with the service; `searchOf` makes one of a definition. A snapshot holds its `keys`, its `timeZone`, and its `locale`, so `SEARCH_VERSION` is 2. It emits `changed`.
+
+  The dataset is a service too: `DatasetService` owns one built dataset in a browser, and the services that read one share what they each wrote for themselves.
+
+  `@zoobzio/dataset` adds `DatasetService` and `createDatasetState`, in the form of every service: an id, a config (the `kind` and the `version` it reads), a state container (`loading`, `initialized`, `built`, `error`), and its wiring, the `fetch` that answers with the bundle. `init` loads the bundle once for every service over it; it holds a search restored from the bundle's index, and `search` answers as that does; `read` is the records at the places found, and `branch` a branch of the dataset's tree cut from them. It emits `loaded` and `failed`. `openDataset(source, config)` takes a bundle or a loaded dataset service and answers with `{ dataset, bundle, index, query }`; it no longer takes a `timeZone`. `columnsOf` reads the columns of a service into the fields and the words of a search, by `DATASET_MATCHES`.
+
+  A bundle now holds its `records` and its service's `config` itself: `buildDataset` takes the records' `config` among its options. The form of every kind changed with it, so each kind's version is 2, and a bundle built before is not read: a build writes its datasets anew.
+
+  `@zoobzio/table`, `@zoobzio/timeline`, `@zoobzio/calendar`, and `@zoobzio/explorer` read their datasets through it. `openTableDataset`, `openTimelineDataset`, `openCalendarDataset`, and `openExplorerDataset` take the bundle, as before, or the dataset service an app loaded it into, and what they answer with names the `dataset` beside the bundle. A calendar's bundle holds its entries as `records`, where it held them as `entries`. `TABLE_DATASET_MATCHES` and `EXPLORER_DATASET_MATCHES` are `DATASET_MATCHES`.
+
+  `@zoobzio/nuxt` loads each dataset of an app into a `DatasetService` of its own, once, and opens the service of its kind over it.
+
+- [`0bfc9bf`](https://github.com/zoobzio/foundation/commit/0bfc9bfe4116acfddbc24d7c5b92941704572589) Thanks [@zoobzio](https://github.com/zoobzio)! - Explorer datasets, and an explorer block over one: a folder tree a visitor opens, searches, and sorts on a site built ahead, with no API behind it.
+
+  `@zoobzio/explorer` adds `defineExplorerDataset`, `buildExplorerDataset`, and `openExplorerDataset`. A dataset is how an app has its files, a `load`, the `path` that says the folder each is in, the `fileKey` a file is told by, and its `columns` as plain data. Building one runs the load and indexes the files through `@zoobzio/dataset` into a bundle of plain JSON: the tree is the dataset's `path`, a `path` field of the index, and each column that is filtered on or sorted by is a field of it, compared by the matcher of its `type`, `EXPLORER_DATASET_MATCHES`. Opening a bundle gives the config and the actions of an `ExplorerService` whose fetch is answered from it, a branch at a time: the files in the folder that the free text and the filters leave, in the order the sort gives, and the folders right under it, each with the `count` of the files found in it and under it. Under a search a branch lists its own matches and the folders that lead to one. A folder is shown by its key, or by the `label` the dataset's `folders` give it, the folders are in the order of their labels, and a search does not look in a folder's name. One open dataset serves any number of explorers.
+
+  The explorer's config takes `initialClauses`, the clauses its query starts from, as a table's and a timeline's do: `createExplorerState(config)` starts the container from them.
+
+  `@zoobzio/dataset` hands on `pathOf` and `trailOf`, the index's, so a service writes the path it asks a branch by.
+
+  `@zoobzio/vue` adds the `explorer` renderer, `block-explorer.vue`: `{ dataset, heading, clauses }` under the setting `search`. The block holds the dataset's name alone and opens it through its `load` prop once mounted, so a page carries no files. `useBlockExplorer` is the same over a consumer's own component.
+
+  `@zoobzio/nuxt` builds an explorer dataset as it does a calendar's, a timeline's, and a table's, by what a file of `datasets/` defines. `defineExplorerBlock` defines the adapter of an explorer block over them, `BlockExplorer` opens the dataset a block names, and `loadExplorerDataset` and `explorerDatasets` read them outside a block.
+
+- [`49d6d5e`](https://github.com/zoobzio/foundation/commit/49d6d5eedd826017be8f403c0eb70dc284d9c999) Thanks [@zoobzio](https://github.com/zoobzio)! - The hero block draws three sections, and no longer says what its words are.
+
+  Breaking: the `hero` renderer's props are `{ body, media, actions }` in place of `{ tagline, taglineHighlight, description, action, media }`. `body` is rich text, a hast tree as the prose block's is; `actions` is a list of links; `media` is as it was. An adapter over `hero` answers with a tree: a heading, a line under it, and a word set apart, which `taglineHighlight` stood in for, are the text's own, an `h1`, a `p`, and an `em`.
+
+  `block-hero.vue` draws the sections itself. Its parts are `root`, `body` (what renders the tree, prosary's document by default), `actions`, `link` (per action), and `media`; the part `hero` is gone. Its slots are `body`, `actions`, `actionLabel`, and `media`. The words stand in a `f-block-hero-body`, the actions in a `f-block-hero-actions`, each a `f-block-hero-action`, and the picture in a `f-block-hero-showcase`.
+
+  `@zoobzio/nuxt`'s `BlockHero` renders the body through the app's `Prose`, as its prose block does, and each action through NuxtLink under a label in the visitor's locale.
+
+  Breaking: the standalone hero is removed, the block being the hero. `@zoobzio/vue` loses `hero.vue`, its types (`HeroProps` and the rest), and `defineHero`; `@zoobzio/nuxt` loses the `Hero` component and the types' imports.
+
+- [`aa479c7`](https://github.com/zoobzio/foundation/commit/aa479c72fb3ec0475a08bb7a3a58b4053cc4b69a) Thanks [@zoobzio](https://github.com/zoobzio)! - The block editor edits the blocks in place, under a bar of actions over each.
+
+  `block-editor.vue` no longer draws a panel of cards beside a preview. It draws the blocks themselves, each row with a bar over it: the grip the block is dragged by, what it is called, and its `edit` and `remove` buttons. The row is what is dragged and dropped on, and the add button stands under the blocks. The dialogs, the form of a block, and what is stored are as they were.
+
+  Breaking, for a consumer that reached the old layout:
+
+  - The parts `panel`, `cards`, `card`, and `preview` are gone. `row` is a block's row and `bar` its bar; a `pt` handed to the `blocks` part is laid over the editor's rows.
+  - The slot `card` is `bar`, and `header` is `footer`.
+  - The classes `f-block-editor-panel`, `f-block-editor-cards`, `f-block-editor-card`, and `f-block-editor-preview` are gone, for `f-block-editor-row`, `f-block-editor-bar`, and `f-block-editor-footer`. A stylesheet floats the bar over its row.
+
+  `blocks.vue` gains `editing`: the root carries `data-editing` while it is set, which the editor sets.
+
+  `@zoobzio/nuxt`'s `BlockEditor` follows: the layer's `Blocks` are what is edited.
+
+- [`e37c8f2`](https://github.com/zoobzio/foundation/commit/e37c8f2ce53e892591627e7159a5d5327d9aa98f) Thanks [@zoobzio](https://github.com/zoobzio)! - Annotations in the PDF viewer, over EmbedPDF's annotation plugin.
+
+  `@zoobzio/pdf` gains the `annotations` feature, on unless turned off. The annotation tools are tools of the pointer (`use("highlight")`, `underline`, `strikeout`, `squiggly`, `ink`, `free-text`, `note`, `square`, `circle`, `line`, and EmbedPDF's others). The container gains `annotations`, the document's annotations in drawing order (key, page, kind, text, author, selected); `pick(key)` selects one and brings it into view, `note(key, text)` sets its text, `erase(key?)` deletes one or the ones selected, and `can.annotate()` says whether the document may be annotated. Annotations are written into the document, so `save()` carries them.
+
+  `@zoobzio/vue`'s `pdf.vue` gains an `annotations` tool in its toolbar, which opens a panel at the far side of the pages from the outline, inside a `Transition` named `f-data-pdf-slide`: the annotation tools, then a row per annotation that picks it, holds its text, and deletes it. The pages draw EmbedPDF's `AnnotationLayer`; Delete and Backspace delete the selection, and Escape hands the pointer back. `usePdf` gains `annotated`, `annotate`, and `markers`, `utils/pdf` gains `pdfMarkers` and `pdfKind`, and `pdfTools` now takes `annotated` and `annotate` in its options.
+
+  `@zoobzio/nuxt`'s `Pdf` wrapper draws the panel's tools as icons and reads its text in the visitor's locale, with `PDF_KIND_TEXT` for an annotation's kind. `@zoobzio/prose` gains the `pdf.*` messages of the panel, and `@zoobzio/icons` the aliases `annotate`, `circle`, `draw`, `highlight`, `line`, `note`, `square`, `squiggly`, and `text-box`.
+
+- [`4cb1cca`](https://github.com/zoobzio/foundation/commit/4cb1cca126f2fb05b3afe825b59633439e7d4102) Thanks [@zoobzio](https://github.com/zoobzio)! - A PDF viewer, built on EmbedPDF.
+
+  `@zoobzio/pdf` is a new headless service: one document over an EmbedPDF kernel and the engine the consumer lends (`localEngine()` of `@embedpdf/engine`, one for the app). Its config is a feature set (`selection`, `search`, `links`, `outline`, `print`, `save`), each on unless turned off. `load(source)` opens through the reader and resolves once the document shows, waits for its password, or failed, which `status` and `error` then say; `save()` gives the document through the writer; the `bytes` and `url` codecs come with it. `go`, `next`, `previous`, `scale`, `zoomIn`, `zoomOut`, `rotate`, and `use` walk the view, `find` and `hit` search it, and `contents`, `expand`, and `follow` read and walk the outline. The state container holds what a view reads (status, pages, page, zoom, mode, rotation, tool, search, outline), written only where the kernel's own state moved, and `can` mirrors the commands. It runs with no DOM, in Node as in a browser.
+
+  `@zoobzio/vue` gains `pdf.vue`, `usePdf`, `definePdf`, and `utils/pdf` (`pdfTools`, `pdfGroups`, `pdfHost`, `pdfDownload`): a toolbar grouped as a viewer's is, a pager, a zoom readout, a search, the outline's panel, and the pages, drawn by `@embedpdf/vue` over the service's kernel, in a browser, once a document shows.
+
+  `@zoobzio/nuxt` gains `createPdf`, `accessPdf`, the `pdf:loaded`, `pdf:failed`, and `pdf:closed` hooks, and the `Pdf` wrapper, whose tools are icons named in the visitor's locale. `@zoobzio/prose` gains the `pdf.*` messages, and `@zoobzio/icons` the aliases `download`, `fit-page`, `fit-width`, `outline`, `pan`, `pointer`, `print`, `rotate`, `zoom-in`, and `zoom-out`.
+
+- [`904fd9e`](https://github.com/zoobzio/foundation/commit/904fd9e6af20ea6401879cf211058fc20fe5900a) Thanks [@zoobzio](https://github.com/zoobzio)! - A table of contents, and the prose block's `toc` setting.
+
+  `@zoobzio/vue` gains `toc.vue`, `useTocSpy`, `defineToc`, and `utils/toc` (`tocEntries`, `tocVisible`): `entries` listed flat under a `label`, each an anchor to its heading and carrying `data-depth`, with `data-active` on the entries whose sections are on screen and a marker sized and moved to run beside them. `offset` is how much of the top of the page is covered, the document's `scroll-padding-top` where left out.
+
+  The prose block's `draw` gains `toc`, off by default and in `BLOCK_PROSE_DRAW_SCHEMA`, so a builder's form offers it. With it the block draws the table of contents of its tree's headings (`h1` to `h3`, at the top level, each with an `id`) in an `aside` before the text, the text in a `div` of its own, and carries `data-toc` for a stylesheet to set the two side by side. Without it, and for a text with no heading to list, the block draws as it did. `pt.toc` and the `toc` slot reach and replace the table of contents, and `ctx.entries` holds what it lists.
+
+  `@zoobzio/nuxt` gains the `Toc` wrapper, whose entries are NuxtLinks under a label in the visitor's locale, and draws the prose block's through it. `@zoobzio/prose` gains the `toc.label` message.
+
+- [`3418a1e`](https://github.com/zoobzio/foundation/commit/3418a1e4bcc62d314b2911e63bdce39dab65b3ec) Thanks [@zoobzio](https://github.com/zoobzio)! - There are three kinds of dataset, and the services share them. A dataset says what is true of its records and nothing of how they are shown, so one dataset is read by every service that shows records of its kind: a directory by an explorer and a browser, a series by a calendar and a timeline, records by a table.
+
+  `@zoobzio/dataset` defines and builds each kind:
+
+  - `defineRecordsDataset` and `buildRecordsDataset`: records in columns. `{ load, key, columns, currency }`.
+  - `defineDirectoryDataset` and `buildDirectoryDataset`: records in folders. A records dataset's, with `path`, `label`, and `folders`.
+  - `defineSeriesDataset` and `buildSeriesDataset`: records in time. `{ load, key, at, end, label, fields }`. The records are held the earliest first, and the bundle's `timed` is how many have a time that reads.
+
+  A column is one form for every kind, `DataColumn`: `{ key, label, type, align, sortable, sortKey, filterable, operators, defaultOperator, values, read }`. `RECORDS_DATASET`, `DIRECTORY_DATASET`, and `SERIES_DATASET` are each kind's `{ kind, version }`.
+
+  The services no longer define or build a dataset; each opens one. `defineTableDataset`, `defineTimelineDataset`, `defineCalendarDataset`, `defineExplorerDataset`, and their `build…Dataset`, each service's `…_DATASET_KIND`, `…_DATASET_VERSION`, and `…_DATASET_MATCHES`, and their `DatasetDefinition`, `DatasetBundle`, `DatasetConfig`, `DatasetColumn`, and `DatasetField` types are gone. A dataset built before is not read: a build writes its datasets anew.
+
+  - `@zoobzio/table`: `openTableDataset` opens a records dataset. A column of the dataset is a column of the table over its `key`, the rest its `meta`, and it sorts where the dataset says it is `sortable`. A dataset holds no `initialState` and no TanStack column option: a table lays them over the opened config.
+  - `@zoobzio/explorer` and `@zoobzio/browser`: `openExplorerDataset` and `openBrowserDataset` open a directory dataset, its `key` their `fileKey`, and its `label` the explorer's `fileLabel`. A dataset holds no `rootLabel` or `rootLink`: a browser lays them over the opened config.
+  - `@zoobzio/timeline`: `openTimelineDataset` opens a series, and its fetch runs the records the way the timeline that asks does, the latest first by default. A dataset holds no `order`, `group`, or `limit`: they are the timeline's. Records of one time are in the order they were loaded where a timeline runs the earliest first, and the other way round where it runs the latest first.
+  - `@zoobzio/calendar`: `openCalendarDataset` opens a series. A record that is a JSCalendar entry, an `Event` or a `Task` with a `uid`, is the entry, what it recurs by among it; any other record is an event made of its key, its label, its time, and its `end`. A dataset holds no `views`, `view`, or `firstDayOfWeek`: they are the calendar's. The free text of a series looks in what a record is called by default, where a calendar dataset's looked in an entry's description too: a definition's `search` names both. A recurring entry is one record of a timeline, at the time it first starts.
+
+  `@zoobzio/vue`: the timeline block's `draw` takes a `limit`, how many records a batch reads, as a dataset no longer names one.
+
+  `@zoobzio/nuxt` builds a file of an app's `datasets/` by its kind, and loads each dataset into one dataset service whatever reads it, so an explorer and a browser block over one directory, or a calendar and a timeline block over one series, fetch its file once and search one index. `seriesDatasets`, `recordsDatasets`, and `directoryDatasets` name the app's datasets, where `calendarDatasets`, `timelineDatasets`, `tableDatasets`, and `explorerDatasets` did, and `SeriesDatasetName`, `RecordsDatasetName`, and `DirectoryDatasetName` are their types. `defineCalendarBlock` and `defineTimelineBlock` take the app's series, `defineTableBlock` its records datasets, and `defineExplorerBlock` and `defineBrowserBlock` its directories.
+
+- [`fdfab50`](https://github.com/zoobzio/foundation/commit/fdfab508573c5ccbed972478da6357fb945a0e82) Thanks [@zoobzio](https://github.com/zoobzio)! - Table datasets, and a table block over one: a table a visitor searches, sorts, and pages on a site built ahead, with no API behind it.
+
+  `@zoobzio/table` adds `defineTableDataset`, `buildTableDataset`, and `openTableDataset`. A dataset is how an app has its rows, a `load`, the `key` a row is told by, and its `columns` as plain data: the `accessorKey` each reads a row by, TanStack Table's sizes and switches, and the `meta` the table reads. Building one runs the load and indexes the rows through `@zoobzio/dataset` into a bundle of plain JSON: each column that is filtered on or sorted by is a field of the index, compared by the matcher of its `type`, `TABLE_DATASET_MATCHES`, so a `datetime` column is filtered by day and sorted by the instant, and a column's `read` gives what the search holds in place of the property. Opening a bundle gives the config and the actions of a `TableService` whose fetch is answered from it: the rows the free text and the filters leave, in the order the `sorting` gives, a page at a time, with the count of all of them. A column the index holds nothing of does not sort. One open dataset serves any number of tables. The service itself is as it was.
+
+  `@zoobzio/vue` adds the `table` renderer, `block-table.vue`: `{ dataset, heading, clauses }` under the settings `pageSize` and `search`. The block holds the dataset's name alone and opens it through its `load` prop once mounted, so a page carries no rows. `useBlockTable` is the same over a consumer's own component.
+
+  `@zoobzio/nuxt` builds a table dataset as it does a calendar's and a timeline's, by what a file of `datasets/` defines. `defineTableBlock` defines the adapter of a table block over them, `BlockTable` opens the dataset a block names, and `loadTableDataset` and `tableDatasets` read them outside a block.
+
+- [`4dbe6cd`](https://github.com/zoobzio/foundation/commit/4dbe6cdd1fc969b0c7a3ca00cf819c615a4d06a0) Thanks [@zoobzio](https://github.com/zoobzio)! - Timeline datasets, and a timeline block over one: a feed a visitor searches and reads on through on a site built ahead, with no API behind it.
+
+  `@zoobzio/timeline` adds `defineTimelineDataset`, `buildTimelineDataset`, and `openTimelineDataset`. A dataset is how an app has its records, a `load`, the properties they are read by, and how a search reads them: the words the free text is looked for in, a record's name by default, and the fields of the query. Building one runs the load, puts the records in the order the timeline runs, and indexes them through `@zoobzio/dataset` into a bundle of plain JSON; opening a bundle gives the config and the actions of a `TimelineService` whose fetch is answered from it a batch at a time, the cursor how many records came before. One open dataset serves any number of timelines.
+
+  `@zoobzio/dataset` is new: what every kind of dataset has in common, between `@zoobzio/search` and a `@zoobzio/query`. A `Field` is a field of the index with the `label` a query calls it by and the `values` its value stage suggests, and `Searching` the part of a definition that names the words, the stop words, and the fields. `buildDataset(records, definition, options)` builds what every bundle holds, its kind, version, and stamp, what the query calls each field, and the index; `openDataset(bundle, options)` checks the kind and the version, opens the index, and answers with the query's fields, literals, and `searchable` over it. `@zoobzio/calendar` builds and opens its dataset through it, with no change to what it takes or builds, and depends on it in place of `@zoobzio/search`.
+
+  `@zoobzio/vue` adds the `timeline` renderer, `block-timeline.vue`: `{ dataset, heading, clauses }` under the settings `group` and `search`. The block holds the dataset's name alone and opens it through its `load` prop once mounted, so a page carries no records. `useBlockTimeline` is the same over a consumer's own component.
+
+  `@zoobzio/nuxt` builds a timeline dataset as it does a calendar's, by what a file of `datasets/` defines. `defineTimelineBlock` defines the adapter of a timeline block over them, `BlockTimeline` opens the dataset a block names, and `loadTimelineDataset` and `timelineDatasets` read them outside a block.
+
+- Updated dependencies [[`c45ef51`](https://github.com/zoobzio/foundation/commit/c45ef51795ef48dc5077b5c551309159328f77ae), [`da7c767`](https://github.com/zoobzio/foundation/commit/da7c767c3bbed46ea75f950926b37c5ca1722378), [`6edd7c2`](https://github.com/zoobzio/foundation/commit/6edd7c221ad882c4295bfb831493d24dea921044), [`a2c1777`](https://github.com/zoobzio/foundation/commit/a2c177703cc46e57a55276118b957f6d8e8a1281), [`0bfc9bf`](https://github.com/zoobzio/foundation/commit/0bfc9bfe4116acfddbc24d7c5b92941704572589), [`49d6d5e`](https://github.com/zoobzio/foundation/commit/49d6d5eedd826017be8f403c0eb70dc284d9c999), [`aa479c7`](https://github.com/zoobzio/foundation/commit/aa479c72fb3ec0475a08bb7a3a58b4053cc4b69a), [`e37c8f2`](https://github.com/zoobzio/foundation/commit/e37c8f2ce53e892591627e7159a5d5327d9aa98f), [`4cb1cca`](https://github.com/zoobzio/foundation/commit/4cb1cca126f2fb05b3afe825b59633439e7d4102), [`904fd9e`](https://github.com/zoobzio/foundation/commit/904fd9e6af20ea6401879cf211058fc20fe5900a), [`25025bd`](https://github.com/zoobzio/foundation/commit/25025bd32d964b79472e7ed8b7092e584ec36785), [`8d6454f`](https://github.com/zoobzio/foundation/commit/8d6454f1085b879d88dea5c492fc0e9755e674d3), [`3418a1e`](https://github.com/zoobzio/foundation/commit/3418a1e4bcc62d314b2911e63bdce39dab65b3ec), [`fdfab50`](https://github.com/zoobzio/foundation/commit/fdfab508573c5ccbed972478da6357fb945a0e82), [`4dbe6cd`](https://github.com/zoobzio/foundation/commit/4dbe6cdd1fc969b0c7a3ca00cf819c615a4d06a0)]:
+  - @zoobzio/vue@0.1.18
+  - @zoobzio/browser@0.1.18
+  - @zoobzio/dataset@0.1.18
+  - @zoobzio/calendar@0.1.18
+  - @zoobzio/table@0.1.18
+  - @zoobzio/timeline@0.1.18
+  - @zoobzio/explorer@0.1.18
+  - @zoobzio/pdf@0.1.18
+  - @zoobzio/prose@0.1.18
+  - @zoobzio/icons@0.1.18
+  - @zoobzio/kit@0.1.18
+  - @zoobzio/query@0.1.18
+  - @zoobzio/sync@0.1.18
+  - @zoobzio/form@0.1.18
+  - @zoobzio/editor@0.1.18
+  - @zoobzio/code@0.1.18
+  - @zoobzio/views@0.1.18
+  - @zoobzio/blocks@0.1.18
+  - @zoobzio/pages@0.1.18
+  - @zoobzio/theme@0.1.18
+
 ## 0.1.17
 
 ### Patch Changes

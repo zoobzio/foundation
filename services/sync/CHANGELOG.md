@@ -1,5 +1,12 @@
 # @zoobzio/sync
 
+## 0.1.18
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @zoobzio/kit@0.1.18
+
 ## 0.1.17
 
 ### Patch Changes

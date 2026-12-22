@@ -1,6 +1,6 @@
 {
   "name": "@zoobzio/dataset",
-  "version": "0.1.17",
+  "version": "0.1.18",
   "description": "Headless dataset service: the records of a service built ahead, as an app is built, loaded once for every service that reads them, with the index a search of them is answered from and the fields a query filters on. No framework dependency.",
   "license": "MIT",
   "author": {

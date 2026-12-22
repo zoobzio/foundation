@@ -1,6 +1,6 @@
 {
   "name": "@zoobzio/browser",
-  "version": "0.1.17",
+  "version": "0.1.18",
   "description": "Headless data browser service: folder trail navigation, file sort, selection, action joins, a query over the columns, and datasets built ahead. No framework dependency.",
   "license": "MIT",
   "author": {
