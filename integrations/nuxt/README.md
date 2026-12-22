@@ -597,7 +597,8 @@ A block is also edited where it is drawn, where its renderer is
 [`write`](../../services/blocks/#writing-back): in `BlockEditor`, and in
 a `Blocks` or the regions of a `Page` that are `editing`
 (`:pt="{ blocks: () => ({ editing: true }) }"` on a `Page`, whose draft
-then drifts with each edit). `BlockHero` is: a press on its words opens
+then drifts with each edit). `BlockProse` is, its text written in the
+layer's `Editor`, and `BlockHero` is: a press on its words opens
 the layer's `Editor` over them, with its icon toolbar, and its picture
 opens a popover holding `BlockMediaInput`, which names a picture by its
 address, each label in the visitor's locale (`blockMedia.*`). An app

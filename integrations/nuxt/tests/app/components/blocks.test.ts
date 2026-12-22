@@ -132,6 +132,24 @@ describe("block wrappers", () => {
     );
   });
 
+  it("the prose block, edited, writes in the layer's editor", async () => {
+    const wrapper = mount(BlockProse, {
+      props: { tree, editing: true },
+      attachTo: document.body,
+    });
+    const text = wrapper.get(".f-block-prose-body");
+    expect(text.get("[data-prose] p").text()).toBe("Grace and peace.");
+    await text.trigger("click");
+    await flushPromises();
+    // The layer's editor: each tool draws its icon.
+    expect(
+      wrapper
+        .find(".f-data-editor .f-data-editor-tool svg[data-icon]")
+        .exists(),
+    ).toBe(true);
+    wrapper.unmount();
+  });
+
   it("the hero block renders its body through the app's prose, and its actions through NuxtLink", () => {
     const wrapper = mount(BlockHero, {
       props: {

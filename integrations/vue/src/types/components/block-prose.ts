@@ -1,9 +1,11 @@
 import type { DeepPartial } from "@zoobzio/blocks";
 import type { Components } from "@prosary/vue";
+import type { BlockWriter } from "./blocks";
+import type { EditorEmits, EditorProps } from "./editor";
 import type { TocProps } from "./toc";
 import type { TocLink } from "../common";
 import type { Root } from "hast";
-import type { Passthrough, PT, Rendered } from "../passthrough";
+import type { Passthrough, PT, Rendered, RenderedIter } from "../passthrough";
 import type { HTMLAttributes, VNode } from "vue";
 
 /**
@@ -13,6 +15,15 @@ import type { HTMLAttributes, VNode } from "vue";
 export type BlockProseContent = {
   tree: Root;
 };
+
+/**
+ * What an edit of the prose block changed of what it draws: its `tree`,
+ * as it was written.
+ */
+export type BlockProseEdit = Partial<BlockProseContent>;
+
+/** The editor of the prose block's text: its service, over the tree. */
+export type BlockProseEditor = BlockWriter;
 
 /**
  * Every setting of the prose block. `width` is the measure the text runs
@@ -40,21 +51,39 @@ export type BlockProseDocumentProps = {
  * default, whose `components` a `pt` names, or another component through
  * `as`. `toc` renders the table of contents: the package's by default,
  * over the entries of the tree's headings, or another component through
- * `as`.
+ * `as`. `editor` is drawn only while the block is edited: the editor the
+ * text is written in, built for the service of the tree.
  */
 export type BlockProsePassthrough = {
   root: Passthrough<HTMLAttributes>;
   document: Rendered<BlockProseDocumentProps>;
   toc: Rendered<TocProps>;
+  editor: RenderedIter<BlockProseEditor, EditorProps<Root, Root>, EditorEmits>;
 };
 
 /**
  * Props of the prose block: what it draws, its settings over the
- * defaults, and passthrough.
+ * defaults, whether it is being edited, and passthrough.
  */
 export type BlockProseProps = BlockProseContent & {
   draw?: DeepPartial<BlockProseDraw>;
+  /**
+   * Whether the block is edited where it is drawn: a click on its text
+   * opens the editor over it. The block holds nothing of what is edited:
+   * it emits `edit`, and draws what it is handed back. While it is, the
+   * text stands in a `div` (`f-block-prose-body`) whether the block
+   * draws its contents or not.
+   */
+  editing?: boolean;
   pt?: PT<BlockProsePassthrough>;
+};
+
+/**
+ * Emits of the prose block. `edit` is what an edit changed of what the
+ * block draws, as it is made: the tree with each change of the text.
+ */
+export type BlockProseEmits = {
+  edit: [content: BlockProseEdit];
 };
 
 /**
@@ -66,6 +95,14 @@ export type BlockProseContext = {
   tree: Root;
   draw: BlockProseDraw;
   entries: TocLink[];
+  /** Whether the block is edited where it is drawn. */
+  editing: boolean;
+  /** The editor of the text, while it is being written. */
+  editor: BlockProseEditor | null;
+  /** Opens the editor over the text. Nothing unless the block is edited. */
+  write: () => void;
+  /** Closes the editor of the text. */
+  done: () => void;
   el: HTMLElement | null;
   settings: BlockProsePassthrough;
 };

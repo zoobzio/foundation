@@ -33,7 +33,7 @@ import { blockProps, blockRenderers } from "../utils/blocks";
  * component, over the schema of its `draw`.
  */
 const CATALOGUE: BlockRenderers = blockRenderers(BLOCK_DRAW_SCHEMAS, {
-  prose: { component: BlockProse },
+  prose: { component: BlockProse, editable: true },
   hero: { component: BlockHero, editable: true },
   cards: { component: BlockCards },
   list: { component: BlockList },

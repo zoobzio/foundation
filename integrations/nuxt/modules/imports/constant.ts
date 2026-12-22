@@ -511,10 +511,13 @@ export const VUE_TYPES = {
   ],
   "components/block-prose": [
     "BlockProseContent",
+    "BlockProseEdit",
+    "BlockProseEditor",
     "BlockProseDraw",
     "BlockProseDocumentProps",
     "BlockProsePassthrough",
     "BlockProseProps",
+    "BlockProseEmits",
     "BlockProseContext",
     "BlockProseSlots",
   ],

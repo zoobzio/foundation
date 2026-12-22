@@ -77,7 +77,7 @@ export const useBlockWriter = (options: {
       `${uid}-body`,
       {},
       reactive(createEditorState()),
-      hast
+      hast,
     );
     service.load(toValue(options.tree));
     service.on("updated", () => {
@@ -117,7 +117,7 @@ export const useBlockWriter = (options: {
     () => toValue(options.editing),
     (on) => {
       if (!on) done();
-    }
+    },
   );
 
   onBeforeUnmount(done);

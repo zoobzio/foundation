@@ -914,6 +914,20 @@ say, stands in through `as`. It reaches the hero through the blocks'
 />
 ```
 
+The prose block is edited the same way. While `editing`, its text
+stands in a `div` (`f-block-prose-body`, with `data-editable`) whether
+it draws its contents or not, and a press on it, or Enter with it
+focused, opens the editor over the text; the tree is emitted with each
+change, as `{ tree }`, and Escape or a press anywhere else closes it.
+`pt.editor` reaches the editor. The editor writes what its extensions
+know, so a heading it wrote has no `id`: an adapter whose blocks draw
+their contents gives each heading one in its `fetch`, and the contents
+then follow the text as it is written.
+
+Both write through `useBlockWriter`, which is the editor over a block's
+rich text, what opens it, and what closes it: a renderer of an app's own
+writes its text with it.
+
 With `toc` in its `draw`, the prose block draws a table of contents of
 its text before it: an `aside` (`f-block-prose-toc`) holding `toc.vue`,
 then the text in a `div` (`f-block-prose-body`), and `data-toc` on the
