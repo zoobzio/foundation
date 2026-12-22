@@ -542,6 +542,8 @@ export const VUE_TYPES = {
     "BlockMedia",
     "BlockBody",
     "BlockProseDocument",
+    "BlockWriter",
+    "BlockWriterSurface",
     "BlockRenderer",
     "BlockRenderers",
     "BlockView",

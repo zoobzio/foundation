@@ -43,7 +43,7 @@ const picker = defineSelect({
 ```
 src/
   components/        — interactive components (34) plus the stateless data components: the table (table.vue and its table-* parts), the form (form.vue, form-field.vue, and form-group.vue), the browser (browser.vue and its browser-* parts), the explorer (explorer.vue, over tree.vue), the editor (editor.vue), the code editor (code.vue), the PDF viewer (pdf.vue), the calendar (calendar.vue), the timeline (timeline.vue), the saved views (views.vue), the blocks (blocks.vue, its block-* renderers, and block-editor.vue), and the page (page.vue)
-  composables/       — usePassthrough, useForward, useModel, useContext, useSelection, useSearch, useScroller, useTocSpy, useDrag, useKeywords, usePaginate, useServiceRefs, useServiceEmits, useSync, useEditor, useCode, usePdf, useCalendar, useTimeline, useBlocks, usePage
+  composables/       — usePassthrough, useForward, useModel, useContext, useSelection, useSearch, useScroller, useTocSpy, useDrag, useKeywords, usePaginate, useServiceRefs, useServiceEmits, useSync, useEditor, useCode, usePdf, useCalendar, useTimeline, useBlocks, useBlockWriter, usePage
   definitions/       — define<Name>(definition | source) constructors
   types/             — common, events, passthrough (Passthrough, Rendered, PT), forward, slots, context, definition, wrap; per-component types in core/
   utils/             — passthrough merge, forward render, part (renders a Rendered part's `as`), wrap (a component with a pt layer and slot defaults), define runtime, date, file, keywords, paginate, table, browser, explorer, sync, editor, code, pdf, calendar, timeline, blocks, toc, page

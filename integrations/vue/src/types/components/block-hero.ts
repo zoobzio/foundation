@@ -3,7 +3,7 @@ import type {
   BlockMediaInputEmits,
   BlockMediaInputProps,
 } from "./block-media-input";
-import type { BlockMedia, BlockProseDocument } from "./blocks";
+import type { BlockMedia, BlockProseDocument, BlockWriter } from "./blocks";
 import type { EditorEmits, EditorProps } from "./editor";
 import type { PopoverEmits, PopoverProps } from "./popover";
 import type { Link, LinkProps } from "../common";
@@ -14,7 +14,6 @@ import type {
   Rendered,
   RenderedIter,
 } from "../passthrough";
-import type { Service as EditorService } from "@zoobzio/editor";
 import type { Root } from "hast";
 import type {
   ButtonHTMLAttributes,
@@ -44,7 +43,7 @@ export type BlockHeroContent = {
 export type BlockHeroEdit = Partial<Pick<BlockHeroContent, "body" | "media">>;
 
 /** The editor of the hero block's body: its service, over the tree. */
-export type BlockHeroEditor = EditorService<Root, Root>;
+export type BlockHeroEditor = BlockWriter;
 
 /**
  * Every setting of the hero block, each carried as a `data-` attribute

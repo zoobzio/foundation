@@ -15,6 +15,7 @@ import type { BlockTimelineContent, BlockTimelineDraw } from "./block-timeline";
 import type { Definition } from "../definition";
 import type { Passthrough, PassthroughIter, PT } from "../passthrough";
 import type { Events, RendererKey, Resolved, Service } from "@zoobzio/blocks";
+import type { Service as EditorService } from "@zoobzio/editor";
 import type { Root } from "hast";
 import type { Component, HTMLAttributes, VNode } from "vue";
 import type { ZodObject } from "zod";
@@ -51,6 +52,19 @@ export type BlockMedia = {
  * tree.
  */
 export type BlockBody = string | Root;
+
+/**
+ * The editor of a block's rich text, while it is written where it is
+ * drawn: its service, over the tree the block draws.
+ */
+export type BlockWriter = EditorService<Root, Root>;
+
+/**
+ * What draws the editor of a block's rich text, as the block holds it:
+ * a component that serves `activate` on its `ctx`, as the package's
+ * editor does, is turned on as it is drawn.
+ */
+export type BlockWriterSurface = { ctx?: { activate?: () => void } };
 
 /** Props of what renders a body that is a tree. */
 export type BlockProseDocument = BlockProseDocumentProps;
