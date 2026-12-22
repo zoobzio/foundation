@@ -789,7 +789,7 @@ listed by a timeline block beside it.
 const news = defineTimelineBlock({ label: "News", draw: { limit: 8 } });
 const notices = defineTimelineBlock({
   label: "Notices",
-  draw: { group: "month", search: false },
+  draw: { group: "month", search: { show: false } },
   clauses: [{ kind: "filter", key: "topic", value: "Notice" }],
 });
 ```
@@ -804,6 +804,19 @@ const refunds = defineTableBlock({
   label: "Refunds",
   draw: { pageSize: 5 },
   clauses: [{ kind: "filter", key: "status", value: "Refunded" }],
+});
+```
+
+Every dataset block's `draw` has a `search` and a `refresh`. `search` is
+`{ show, mode }`: `mode: "text"` draws a plain input that searches the
+dataset's free text as it is typed, in place of the autocomplete, which
+stays the default. `refresh` draws the refresh button, and is off by
+default, as a dataset built ahead has nothing new to fetch.
+
+```ts
+const directory = defineTableBlock({
+  label: "Directory",
+  draw: { search: { mode: "text" } },
 });
 ```
 
@@ -834,7 +847,7 @@ browser, a folder at a time.
 const assets = defineExplorerBlock({ label: "Assets" });
 const images = defineExplorerBlock({
   label: "Images",
-  draw: { search: false },
+  draw: { search: { show: false } },
   clauses: [{ kind: "filter", key: "kind", value: "Image" }],
 });
 ```

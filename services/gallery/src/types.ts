@@ -215,6 +215,12 @@ export type Config<T extends RecordData> = {
    */
   searchable?: boolean;
   /**
+   * Whether a UI renders the refresh, and the sync menu behind it where
+   * the service has a sync. Defaults to `true`. A hint for the view layer
+   * only: `fetch()` and the sync stay live for imperative use.
+   */
+  refreshable?: boolean;
+  /**
    * The sync's config, handed to it as given: the intervals a visitor may
    * pick from, and the one the gallery starts on. Read only where the
    * actions name a `refresh`.
@@ -343,6 +349,7 @@ export type Service<T extends RecordData> = {
   /** How many records a page holds. */
   readonly pageSize: number;
   readonly searchable: boolean;
+  readonly refreshable: boolean;
   readonly locale: string;
   readonly currency: string;
   readonly timeZone: string;

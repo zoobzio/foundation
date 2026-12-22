@@ -51,7 +51,7 @@ export const useBlockGallery = (
   const open = async () => {
     const mine = ++turn;
     const { dataset, clauses } = toValue(content);
-    const { pageSize, search } = toValue(draw);
+    const { pageSize, search, refresh } = toValue(draw);
     const opener = toValue(load);
     status.value = "pending";
     error.value = null;
@@ -63,7 +63,8 @@ export const useBlockGallery = (
         ...opened.config,
         ...(pageSize !== "default" && { pageSize }),
         ...(clauses?.length && { initialClauses: clauses }),
-        ...(!search && { searchable: false }),
+        ...(!search.show && { searchable: false }),
+        ...(!refresh && { refreshable: false }),
       };
       const service = new GalleryService<BlockGalleryRecord>(
         `block-gallery-${++made}`,
@@ -87,8 +88,8 @@ export const useBlockGallery = (
     watch(
       () => {
         const { dataset, clauses } = toValue(content);
-        const { pageSize, search } = toValue(draw);
-        return JSON.stringify([dataset, clauses, pageSize, search]);
+        const { pageSize, search, refresh } = toValue(draw);
+        return JSON.stringify([dataset, clauses, pageSize, search, refresh]);
       },
       () => void open(),
       { immediate: true },

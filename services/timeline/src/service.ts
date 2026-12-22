@@ -177,6 +177,9 @@ export class TimelineService<T extends RecordData> implements Service<T> {
   get selected(): string | null {
     return this.state.selected;
   }
+  get refreshable(): boolean {
+    return this.config.refreshable ?? true;
+  }
   get searchable(): boolean {
     const { searchable, fields, literals } = this.config;
     return searchable ?? (fields !== undefined || literals !== undefined);

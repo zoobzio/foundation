@@ -10,11 +10,11 @@ import Explorer from "./explorer.vue";
 import Primitive from "./primitive.vue";
 
 import { computed, useTemplateRef } from "vue";
-import { merge } from "@zoobzio/blocks";
 import { useBlockExplorer } from "../composables/block-explorer";
 import { useContext } from "../composables/context";
 import { usePassthrough } from "../composables/passthrough";
 import { BLOCK_EXPLORER_DRAW } from "../constants/blocks";
+import { blockDraw } from "../utils/blocks";
 </script>
 
 <script setup lang="ts">
@@ -23,7 +23,7 @@ const { dataset, heading, clauses, load, draw, pt } =
 
 const el = useTemplateRef<HTMLElement>("el");
 
-const drawn = computed(() => merge(BLOCK_EXPLORER_DRAW, draw));
+const drawn = computed(() => blockDraw(BLOCK_EXPLORER_DRAW, draw));
 
 const { explorer, status, error } = useBlockExplorer(
   () => ({ dataset, clauses }),
@@ -38,6 +38,7 @@ const settings = usePassthrough<BlockExplorerPassthrough>(() => ({
     heading: {},
     explorer: {
       as: Explorer,
+      searchMode: drawn.value.search.mode,
       ...(explorer.value && { service: explorer.value }),
     },
   },

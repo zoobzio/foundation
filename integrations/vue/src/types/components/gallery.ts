@@ -1,4 +1,5 @@
 import type { AutocompleteEmits, AutocompleteProps } from "./autocomplete";
+import type { SearchMode, TextSearchProps } from "./text-search";
 import type { BlockMedia } from "./blocks";
 import type { FabEmits, FabProps } from "./fab";
 import type { MenuEmits, MenuItem, MenuProps } from "./menu";
@@ -95,6 +96,7 @@ export interface GallerySortItem extends MenuItem {
  */
 export type GalleryPassthrough<T extends RecordData> = {
   search: Rendered<AutocompleteProps, AutocompleteEmits>;
+  searchText: Rendered<TextSearchProps>;
   sortMenu: Rendered<MenuProps<GallerySortItem>, MenuEmits<GallerySortItem>>;
   sortTrigger: Rendered<FabProps>;
   refresh: Rendered<FabProps, FabEmits>;
@@ -118,6 +120,12 @@ export type GalleryPassthrough<T extends RecordData> = {
  */
 export type GalleryProps<T extends RecordData> = {
   service: Service<T>;
+  /**
+   * What the search is drawn as: `query`, the autocomplete over the
+   * whole query, or `text`, a plain input that searches the free text as
+   * it is typed. Defaults to `query`.
+   */
+  searchMode?: SearchMode;
   card?: GalleryCard<T>;
   pt?: PT<GalleryPassthrough<T>>;
 };

@@ -1,4 +1,5 @@
 import type { ExplorerProps } from "./explorer";
+import type { BlockSearchDraw } from "./blocks";
 import type { Passthrough, PT, Rendered } from "../passthrough";
 import type { DeepPartial } from "@zoobzio/blocks";
 import type { Clause } from "@zoobzio/query";
@@ -21,11 +22,13 @@ export type BlockExplorerContent = {
 };
 
 /**
- * Every setting of the explorer block. `search` is whether the search is
- * drawn, where the dataset has one.
+ * Every setting of the explorer block. `search` is whether the search is drawn, where
+ * the dataset has one, and what as; `refresh` is whether the refresh is
+ * drawn, which a dataset built ahead has no use for.
  */
 export type BlockExplorerDraw = {
-  search: boolean;
+  search: BlockSearchDraw;
+  refresh: boolean;
 };
 
 /**

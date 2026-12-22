@@ -50,7 +50,7 @@ export const useBlockTable = (
   const open = async () => {
     const mine = ++turn;
     const { dataset, clauses } = toValue(content);
-    const { pageSize, search } = toValue(draw);
+    const { pageSize, search, refresh } = toValue(draw);
     const opener = toValue(load);
     status.value = "pending";
     error.value = null;
@@ -67,8 +67,12 @@ export const useBlockTable = (
           },
         }),
         ...(clauses?.length && { initialClauses: clauses }),
-        ...(!search && {
-          permissions: { ...opened.config.permissions, search: false },
+        ...((!search.show || !refresh) && {
+          permissions: {
+            ...opened.config.permissions,
+            ...(!search.show && { search: false }),
+            ...(!refresh && { refresh: false }),
+          },
         }),
       };
       const service = new TableService<RowData>(

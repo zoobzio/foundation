@@ -12,16 +12,18 @@ import BrowserFiles from "./browser-files.vue";
 import BrowserFolders from "./browser-folders.vue";
 import BrowserHead from "./browser-head.vue";
 import Autocomplete from "./autocomplete.vue";
+import TextSearch from "./text-search.vue";
 import Fab from "./fab.vue";
 import Menu from "./menu.vue";
 
 import Primitive from "./primitive.vue";
 
-import { useTemplateRef } from "vue";
+import { computed, useTemplateRef } from "vue";
 import { useServiceEmits } from "../composables/events";
 import { useForward } from "../composables/forward";
 import { useRefs } from "../composables/ref";
 import { usePassthrough } from "../composables/passthrough";
+import { isSearchShown } from "../utils/text-search";
 import { useContext } from "../composables/context";
 import { useSync } from "../composables/sync";
 import { sortItems } from "../utils/browser";
@@ -37,7 +39,7 @@ import {
 </script>
 
 <script setup lang="ts" generic="T">
-const { service, pt } = defineProps<BrowserProps<T>>();
+const { service, searchMode = "query", pt } = defineProps<BrowserProps<T>>();
 
 const emit = defineEmits<BrowserEmits<T>>();
 
@@ -51,11 +53,23 @@ const el = useTemplateRef<HTMLDivElement>("el");
 const { folders, hasSelection, isEmpty, isFiltered, colSpan, sortableColumns } =
   useRefs(service);
 
+// Whether the search is drawn: in the mode it is asked for, where the
+// query takes what that mode writes.
+const searching = computed(() =>
+  isSearchShown(service.query, service.searchable, searchMode),
+);
+
 const settings = usePassthrough<BrowserPassthrough>(() => ({
   pt,
   recipes: {
     search: {
       as: Autocomplete,
+      service: service.query,
+      placeholder: BROWSER_SEARCH_PLACEHOLDER,
+    },
+    // The plain input the search is where its mode is `text`.
+    searchText: {
+      as: TextSearch,
       service: service.query,
       placeholder: BROWSER_SEARCH_PLACEHOLDER,
     },
@@ -139,8 +153,17 @@ const { Head, Folders, Files } = useForward({
   >
     <slot name="toolbar" v-bind="ctx">
       <div class="f-group f-data-browser-toolbar">
-        <slot v-if="service.searchable" name="search" v-bind="ctx">
-          <Primitive v-bind="settings.search" class="f-data-browser-search" />
+        <slot v-if="searching" name="search" v-bind="ctx">
+          <Primitive
+            v-if="searchMode === 'text'"
+            v-bind="settings.searchText"
+            class="f-data-browser-search"
+          />
+          <Primitive
+            v-else
+            v-bind="settings.search"
+            class="f-data-browser-search"
+          />
         </slot>
         <Primitive v-if="sortableColumns.length" v-bind="settings.sortMenu">
           <slot name="sort" v-bind="ctx">
@@ -153,23 +176,25 @@ const { Head, Folders, Files } = useForward({
             <slot name="sortAppend" v-bind="{ ...ctx, item }" />
           </template>
         </Primitive>
-        <Primitive v-if="service.sync" v-bind="settings.syncMenu">
-          <slot name="refresh" v-bind="ctx">
+        <template v-if="service.refreshable">
+          <Primitive v-if="service.sync" v-bind="settings.syncMenu">
+            <slot name="refresh" v-bind="ctx">
+              <Primitive v-bind="settings.refresh" />
+            </slot>
+            <template v-if="slots.syncPrepend" #itemPrepend="{ item }">
+              <slot name="syncPrepend" v-bind="{ ...ctx, item }" />
+            </template>
+            <template v-if="slots.syncLabel" #itemLabel="{ item }">
+              <slot name="syncLabel" v-bind="{ ...ctx, item }" />
+            </template>
+            <template v-if="slots.syncAppend" #itemAppend="{ item }">
+              <slot name="syncAppend" v-bind="{ ...ctx, item }" />
+            </template>
+          </Primitive>
+          <slot v-else name="refresh" v-bind="ctx">
             <Primitive v-bind="settings.refresh" />
           </slot>
-          <template v-if="slots.syncPrepend" #itemPrepend="{ item }">
-            <slot name="syncPrepend" v-bind="{ ...ctx, item }" />
-          </template>
-          <template v-if="slots.syncLabel" #itemLabel="{ item }">
-            <slot name="syncLabel" v-bind="{ ...ctx, item }" />
-          </template>
-          <template v-if="slots.syncAppend" #itemAppend="{ item }">
-            <slot name="syncAppend" v-bind="{ ...ctx, item }" />
-          </template>
-        </Primitive>
-        <slot v-else name="refresh" v-bind="ctx">
-          <Primitive v-bind="settings.refresh" />
-        </slot>
+        </template>
       </div>
     </slot>
 

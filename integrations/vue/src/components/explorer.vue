@@ -11,6 +11,7 @@ import type { ExplorerNode } from "@zoobzio/explorer";
 import type { FlattenedItem } from "reka-ui";
 
 import Autocomplete from "./autocomplete.vue";
+import TextSearch from "./text-search.vue";
 import Checkbox from "./checkbox.vue";
 import Fab from "./fab.vue";
 import Menu from "./menu.vue";
@@ -24,6 +25,7 @@ import { computed, useTemplateRef } from "vue";
 import { useServiceEmits } from "../composables/events";
 import { useRefs } from "../composables/ref";
 import { usePassthrough } from "../composables/passthrough";
+import { isSearchShown } from "../utils/text-search";
 import { useContext } from "../composables/context";
 import { useSync } from "../composables/sync";
 import { cell } from "../utils/format";
@@ -49,7 +51,7 @@ import {
 </script>
 
 <script setup lang="ts" generic="T">
-const { service, pt } = defineProps<ExplorerProps<T>>();
+const { service, searchMode = "query", pt } = defineProps<ExplorerProps<T>>();
 
 const emit = defineEmits<ExplorerEmits<T>>();
 
@@ -78,11 +80,23 @@ const {
 
 const columns = computed(() => cellColumns(service));
 
+// Whether the search is drawn: in the mode it is asked for, where the
+// query takes what that mode writes.
+const searching = computed(() =>
+  isSearchShown(service.query, service.searchable, searchMode),
+);
+
 const settings = usePassthrough<ExplorerPassthrough<T>>(() => ({
   pt,
   recipes: {
     search: {
       as: Autocomplete,
+      service: service.query,
+      placeholder: EXPLORER_SEARCH_PLACEHOLDER,
+    },
+    // The plain input the search is where its mode is `text`.
+    searchText: {
+      as: TextSearch,
       service: service.query,
       placeholder: EXPLORER_SEARCH_PLACEHOLDER,
     },
@@ -201,8 +215,17 @@ const slots = defineSlots<ExplorerSlots<T>>();
   >
     <slot name="toolbar" v-bind="ctx">
       <div class="f-group f-explorer-toolbar">
-        <slot v-if="service.searchable" name="search" v-bind="ctx">
-          <Primitive v-bind="settings.search" class="f-explorer-search" />
+        <slot v-if="searching" name="search" v-bind="ctx">
+          <Primitive
+            v-if="searchMode === 'text'"
+            v-bind="settings.searchText"
+            class="f-explorer-search"
+          />
+          <Primitive
+            v-else
+            v-bind="settings.search"
+            class="f-explorer-search"
+          />
         </slot>
         <Primitive v-if="sortableColumns.length" v-bind="settings.sortMenu">
           <slot name="sort" v-bind="ctx">
@@ -215,23 +238,25 @@ const slots = defineSlots<ExplorerSlots<T>>();
             <slot name="sortAppend" v-bind="{ ...ctx, item }" />
           </template>
         </Primitive>
-        <Primitive v-if="service.sync" v-bind="settings.syncMenu">
-          <slot name="refresh" v-bind="ctx">
+        <template v-if="service.refreshable">
+          <Primitive v-if="service.sync" v-bind="settings.syncMenu">
+            <slot name="refresh" v-bind="ctx">
+              <Primitive v-bind="settings.refresh" />
+            </slot>
+            <template v-if="slots.syncPrepend" #itemPrepend="{ item }">
+              <slot name="syncPrepend" v-bind="{ ...ctx, item }" />
+            </template>
+            <template v-if="slots.syncLabel" #itemLabel="{ item }">
+              <slot name="syncLabel" v-bind="{ ...ctx, item }" />
+            </template>
+            <template v-if="slots.syncAppend" #itemAppend="{ item }">
+              <slot name="syncAppend" v-bind="{ ...ctx, item }" />
+            </template>
+          </Primitive>
+          <slot v-else name="refresh" v-bind="ctx">
             <Primitive v-bind="settings.refresh" />
           </slot>
-          <template v-if="slots.syncPrepend" #itemPrepend="{ item }">
-            <slot name="syncPrepend" v-bind="{ ...ctx, item }" />
-          </template>
-          <template v-if="slots.syncLabel" #itemLabel="{ item }">
-            <slot name="syncLabel" v-bind="{ ...ctx, item }" />
-          </template>
-          <template v-if="slots.syncAppend" #itemAppend="{ item }">
-            <slot name="syncAppend" v-bind="{ ...ctx, item }" />
-          </template>
-        </Primitive>
-        <slot v-else name="refresh" v-bind="ctx">
-          <Primitive v-bind="settings.refresh" />
-        </slot>
+        </template>
       </div>
     </slot>
 

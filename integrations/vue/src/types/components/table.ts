@@ -1,4 +1,5 @@
 import type { AutocompleteEmits, AutocompleteProps } from "./autocomplete";
+import type { SearchMode, TextSearchProps } from "./text-search";
 import type { FabEmits, FabProps } from "./fab";
 import type { MenuEmits, MenuProps } from "./menu";
 import type { PaginationEmits, PaginationProps } from "./pagination";
@@ -27,6 +28,7 @@ import type { VNode } from "vue";
  */
 export type TablePassthrough = {
   search: Rendered<AutocompleteProps, AutocompleteEmits>;
+  searchText: Rendered<TextSearchProps>;
   refresh: Rendered<FabProps, FabEmits>;
   syncMenu: Rendered<MenuProps<SyncItem>, MenuEmits<SyncItem>>;
   scroller: Rendered<ScrollerProps>;
@@ -40,6 +42,12 @@ export type TablePassthrough = {
  */
 export type TableProps<T extends RowData> = {
   service: Service<T>;
+  /**
+   * What the search is drawn as: `query`, the autocomplete over the
+   * whole query, or `text`, a plain input that searches the free text as
+   * it is typed. Defaults to `query`.
+   */
+  searchMode?: SearchMode;
   pt?: PT<TablePassthrough> & {
     head?: PT<TableHeadPassthrough<T>>;
     body?: PT<TableBodyPassthrough<T>>;

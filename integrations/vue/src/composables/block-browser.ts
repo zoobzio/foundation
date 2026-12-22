@@ -51,7 +51,7 @@ export const useBlockBrowser = (
   const open = async () => {
     const mine = ++turn;
     const { dataset, clauses } = toValue(content);
-    const { search } = toValue(draw);
+    const { search, refresh } = toValue(draw);
     const opener = toValue(load);
     status.value = "pending";
     error.value = null;
@@ -62,7 +62,8 @@ export const useBlockBrowser = (
       const config: Config<BlockBrowserFile> = {
         ...opened.config,
         ...(clauses?.length && { initialClauses: clauses }),
-        ...(!search && { searchable: false }),
+        ...(!search.show && { searchable: false }),
+        ...(!refresh && { refreshable: false }),
       };
       const service = new BrowserService<BlockBrowserFile>(
         `block-browser-${++made}`,

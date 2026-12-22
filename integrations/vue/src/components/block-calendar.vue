@@ -10,11 +10,11 @@ import Calendar from "./calendar.vue";
 import Primitive from "./primitive.vue";
 
 import { computed, useTemplateRef } from "vue";
-import { merge } from "@zoobzio/blocks";
 import { useBlockCalendar } from "../composables/block-calendar";
 import { useContext } from "../composables/context";
 import { usePassthrough } from "../composables/passthrough";
 import { BLOCK_CALENDAR_DRAW } from "../constants/blocks";
+import { blockDraw } from "../utils/blocks";
 </script>
 
 <script setup lang="ts">
@@ -23,7 +23,7 @@ const { dataset, heading, clauses, load, draw, pt } =
 
 const el = useTemplateRef<HTMLElement>("el");
 
-const drawn = computed(() => merge(BLOCK_CALENDAR_DRAW, draw));
+const drawn = computed(() => blockDraw(BLOCK_CALENDAR_DRAW, draw));
 
 const { calendar, status, error } = useBlockCalendar(
   () => ({ dataset, clauses }),
@@ -38,6 +38,7 @@ const settings = usePassthrough<BlockCalendarPassthrough>(() => ({
     heading: {},
     calendar: {
       as: Calendar,
+      searchMode: drawn.value.search.mode,
       ...(calendar.value && { service: calendar.value }),
     },
   },

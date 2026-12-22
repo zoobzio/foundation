@@ -9,6 +9,7 @@ import type {
 import type { Occurrence } from "@zoobzio/calendar";
 
 import Autocomplete from "./autocomplete.vue";
+import TextSearch from "./text-search.vue";
 import Fab from "./fab.vue";
 import Menu from "./menu.vue";
 import Primitive from "./primitive.vue";
@@ -20,11 +21,12 @@ import {
   ToolbarSeparator,
 } from "reka-ui";
 
-import { useTemplateRef } from "vue";
+import { computed, useTemplateRef } from "vue";
 import { useServiceEmits } from "../composables/events";
 import { useRefs } from "../composables/ref";
 import { useCalendar } from "../composables/calendar";
 import { usePassthrough } from "../composables/passthrough";
+import { isSearchShown } from "../utils/text-search";
 import { useContext } from "../composables/context";
 import { useSync } from "../composables/sync";
 import { isSyncCurrent, selectSync, syncGroups } from "../utils/sync";
@@ -39,7 +41,11 @@ import {
 </script>
 
 <script setup lang="ts" generic="I, O">
-const { service, pt } = defineProps<CalendarProps<I, O>>();
+const {
+  service,
+  searchMode = "query",
+  pt,
+} = defineProps<CalendarProps<I, O>>();
 
 const emit = defineEmits<CalendarEmits<O>>();
 
@@ -58,11 +64,23 @@ const { tools, groups, heading, weekdays, days, weeks, time, open } =
 /** Where an occurrence leads, where the config's `link` says. */
 const linkOf = (occurrence: Occurrence) => service.config.link?.(occurrence);
 
+// Whether the search is drawn: in the mode it is asked for, where the
+// query takes what that mode writes.
+const searching = computed(() =>
+  isSearchShown(service.query, service.searchable, searchMode),
+);
+
 const settings = usePassthrough<CalendarPassthrough>(() => ({
   pt,
   recipes: {
     search: {
       as: Autocomplete,
+      service: service.query,
+      placeholder: CALENDAR_SEARCH_PLACEHOLDER,
+    },
+    // The plain input the search is where its mode is `text`.
+    searchText: {
+      as: TextSearch,
       service: service.query,
       placeholder: CALENDAR_SEARCH_PLACEHOLDER,
     },
@@ -147,27 +165,41 @@ const slots = defineSlots<CalendarSlots<I, O>>();
     :data-syncing="service.sync?.syncing || undefined"
   >
     <slot name="controls" v-bind="ctx">
-      <div class="f-group f-data-calendar-controls">
-        <slot v-if="service.searchable" name="search" v-bind="ctx">
-          <Primitive v-bind="settings.search" class="f-data-calendar-search" />
+      <div
+        v-if="searching || service.refreshable"
+        class="f-group f-data-calendar-controls"
+      >
+        <slot v-if="searching" name="search" v-bind="ctx">
+          <Primitive
+            v-if="searchMode === 'text'"
+            v-bind="settings.searchText"
+            class="f-data-calendar-search"
+          />
+          <Primitive
+            v-else
+            v-bind="settings.search"
+            class="f-data-calendar-search"
+          />
         </slot>
-        <Primitive v-if="service.sync" v-bind="settings.syncMenu">
-          <slot name="refresh" v-bind="ctx">
+        <template v-if="service.refreshable">
+          <Primitive v-if="service.sync" v-bind="settings.syncMenu">
+            <slot name="refresh" v-bind="ctx">
+              <Primitive v-bind="settings.refresh" />
+            </slot>
+            <template v-if="slots.syncPrepend" #itemPrepend="{ item }">
+              <slot name="syncPrepend" v-bind="{ ...ctx, item }" />
+            </template>
+            <template v-if="slots.syncLabel" #itemLabel="{ item }">
+              <slot name="syncLabel" v-bind="{ ...ctx, item }" />
+            </template>
+            <template v-if="slots.syncAppend" #itemAppend="{ item }">
+              <slot name="syncAppend" v-bind="{ ...ctx, item }" />
+            </template>
+          </Primitive>
+          <slot v-else name="refresh" v-bind="ctx">
             <Primitive v-bind="settings.refresh" />
           </slot>
-          <template v-if="slots.syncPrepend" #itemPrepend="{ item }">
-            <slot name="syncPrepend" v-bind="{ ...ctx, item }" />
-          </template>
-          <template v-if="slots.syncLabel" #itemLabel="{ item }">
-            <slot name="syncLabel" v-bind="{ ...ctx, item }" />
-          </template>
-          <template v-if="slots.syncAppend" #itemAppend="{ item }">
-            <slot name="syncAppend" v-bind="{ ...ctx, item }" />
-          </template>
-        </Primitive>
-        <slot v-else name="refresh" v-bind="ctx">
-          <Primitive v-bind="settings.refresh" />
-        </slot>
+        </template>
       </div>
     </slot>
 

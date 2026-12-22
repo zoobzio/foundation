@@ -1,4 +1,5 @@
 import type { AutocompleteEmits, AutocompleteProps } from "./autocomplete";
+import type { SearchMode, TextSearchProps } from "./text-search";
 import type { CheckboxEmits, CheckboxProps } from "./checkbox";
 import type { FabEmits, FabProps } from "./fab";
 import type { MenuEmits, MenuItem, MenuProps } from "./menu";
@@ -56,6 +57,7 @@ export type ExplorerCell<T> = {
  */
 export type ExplorerPassthrough<T> = {
   search: Rendered<AutocompleteProps, AutocompleteEmits>;
+  searchText: Rendered<TextSearchProps>;
   sortMenu: Rendered<MenuProps<ExplorerSortItem>, MenuEmits<ExplorerSortItem>>;
   sortTrigger: Rendered<FabProps>;
   refresh: Rendered<FabProps, FabEmits>;
@@ -81,6 +83,12 @@ export type ExplorerPassthrough<T> = {
  */
 export type ExplorerProps<T> = {
   service: Service<T>;
+  /**
+   * What the search is drawn as: `query`, the autocomplete over the
+   * whole query, or `text`, a plain input that searches the free text as
+   * it is typed. Defaults to `query`.
+   */
+  searchMode?: SearchMode;
   pt?: PT<ExplorerPassthrough<T>>;
 };
 

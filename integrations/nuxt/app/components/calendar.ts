@@ -24,6 +24,7 @@ import { layer } from "@zoobzio/vue/utils/passthrough";
 import { wrap } from "@zoobzio/vue/utils/wrap";
 import Menu from "./menu";
 import TableSearch from "./table-search";
+import TextSearch from "./text-search";
 import { syncLabel, syncMark } from "./sync";
 import { iconOf, iconPart } from "./icon";
 import { text, textIn, textSlot } from "./text";
@@ -54,6 +55,7 @@ export default wrap(Core, {
   pt: (pt) =>
     layer<CalendarPassthrough>(pt, {
       search: { as: TableSearch, placeholder: text("calendar.search") },
+      searchText: { as: TextSearch, placeholder: text("calendar.search") },
       refresh: { label: text("calendar.refresh") },
       syncMenu: { as: Menu },
       tool: toolLayer,

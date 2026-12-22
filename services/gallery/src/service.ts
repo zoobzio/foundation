@@ -159,6 +159,9 @@ export class GalleryService<T extends RecordData> implements Service<T> {
       ? pageSize
       : GALLERY_DEFAULT_PAGE_SIZE;
   }
+  get refreshable(): boolean {
+    return this.config.refreshable ?? true;
+  }
   get searchable(): boolean {
     return this.config.searchable ?? true;
   }

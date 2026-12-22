@@ -10,11 +10,11 @@ import Browser from "./browser.vue";
 import Primitive from "./primitive.vue";
 
 import { computed, useTemplateRef } from "vue";
-import { merge } from "@zoobzio/blocks";
 import { useBlockBrowser } from "../composables/block-browser";
 import { useContext } from "../composables/context";
 import { usePassthrough } from "../composables/passthrough";
 import { BLOCK_BROWSER_DRAW } from "../constants/blocks";
+import { blockDraw } from "../utils/blocks";
 </script>
 
 <script setup lang="ts">
@@ -23,7 +23,7 @@ const { dataset, heading, clauses, load, draw, pt } =
 
 const el = useTemplateRef<HTMLElement>("el");
 
-const drawn = computed(() => merge(BLOCK_BROWSER_DRAW, draw));
+const drawn = computed(() => blockDraw(BLOCK_BROWSER_DRAW, draw));
 
 const { browser, status, error } = useBlockBrowser(
   () => ({ dataset, clauses }),
@@ -38,6 +38,7 @@ const settings = usePassthrough<BlockBrowserPassthrough>(() => ({
     heading: {},
     browser: {
       as: Browser,
+      searchMode: drawn.value.search.mode,
       ...(browser.value && { service: browser.value }),
     },
   },

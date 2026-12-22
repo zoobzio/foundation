@@ -192,6 +192,9 @@ export class ExplorerService<T> implements Service<T> {
   get fileLabel(): keyof T {
     return this.config.fileLabel ?? this.columns[0]?.key ?? this.fileKey;
   }
+  get refreshable(): boolean {
+    return this.config.refreshable ?? true;
+  }
   get searchable(): boolean {
     return this.config.searchable ?? true;
   }

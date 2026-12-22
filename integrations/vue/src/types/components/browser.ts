@@ -1,4 +1,5 @@
 import type { AutocompleteEmits, AutocompleteProps } from "./autocomplete";
+import type { SearchMode, TextSearchProps } from "./text-search";
 import type { FabEmits, FabProps } from "./fab";
 import type { MenuEmits, MenuItem, MenuProps } from "./menu";
 import type { SyncItem } from "./sync";
@@ -35,6 +36,7 @@ export interface BrowserSortItem extends MenuItem {
  */
 export type BrowserPassthrough = {
   search: Rendered<AutocompleteProps, AutocompleteEmits>;
+  searchText: Rendered<TextSearchProps>;
   sortMenu: Rendered<MenuProps<BrowserSortItem>, MenuEmits<BrowserSortItem>>;
   sortTrigger: Rendered<FabProps>;
   refresh: Rendered<FabProps, FabEmits>;
@@ -48,6 +50,12 @@ export type BrowserPassthrough = {
  */
 export type BrowserProps<T> = {
   service: Service<T>;
+  /**
+   * What the search is drawn as: `query`, the autocomplete over the
+   * whole query, or `text`, a plain input that searches the free text as
+   * it is typed. Defaults to `query`.
+   */
+  searchMode?: SearchMode;
   pt?: PT<BrowserPassthrough> & {
     head?: PT<BrowserHeadPassthrough>;
     folders?: PT<BrowserFoldersPassthrough>;

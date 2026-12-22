@@ -346,7 +346,7 @@ export const defineGalleryBlock = ({
  *   label: "Images",
  *   datasets: ["assets"],
  *   clauses: [{ kind: "filter", key: "kind", value: "Image" }],
- *   draw: { search: false },
+ *   draw: { search: { show: false } },
  * });
  * ```
  */
@@ -382,7 +382,7 @@ export const defineExplorerBlock = ({
  *   label: "Images",
  *   datasets: ["assets"],
  *   clauses: [{ kind: "filter", key: "kind", value: "Image" }],
- *   draw: { search: false },
+ *   draw: { search: { show: false } },
  * });
  * ```
  */

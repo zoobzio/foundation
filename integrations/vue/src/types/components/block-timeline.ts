@@ -1,4 +1,5 @@
 import type { TimelineProps } from "./timeline";
+import type { BlockSearchDraw } from "./blocks";
 import type { Passthrough, PT, Rendered } from "../passthrough";
 import type { DeepPartial } from "@zoobzio/blocks";
 import type { Clause } from "@zoobzio/query";
@@ -25,13 +26,15 @@ export type BlockTimelineContent = {
 /**
  * Every setting of the timeline block. `group` is what the records are
  * grouped under, and `limit` how many a batch reads, `default` the
- * timeline's own for either; `search` is whether the
- * search is drawn, where the dataset has one.
+ * timeline's own for either; `search` is whether the search is drawn, where
+ * the dataset has one, and what as; `refresh` is whether the refresh is
+ * drawn, which a dataset built ahead has no use for.
  */
 export type BlockTimelineDraw = {
   group: "default" | Grouping;
   limit: "default" | number;
-  search: boolean;
+  search: BlockSearchDraw;
+  refresh: boolean;
 };
 
 /**

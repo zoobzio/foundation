@@ -10,11 +10,11 @@ import Timeline from "./timeline.vue";
 import Primitive from "./primitive.vue";
 
 import { computed, useTemplateRef } from "vue";
-import { merge } from "@zoobzio/blocks";
 import { useBlockTimeline } from "../composables/block-timeline";
 import { useContext } from "../composables/context";
 import { usePassthrough } from "../composables/passthrough";
 import { BLOCK_TIMELINE_DRAW } from "../constants/blocks";
+import { blockDraw } from "../utils/blocks";
 </script>
 
 <script setup lang="ts">
@@ -23,7 +23,7 @@ const { dataset, heading, clauses, load, draw, pt } =
 
 const el = useTemplateRef<HTMLElement>("el");
 
-const drawn = computed(() => merge(BLOCK_TIMELINE_DRAW, draw));
+const drawn = computed(() => blockDraw(BLOCK_TIMELINE_DRAW, draw));
 
 const { timeline, status, error } = useBlockTimeline(
   () => ({ dataset, clauses }),
@@ -38,6 +38,7 @@ const settings = usePassthrough<BlockTimelinePassthrough>(() => ({
     heading: {},
     timeline: {
       as: Timeline,
+      searchMode: drawn.value.search.mode,
       ...(timeline.value && { service: timeline.value }),
     },
   },

@@ -2,6 +2,7 @@ import type { MenuEmits, MenuProps } from "./menu";
 import type { SyncItem } from "./sync";
 import type { Text } from "@zoobzio/kit";
 import type { AutocompleteEmits, AutocompleteProps } from "./autocomplete";
+import type { SearchMode, TextSearchProps } from "./text-search";
 import type { FabEmits, FabProps } from "./fab";
 import type {
   Passthrough,
@@ -108,6 +109,7 @@ export interface CalendarDay {
  */
 export type CalendarPassthrough = {
   search: Rendered<AutocompleteProps, AutocompleteEmits>;
+  searchText: Rendered<TextSearchProps>;
   refresh: Rendered<FabProps, FabEmits>;
   syncMenu: Rendered<MenuProps<SyncItem>, MenuEmits<SyncItem>>;
   toolbar: Passthrough<ToolbarRootProps & HTMLAttributes>;
@@ -132,6 +134,12 @@ export type CalendarPassthrough = {
  */
 export type CalendarProps<I, O> = {
   service: Service<I, O>;
+  /**
+   * What the search is drawn as: `query`, the autocomplete over the
+   * whole query, or `text`, a plain input that searches the free text as
+   * it is typed. Defaults to `query`.
+   */
+  searchMode?: SearchMode;
   pt?: PT<CalendarPassthrough>;
 };
 

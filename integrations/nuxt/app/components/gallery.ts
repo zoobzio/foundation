@@ -18,6 +18,7 @@ import { layer } from "@zoobzio/vue/utils/passthrough";
 import { wrap } from "@zoobzio/vue/utils/wrap";
 import Menu from "./menu";
 import TableSearch from "./table-search";
+import TextSearch from "./text-search";
 import { syncLabel, syncMark } from "./sync";
 import { icon, iconOf, iconPart } from "./icon";
 import { text, textSlot } from "./text";
@@ -30,6 +31,7 @@ export default wrap(Core, {
   pt: (pt) =>
     layer<GalleryPassthrough<RecordData>>(pt, {
       search: { as: TableSearch, placeholder: text("gallery.search") },
+      searchText: { as: TextSearch, placeholder: text("gallery.search") },
       sortMenu: { as: Menu },
       sortTrigger: { label: text("gallery.sort") },
       refresh: { label: text("gallery.refresh") },

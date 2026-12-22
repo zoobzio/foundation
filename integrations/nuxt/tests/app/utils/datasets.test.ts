@@ -442,12 +442,12 @@ describe("defineExplorerBlock and defineBrowserBlock", () => {
     const explorer = defineExplorerBlock({
       label: "Assets",
       clauses,
-      draw: { search: false },
+      draw: { search: { show: false } },
     });
     const browser = defineBrowserBlock({ label: "Library" });
     expect(explorer.renderer).toBe("explorer");
     expect(browser.renderer).toBe("browser");
-    expect(explorer.draw).toEqual({ search: false });
+    expect(explorer.draw).toEqual({ search: { show: false } });
     for (const { schema } of [explorer, browser]) {
       expect(schema.safeParse({ dataset: "assets" }).success).toBe(true);
       expect(schema.safeParse({ dataset: "events" }).success).toBe(false);

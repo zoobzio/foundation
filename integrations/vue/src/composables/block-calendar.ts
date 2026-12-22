@@ -50,7 +50,7 @@ export const useBlockCalendar = (
   const open = async () => {
     const mine = ++turn;
     const { dataset, clauses } = toValue(content);
-    const { view, search } = toValue(draw);
+    const { view, search, refresh } = toValue(draw);
     const opener = toValue(load);
     status.value = "pending";
     error.value = null;
@@ -62,7 +62,8 @@ export const useBlockCalendar = (
         ...opened.config,
         ...(view !== "default" && { view }),
         ...(clauses?.length && { initialClauses: clauses }),
-        ...(!search && { searchable: false }),
+        ...(!search.show && { searchable: false }),
+        ...(!refresh && { refreshable: false }),
       };
       const service = new CalendarService<Doc, Doc>(
         `block-calendar-${++made}`,

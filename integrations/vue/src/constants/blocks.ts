@@ -7,7 +7,10 @@ import type { BlockGalleryDraw } from "../types/components/block-gallery";
 import type { BlockHeroDraw } from "../types/components/block-hero";
 import type { BlockListDraw } from "../types/components/block-list";
 import type { BlockProseDraw } from "../types/components/block-prose";
-import type { BlockRenderers } from "../types/components/blocks";
+import type {
+  BlockRenderers,
+  BlockSearchDraw,
+} from "../types/components/blocks";
 import type { BlockTableDraw } from "../types/components/block-table";
 import type { BlockTimelineDraw } from "../types/components/block-timeline";
 import type { BlockEditorEmits } from "../types/components/block-editor";
@@ -134,7 +137,8 @@ export const BLOCK_EMBED_DRAW: BlockEmbedDraw = {
  */
 export const BLOCK_CALENDAR_DRAW: BlockCalendarDraw = {
   view: "default",
-  search: true,
+  search: { show: true, mode: "query" },
+  refresh: false,
 };
 
 /**
@@ -144,7 +148,8 @@ export const BLOCK_CALENDAR_DRAW: BlockCalendarDraw = {
 export const BLOCK_TIMELINE_DRAW: BlockTimelineDraw = {
   group: "default",
   limit: "default",
-  search: true,
+  search: { show: true, mode: "query" },
+  refresh: false,
 };
 
 /**
@@ -153,7 +158,8 @@ export const BLOCK_TIMELINE_DRAW: BlockTimelineDraw = {
  */
 export const BLOCK_TABLE_DRAW: BlockTableDraw = {
   pageSize: "default",
-  search: true,
+  search: { show: true, mode: "query" },
+  refresh: false,
 };
 
 /**
@@ -164,7 +170,8 @@ export const BLOCK_TABLE_DRAW: BlockTableDraw = {
 export const BLOCK_GALLERY_DRAW: BlockGalleryDraw = {
   pageSize: "default",
   columns: "auto",
-  search: true,
+  search: { show: true, mode: "query" },
+  refresh: false,
 };
 
 /**
@@ -172,7 +179,8 @@ export const BLOCK_GALLERY_DRAW: BlockGalleryDraw = {
  * names one: with its search.
  */
 export const BLOCK_EXPLORER_DRAW: BlockExplorerDraw = {
-  search: true,
+  search: { show: true, mode: "query" },
+  refresh: false,
 };
 
 /**
@@ -180,8 +188,18 @@ export const BLOCK_EXPLORER_DRAW: BlockExplorerDraw = {
  * names one: with its search.
  */
 export const BLOCK_BROWSER_DRAW: BlockBrowserDraw = {
-  search: true,
+  search: { show: true, mode: "query" },
+  refresh: false,
 };
+
+/**
+ * The schema of the `search` of a dataset block's `draw` as a block
+ * stores it: whether the search is drawn, and what as.
+ */
+export const BLOCK_SEARCH_DRAW_SCHEMA = z.object({
+  show: z.boolean().optional(),
+  mode: z.enum(["query", "text"]).optional(),
+}) satisfies ZodType<DeepPartial<BlockSearchDraw>>;
 
 /** How much of a date or a time a list block writes. */
 const TIME_STYLE = z.enum(["full", "long", "medium", "short", "none"]);
@@ -235,14 +253,16 @@ export const BLOCK_EMBED_DRAW_SCHEMA = z.object({
 /** The schema of a calendar block's `draw` as a block stores it. */
 export const BLOCK_CALENDAR_DRAW_SCHEMA = z.object({
   view: z.literal(["default", "month", "week", "day", "agenda"]).optional(),
-  search: z.boolean().optional(),
+  search: BLOCK_SEARCH_DRAW_SCHEMA.optional(),
+  refresh: z.boolean().optional(),
 }) satisfies ZodType<DeepPartial<BlockCalendarDraw>>;
 
 /** The schema of a timeline block's `draw` as a block stores it. */
 export const BLOCK_TIMELINE_DRAW_SCHEMA = z.object({
   group: z.literal(["default", "day", "month", "year", "none"]).optional(),
   limit: z.int().positive().optional(),
-  search: z.boolean().optional(),
+  search: BLOCK_SEARCH_DRAW_SCHEMA.optional(),
+  refresh: z.boolean().optional(),
 }) satisfies ZodType<DeepPartial<BlockTimelineDraw>>;
 
 /**
@@ -252,7 +272,8 @@ export const BLOCK_TIMELINE_DRAW_SCHEMA = z.object({
  */
 export const BLOCK_TABLE_DRAW_SCHEMA = z.object({
   pageSize: z.int().positive().optional(),
-  search: z.boolean().optional(),
+  search: BLOCK_SEARCH_DRAW_SCHEMA.optional(),
+  refresh: z.boolean().optional(),
 }) satisfies ZodType<DeepPartial<BlockTableDraw>>;
 
 /**
@@ -263,17 +284,20 @@ export const BLOCK_TABLE_DRAW_SCHEMA = z.object({
 export const BLOCK_GALLERY_DRAW_SCHEMA = z.object({
   pageSize: z.int().positive().optional(),
   columns: z.literal(["auto", "1", "2", "3", "4"]).optional(),
-  search: z.boolean().optional(),
+  search: BLOCK_SEARCH_DRAW_SCHEMA.optional(),
+  refresh: z.boolean().optional(),
 }) satisfies ZodType<DeepPartial<BlockGalleryDraw>>;
 
 /** The schema of an explorer block's `draw` as a block stores it. */
 export const BLOCK_EXPLORER_DRAW_SCHEMA = z.object({
-  search: z.boolean().optional(),
+  search: BLOCK_SEARCH_DRAW_SCHEMA.optional(),
+  refresh: z.boolean().optional(),
 }) satisfies ZodType<DeepPartial<BlockExplorerDraw>>;
 
 /** The schema of a browser block's `draw` as a block stores it. */
 export const BLOCK_BROWSER_DRAW_SCHEMA = z.object({
-  search: z.boolean().optional(),
+  search: BLOCK_SEARCH_DRAW_SCHEMA.optional(),
+  refresh: z.boolean().optional(),
 }) satisfies ZodType<DeepPartial<BlockBrowserDraw>>;
 
 /**

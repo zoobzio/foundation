@@ -1,4 +1,5 @@
 import type { TableProps } from "./table";
+import type { BlockSearchDraw } from "./blocks";
 import type { Passthrough, PT, Rendered } from "../passthrough";
 import type { DeepPartial } from "@zoobzio/blocks";
 import type { Clause } from "@zoobzio/query";
@@ -19,12 +20,14 @@ export type BlockTableContent = {
 
 /**
  * Every setting of the table block. `pageSize` is how many rows a page
- * holds, `default` the table's own; `search` is whether the search is
- * drawn, where the dataset has one.
+ * holds, `default` the table's own; `search` is whether the search is drawn, where
+ * the dataset has one, and what as; `refresh` is whether the refresh is
+ * drawn, which a dataset built ahead has no use for.
  */
 export type BlockTableDraw = {
   pageSize: "default" | number;
-  search: boolean;
+  search: BlockSearchDraw;
+  refresh: boolean;
 };
 
 /**

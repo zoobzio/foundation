@@ -42,7 +42,9 @@ describe("block gallery wrapper", () => {
       async () => new Response(JSON.stringify(await bundle())),
     );
     vi.stubGlobal("fetch", fetch);
-    const wrapper = mount(BlockGallery, { props: { dataset: "people" } });
+    const wrapper = mount(BlockGallery, {
+      props: { dataset: "people", draw: { refresh: true } },
+    });
     await flushPromises();
     await vi.waitFor(() =>
       expect(wrapper.attributes("data-status")).toBe("ready"),
@@ -50,7 +52,8 @@ describe("block gallery wrapper", () => {
     expect(fetch).toHaveBeenCalledWith("/_datasets/people.wrap.json");
     expect(wrapper.text()).toContain("Grace Hopper");
     expect(wrapper.find(".f-block-gallery-gallery").exists()).toBe(true);
-    // Drawn through the layer's gallery: its refresh is an icon.
+    // Drawn through the layer's gallery: its refresh, where the block
+    // draws one, is an icon.
     expect(wrapper.find('button[aria-label="Refresh"] svg').exists()).toBe(
       true,
     );

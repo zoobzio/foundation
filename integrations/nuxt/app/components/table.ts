@@ -39,6 +39,7 @@ import Menu from "./menu";
 import Pagination from "./pagination";
 import Scroller from "./scroller";
 import TableSearch from "./table-search";
+import TextSearch from "./text-search";
 import { icon, iconOf, iconPart } from "./icon";
 import { cellSlots } from "./cell";
 import { syncLabel, syncMark } from "./sync";
@@ -58,6 +59,11 @@ export default wrap(Core, {
       as: TableSearch,
       placeholder: text("table.search"),
       ...pt?.search,
+    },
+    searchText: {
+      as: TextSearch,
+      placeholder: text("table.search"),
+      ...pt?.searchText,
     },
     refresh: { label: text("table.refresh"), ...pt?.refresh },
     syncMenu: { as: Menu, ...pt?.syncMenu },

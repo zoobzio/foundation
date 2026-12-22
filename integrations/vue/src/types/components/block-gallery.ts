@@ -1,4 +1,5 @@
 import type { GalleryCard, GalleryProps } from "./gallery";
+import type { BlockSearchDraw } from "./blocks";
 import type { Passthrough, PT, Rendered } from "../passthrough";
 import type { DeepPartial } from "@zoobzio/blocks";
 import type { Clause } from "@zoobzio/query";
@@ -41,13 +42,15 @@ export type BlockGalleryContent = {
  * page holds, `default` the gallery's own; `columns` is how many cards
  * stand in a row under the leading one, or `auto` for as many as fit,
  * each a string, as a select writes one and the `data-` attribute that
- * carries it for a stylesheet does; `search` is whether the search is
- * drawn, where the dataset has one.
+ * carries it for a stylesheet does; `search` is whether the search is drawn, where
+ * the dataset has one, and what as; `refresh` is whether the refresh is
+ * drawn, which a dataset built ahead has no use for.
  */
 export type BlockGalleryDraw = {
   pageSize: "default" | number;
   columns: "auto" | "1" | "2" | "3" | "4";
-  search: boolean;
+  search: BlockSearchDraw;
+  refresh: boolean;
 };
 
 /**

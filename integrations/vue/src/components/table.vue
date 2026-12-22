@@ -13,6 +13,7 @@ import TableBulkActions from "./table-bulk-actions.vue";
 import TableColumns from "./table-columns.vue";
 import TableHead from "./table-head.vue";
 import Autocomplete from "./autocomplete.vue";
+import TextSearch from "./text-search.vue";
 import Fab from "./fab.vue";
 import Menu from "./menu.vue";
 import Pagination from "./pagination.vue";
@@ -24,6 +25,7 @@ import { computed, useTemplateRef } from "vue";
 import { useServiceEmits } from "../composables/events";
 import { useForward } from "../composables/forward";
 import { usePassthrough } from "../composables/passthrough";
+import { isSearchShown } from "../utils/text-search";
 import { useContext } from "../composables/context";
 import { useSync } from "../composables/sync";
 import {
@@ -36,7 +38,7 @@ import { columnWidth, isSelectable, layoutColumns } from "../utils/table";
 </script>
 
 <script setup lang="ts" generic="T extends RowData">
-const { service, pt } = defineProps<TableProps<T>>();
+const { service, searchMode = "query", pt } = defineProps<TableProps<T>>();
 
 const emit = defineEmits<TableEmits<T>>();
 
@@ -60,11 +62,23 @@ const minWidth = computed(
 const widthOf = (width: number | undefined) =>
   width === undefined ? undefined : { width: `${width}px` };
 
+// Whether the search is drawn: in the mode it is asked for, where the
+// query takes what that mode writes.
+const searching = computed(() =>
+  isSearchShown(service.query, service.can("search"), searchMode),
+);
+
 const settings = usePassthrough<TablePassthrough>(() => ({
   pt,
   recipes: {
     search: {
       as: Autocomplete,
+      service: service.query,
+      placeholder: TABLE_SEARCH_PLACEHOLDER,
+    },
+    // The plain input the search is where its mode is `text`.
+    searchText: {
+      as: TextSearch,
       service: service.query,
       placeholder: TABLE_SEARCH_PLACEHOLDER,
     },
@@ -144,8 +158,17 @@ const { THead, TBody } = useForward({
   >
     <slot name="toolbar" v-bind="ctx">
       <div class="f-group f-data-table-toolbar">
-        <slot v-if="service.can('search')" name="search" v-bind="ctx">
-          <Primitive v-bind="settings.search" class="f-data-table-search" />
+        <slot v-if="searching" name="search" v-bind="ctx">
+          <Primitive
+            v-if="searchMode === 'text'"
+            v-bind="settings.searchText"
+            class="f-data-table-search"
+          />
+          <Primitive
+            v-else
+            v-bind="settings.search"
+            class="f-data-table-search"
+          />
         </slot>
         <TableColumns
           v-if="service.can('hide')"

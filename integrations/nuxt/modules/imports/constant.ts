@@ -64,6 +64,7 @@ export const COMPONENTS = [
   "table-head",
   "tabs",
   "tags-input",
+  "text-search",
   "timeline",
   "toast",
   "toaster",
@@ -134,6 +135,7 @@ export const WRAPPED = [
   "table",
   "tabs",
   "tags-input",
+  "text-search",
   "timeline",
   "toast",
   "toc",
@@ -573,6 +575,7 @@ export const VUE_TYPES = {
     "BlockTimelineSlots",
   ],
   "components/blocks": [
+    "BlockSearchDraw",
     "BlockMedia",
     "BlockBody",
     "BlockProseDocument",
@@ -1032,6 +1035,13 @@ export const VUE_TYPES = {
     "TagsInputContext",
     "TagsInputSlots",
     "TagsInputDefinition",
+  ],
+  "components/text-search": [
+    "SearchMode",
+    "TextSearchPassthrough",
+    "TextSearchProps",
+    "TextSearchContext",
+    "TextSearchSlots",
   ],
   "components/timeline": [
     "TimelineItem",

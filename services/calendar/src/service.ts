@@ -190,6 +190,9 @@ export class CalendarService<I, O> implements Service<I, O> {
   get selected(): string | null {
     return this.state.selected;
   }
+  get refreshable(): boolean {
+    return this.config.refreshable ?? true;
+  }
   get searchable(): boolean {
     const { searchable, fields, literals } = this.config;
     return searchable ?? (fields !== undefined || literals !== undefined);

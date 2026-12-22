@@ -23,6 +23,7 @@ import { wrap } from "@zoobzio/vue/utils/wrap";
 import Checkbox from "./checkbox";
 import Menu from "./menu";
 import TableSearch from "./table-search";
+import TextSearch from "./text-search";
 import Tree from "./tree";
 import { icon, iconOf, iconPart } from "./icon";
 import { cellSlots } from "./cell";
@@ -40,6 +41,11 @@ export default wrap(Core, {
       as: TableSearch,
       placeholder: text("explorer.search"),
       ...pt?.search,
+    },
+    searchText: {
+      as: TextSearch,
+      placeholder: text("explorer.search"),
+      ...pt?.searchText,
     },
     sortMenu: { as: Menu, ...pt?.sortMenu },
     sortTrigger: { label: text("explorer.sort"), ...pt?.sortTrigger },

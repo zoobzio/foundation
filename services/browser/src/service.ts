@@ -172,6 +172,9 @@ export class BrowserService<T> implements Service<T> {
   get rootLabel(): Text {
     return this.config.rootLabel ?? BROWSER_DEFAULT_ROOT_LABEL;
   }
+  get refreshable(): boolean {
+    return this.config.refreshable ?? true;
+  }
   get searchable(): boolean {
     return this.config.searchable ?? true;
   }

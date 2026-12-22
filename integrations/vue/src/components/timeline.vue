@@ -9,17 +9,19 @@ import type {
 import type { RecordData } from "@zoobzio/timeline";
 
 import Autocomplete from "./autocomplete.vue";
+import TextSearch from "./text-search.vue";
 import Fab from "./fab.vue";
 import Menu from "./menu.vue";
 import Primitive from "./primitive.vue";
 
 import { Primitive as RekaPrimitive } from "reka-ui";
 
-import { useTemplateRef } from "vue";
+import { computed, useTemplateRef } from "vue";
 import { useServiceEmits } from "../composables/events";
 import { useRefs } from "../composables/ref";
 import { useTimeline } from "../composables/timeline";
 import { usePassthrough } from "../composables/passthrough";
+import { isSearchShown } from "../utils/text-search";
 import { useContext } from "../composables/context";
 import { useSync } from "../composables/sync";
 import { isSyncCurrent, selectSync, syncGroups } from "../utils/sync";
@@ -33,7 +35,7 @@ import {
 </script>
 
 <script setup lang="ts" generic="T extends RecordData">
-const { service, pt } = defineProps<TimelineProps<T>>();
+const { service, searchMode = "query", pt } = defineProps<TimelineProps<T>>();
 
 const emit = defineEmits<TimelineEmits<T>>();
 
@@ -49,11 +51,23 @@ const { loading, appending, initialized, more, selected, records } =
 
 const { groups } = useTimeline(service);
 
+// Whether the search is drawn: in the mode it is asked for, where the
+// query takes what that mode writes.
+const searching = computed(() =>
+  isSearchShown(service.query, service.searchable, searchMode),
+);
+
 const settings = usePassthrough<TimelinePassthrough<T>>(() => ({
   pt,
   recipes: {
     search: {
       as: Autocomplete,
+      service: service.query,
+      placeholder: TIMELINE_SEARCH_PLACEHOLDER,
+    },
+    // The plain input the search is where its mode is `text`.
+    searchText: {
+      as: TextSearch,
       service: service.query,
       placeholder: TIMELINE_SEARCH_PLACEHOLDER,
     },
@@ -121,27 +135,41 @@ const slots = defineSlots<TimelineSlots<T>>();
     :data-syncing="service.sync?.syncing || undefined"
   >
     <slot name="controls" v-bind="ctx">
-      <div class="f-group f-data-timeline-controls">
-        <slot v-if="service.searchable" name="search" v-bind="ctx">
-          <Primitive v-bind="settings.search" class="f-data-timeline-search" />
+      <div
+        v-if="searching || service.refreshable"
+        class="f-group f-data-timeline-controls"
+      >
+        <slot v-if="searching" name="search" v-bind="ctx">
+          <Primitive
+            v-if="searchMode === 'text'"
+            v-bind="settings.searchText"
+            class="f-data-timeline-search"
+          />
+          <Primitive
+            v-else
+            v-bind="settings.search"
+            class="f-data-timeline-search"
+          />
         </slot>
-        <Primitive v-if="service.sync" v-bind="settings.syncMenu">
-          <slot name="refresh" v-bind="ctx">
+        <template v-if="service.refreshable">
+          <Primitive v-if="service.sync" v-bind="settings.syncMenu">
+            <slot name="refresh" v-bind="ctx">
+              <Primitive v-bind="settings.refresh" />
+            </slot>
+            <template v-if="slots.syncPrepend" #itemPrepend="{ item }">
+              <slot name="syncPrepend" v-bind="{ ...ctx, item }" />
+            </template>
+            <template v-if="slots.syncLabel" #itemLabel="{ item }">
+              <slot name="syncLabel" v-bind="{ ...ctx, item }" />
+            </template>
+            <template v-if="slots.syncAppend" #itemAppend="{ item }">
+              <slot name="syncAppend" v-bind="{ ...ctx, item }" />
+            </template>
+          </Primitive>
+          <slot v-else name="refresh" v-bind="ctx">
             <Primitive v-bind="settings.refresh" />
           </slot>
-          <template v-if="slots.syncPrepend" #itemPrepend="{ item }">
-            <slot name="syncPrepend" v-bind="{ ...ctx, item }" />
-          </template>
-          <template v-if="slots.syncLabel" #itemLabel="{ item }">
-            <slot name="syncLabel" v-bind="{ ...ctx, item }" />
-          </template>
-          <template v-if="slots.syncAppend" #itemAppend="{ item }">
-            <slot name="syncAppend" v-bind="{ ...ctx, item }" />
-          </template>
-        </Primitive>
-        <slot v-else name="refresh" v-bind="ctx">
-          <Primitive v-bind="settings.refresh" />
-        </slot>
+        </template>
       </div>
     </slot>
 

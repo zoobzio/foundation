@@ -279,7 +279,7 @@ const youth = defineCalendarBlock({
 const news = defineTimelineBlock({
   label: "News",
   description: "A timeline over a dataset the app was built with",
-  draw: { limit: 8 },
+  draw: { limit: 8, search: { mode: "text" } },
 });
 
 /**
@@ -297,7 +297,7 @@ const happenings = defineTimelineBlock({
 const notices = defineTimelineBlock({
   label: "Notices",
   description: "The notices of the news, a month to a group",
-  draw: { group: "month", search: false },
+  draw: { group: "month", search: { show: false } },
   clauses: [{ kind: "filter", key: "topic", op: "is", value: "Notice" }],
 });
 
@@ -314,7 +314,7 @@ const archive = defineTableBlock({
 const psalms = defineTableBlock({
   label: "The Psalms",
   description: "The sermons of one series, five to a page",
-  draw: { pageSize: 5, search: false },
+  draw: { pageSize: 5, search: { show: false } },
   clauses: [{ kind: "filter", key: "series", value: "The Psalms" }],
 });
 

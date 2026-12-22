@@ -17,6 +17,7 @@ import { layer } from "@zoobzio/vue/utils/passthrough";
 import { wrap } from "@zoobzio/vue/utils/wrap";
 import Menu from "./menu";
 import TableSearch from "./table-search";
+import TextSearch from "./text-search";
 import { syncLabel, syncMark } from "./sync";
 import { iconPart } from "./icon";
 import { text, textSlot } from "./text";
@@ -25,6 +26,7 @@ export default wrap(Core, {
   pt: (pt) =>
     layer<TimelinePassthrough<RecordData>>(pt, {
       search: { as: TableSearch, placeholder: text("timeline.search") },
+      searchText: { as: TextSearch, placeholder: text("timeline.search") },
       refresh: { label: text("timeline.refresh") },
       syncMenu: { as: Menu },
       more: { label: text("timeline.more") },

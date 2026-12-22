@@ -881,12 +881,12 @@ and a block's `draw` are checked against them:
 | `cards`    | `block-cards.vue`    | `{ heading, items, action }`: a card per item                                 | `columns`, `media`                           |
 | `list`     | `block-list.vue`     | `{ heading, items, action }`: an entry per row, each with a time              | `ordered`, `time` (locale, zone, date, time) |
 | `embed`    | `block-embed.vue`    | `{ src, title }`: a frame, for an `http`, `https`, or same-site address alone | `ratio`, `loading`, `fullscreen`             |
-| `calendar` | `block-calendar.vue` | `{ dataset, heading, clauses }`: a calendar over a dataset, by its name       | `view`, `search`                             |
-| `timeline` | `block-timeline.vue` | `{ dataset, heading, clauses }`: a timeline over a dataset, by its name       | `group`, `limit`, `search`                   |
-| `table`    | `block-table.vue`    | `{ dataset, heading, clauses }`: a table over a dataset, by its name          | `pageSize`, `search`                         |
-| `gallery`  | `block-gallery.vue`  | `{ dataset, heading, card, clauses }`: a gallery over a dataset, by its name  | `pageSize`, `columns`, `search`              |
-| `explorer` | `block-explorer.vue` | `{ dataset, heading, clauses }`: an explorer over a dataset, by its name      | `search`                                     |
-| `browser`  | `block-browser.vue`  | `{ dataset, heading, clauses }`: a browser over a dataset, by its name        | `search`                                     |
+| `calendar` | `block-calendar.vue` | `{ dataset, heading, clauses }`: a calendar over a dataset, by its name       | `view`, `search`, `refresh`                  |
+| `timeline` | `block-timeline.vue` | `{ dataset, heading, clauses }`: a timeline over a dataset, by its name       | `group`, `limit`, `search`, `refresh`        |
+| `table`    | `block-table.vue`    | `{ dataset, heading, clauses }`: a table over a dataset, by its name          | `pageSize`, `search`, `refresh`              |
+| `gallery`  | `block-gallery.vue`  | `{ dataset, heading, card, clauses }`: a gallery over a dataset, by its name  | `pageSize`, `columns`, `search`, `refresh`   |
+| `explorer` | `block-explorer.vue` | `{ dataset, heading, clauses }`: an explorer over a dataset, by its name      | `search`, `refresh`                          |
+| `browser`  | `block-browser.vue`  | `{ dataset, heading, clauses }`: a browser over a dataset, by its name        | `search`, `refresh`                          |
 
 The last six draw a service over a [dataset](../../services/dataset/)
 of `@zoobzio/dataset`, built ahead, and hold the dataset's name alone: a
@@ -902,8 +902,16 @@ Each is the same to use. Its `load` prop opens a dataset by name,
 the block is mounted, so a page built ahead draws the block as
 `pending`. Each block has a service and a container of its own, so
 blocks over one dataset share its records and nothing of where each
-stands. `clauses` are what the search starts from, and `search` whether
-the search is drawn. The root carries `data-status`: `pending`,
+stands. `clauses` are what the search starts from. `search` is
+`{ show, mode }`: whether the search is drawn, and what as. A `mode` of
+`query`, the default, is the autocomplete over the dataset's fields and
+its free text; `text` is `text-search.vue`, a plain input that searches
+the free text as it is typed, 250ms after the typing rests or at once on
+Enter. Under `text` the clauses are not shown and stand whatever is
+typed, and a dataset with no words indexed draws no search. `refresh` is
+whether the refresh is drawn, and is off by default: a dataset built
+ahead answers a refresh with what it already holds. A `search` stored as
+a boolean, as it was before it had a mode, is read as `show`. The root carries `data-status`: `pending`,
 `ready`, or `failed`, each of the last two a slot. A `load` reaches the
 block through the blocks' `pt.renderer`, or from a layer's wrapper, as
 `@zoobzio/nuxt`'s does. `useBlockCalendar`, `useBlockTimeline`,

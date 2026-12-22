@@ -98,10 +98,38 @@ describe("block timeline", () => {
     expect(plain.wrapper.vm.ctx.timeline?.grouping).toBe("day");
   });
 
+  it("draws its search as the autocomplete, and no refresh, unless told", async () => {
+    const { wrapper } = await make();
+    await flushPromises();
+    expect(wrapper.find(".f-data-timeline-search").exists()).toBe(true);
+    expect(wrapper.find(".f-text-search").exists()).toBe(false);
+    expect(wrapper.find('button[aria-label="Refresh"]').exists()).toBe(false);
+    expect(wrapper.vm.ctx.draw.search).toEqual({ show: true, mode: "query" });
+    expect(wrapper.vm.ctx.draw.refresh).toBe(false);
+  });
+
+  it("draws a plain search and a refresh where told", async () => {
+    const { wrapper } = await make({
+      draw: { search: { mode: "text" }, refresh: true },
+    });
+    await flushPromises();
+    expect(wrapper.find(".f-text-search.f-data-timeline-search").exists()).toBe(
+      true,
+    );
+    expect(wrapper.find('button[aria-label="Refresh"]').exists()).toBe(true);
+  });
+
+  it("reads a search stored as a boolean as whether it is drawn", async () => {
+    const { wrapper } = await make({ draw: { search: false } });
+    await flushPromises();
+    expect(wrapper.vm.ctx.draw.search).toEqual({ show: false, mode: "query" });
+    expect(wrapper.find(".f-data-timeline-search").exists()).toBe(false);
+  });
+
   it("starts its search from the clauses, and draws none where told", async () => {
     const { wrapper } = await make({
       clauses: [{ kind: "filter", key: "author", value: "ada" }],
-      draw: { search: false },
+      draw: { search: { show: false } },
     });
     await flushPromises();
     expect(ids(wrapper)).toEqual(["c", "a"]);

@@ -10,11 +10,11 @@ import Gallery from "./gallery.vue";
 import Primitive from "./primitive.vue";
 
 import { computed, useTemplateRef } from "vue";
-import { merge } from "@zoobzio/blocks";
 import { useBlockGallery } from "../composables/block-gallery";
 import { useContext } from "../composables/context";
 import { usePassthrough } from "../composables/passthrough";
 import { BLOCK_GALLERY_DRAW } from "../constants/blocks";
+import { blockDraw } from "../utils/blocks";
 </script>
 
 <script setup lang="ts">
@@ -23,7 +23,7 @@ const { dataset, heading, card, clauses, load, draw, pt } =
 
 const el = useTemplateRef<HTMLElement>("el");
 
-const drawn = computed(() => merge(BLOCK_GALLERY_DRAW, draw));
+const drawn = computed(() => blockDraw(BLOCK_GALLERY_DRAW, draw));
 
 const { gallery, status, error } = useBlockGallery(
   () => ({ dataset, clauses }),
@@ -38,6 +38,7 @@ const settings = usePassthrough<BlockGalleryPassthrough>(() => ({
     heading: {},
     gallery: {
       as: Gallery,
+      searchMode: drawn.value.search.mode,
       ...(gallery.value && { service: gallery.value }),
       ...(card && { card }),
     },

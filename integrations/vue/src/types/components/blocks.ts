@@ -13,6 +13,7 @@ import type { BlockExplorerContent, BlockExplorerDraw } from "./block-explorer";
 import type { BlockGalleryContent, BlockGalleryDraw } from "./block-gallery";
 import type { BlockTableContent, BlockTableDraw } from "./block-table";
 import type { BlockTimelineContent, BlockTimelineDraw } from "./block-timeline";
+import type { SearchMode } from "./text-search";
 import type { Definition } from "../definition";
 import type { Passthrough, PassthroughIter, PT } from "../passthrough";
 import type { Events, RendererKey, Resolved, Service } from "@zoobzio/blocks";
@@ -42,6 +43,19 @@ declare module "@zoobzio/blocks" {
     browser: { props: BlockBrowserContent; draw: BlockBrowserDraw };
   }
 }
+
+/**
+ * The search of a block over a dataset: `show` is whether it is drawn,
+ * where the dataset has one, and `mode` what it is drawn as, `query` the
+ * autocomplete over the dataset's fields and its free text, and `text` a
+ * plain input that searches the free text as it is typed. Under `text`
+ * the clauses a block starts from are not shown, and stand whatever is
+ * typed.
+ */
+export type BlockSearchDraw = {
+  show: boolean;
+  mode: SearchMode;
+};
 
 /** A picture: where it loads from, and what it shows, in words. */
 export type BlockMedia = {

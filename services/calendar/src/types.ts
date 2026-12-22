@@ -128,6 +128,12 @@ export type Config = {
    */
   searchable?: boolean;
   /**
+   * Whether a UI renders the refresh, and the sync menu behind it where
+   * the service has a sync. Defaults to `true`. A hint for the view layer
+   * only: `fetch()` and the sync stay live for imperative use.
+   */
+  refreshable?: boolean;
+  /**
    * The route of an occurrence. A view draws an occurrence that has one
    * as a link to it, in place of the button that selects it. An
    * occurrence it answers nothing for has none.
@@ -276,6 +282,7 @@ export type Service<I, O> = {
   readonly context: Context;
   readonly views: View[];
   readonly searchable: boolean;
+  readonly refreshable: boolean;
 
   /**
    * The sync machine, where the actions name a `refresh`: the interval a

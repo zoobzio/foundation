@@ -36,6 +36,7 @@ import Breadcrumb from "./breadcrumb";
 import Checkbox from "./checkbox";
 import Menu from "./menu";
 import TableSearch from "./table-search";
+import TextSearch from "./text-search";
 import { icon, iconOf, iconPart } from "./icon";
 import { cellSlots, folderCellSlots } from "./cell";
 import { syncLabel, syncMark } from "./sync";
@@ -52,6 +53,11 @@ export default wrap(Core, {
       as: TableSearch,
       placeholder: text("browser.search"),
       ...pt?.search,
+    },
+    searchText: {
+      as: TextSearch,
+      placeholder: text("browser.search"),
+      ...pt?.searchText,
     },
     sortMenu: { as: Menu, ...pt?.sortMenu },
     sortTrigger: { label: text("browser.sort"), ...pt?.sortTrigger },

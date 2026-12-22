@@ -826,18 +826,21 @@ describe("ExplorerService", () => {
       const bare = makeService().service;
       expect(bare.fileLabel).toBe("name");
       expect(bare.searchable).toBe(true);
+      expect(bare.refreshable).toBe(true);
       expect(bare.locale).toBe("en-US");
       expect(bare.currency).toBe("USD");
       expect(bare.timeZone).toBe("UTC");
       const { service } = makeService({
         config: {
           searchable: false,
+          refreshable: false,
           locale: "de-DE",
           currency: "EUR",
           timeZone: "Europe/Berlin",
         },
       });
       expect(service.searchable).toBe(false);
+      expect(service.refreshable).toBe(false);
       expect(service.locale).toBe("de-DE");
       expect(service.currency).toBe("EUR");
       expect(service.timeZone).toBe("Europe/Berlin");

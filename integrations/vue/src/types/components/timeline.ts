@@ -1,6 +1,7 @@
 import type { MenuEmits, MenuProps } from "./menu";
 import type { SyncItem } from "./sync";
 import type { AutocompleteEmits, AutocompleteProps } from "./autocomplete";
+import type { SearchMode, TextSearchProps } from "./text-search";
 import type { FabEmits, FabProps } from "./fab";
 import type {
   Passthrough,
@@ -65,6 +66,7 @@ export interface TimelineGroup<T extends RecordData> {
  */
 export type TimelinePassthrough<T extends RecordData> = {
   search: Rendered<AutocompleteProps, AutocompleteEmits>;
+  searchText: Rendered<TextSearchProps>;
   refresh: Rendered<FabProps, FabEmits>;
   syncMenu: Rendered<MenuProps<SyncItem>, MenuEmits<SyncItem>>;
   groups: Passthrough<OlHTMLAttributes>;
@@ -83,6 +85,12 @@ export type TimelinePassthrough<T extends RecordData> = {
  */
 export type TimelineProps<T extends RecordData> = {
   service: Service<T>;
+  /**
+   * What the search is drawn as: `query`, the autocomplete over the
+   * whole query, or `text`, a plain input that searches the free text as
+   * it is typed. Defaults to `query`.
+   */
+  searchMode?: SearchMode;
   pt?: PT<TimelinePassthrough<T>>;
 };
 

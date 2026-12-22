@@ -50,7 +50,7 @@ export const useBlockTimeline = (
   const open = async () => {
     const mine = ++turn;
     const { dataset, clauses } = toValue(content);
-    const { group, limit, search } = toValue(draw);
+    const { group, limit, search, refresh } = toValue(draw);
     const opener = toValue(load);
     status.value = "pending";
     error.value = null;
@@ -63,7 +63,8 @@ export const useBlockTimeline = (
         ...(group !== "default" && { group }),
         ...(limit !== "default" && { limit }),
         ...(clauses?.length && { initialClauses: clauses }),
-        ...(!search && { searchable: false }),
+        ...(!search.show && { searchable: false }),
+        ...(!refresh && { refreshable: false }),
       };
       const service = new TimelineService<RecordData>(
         `block-timeline-${++made}`,

@@ -10,11 +10,11 @@ import Table from "./table.vue";
 import Primitive from "./primitive.vue";
 
 import { computed, useTemplateRef } from "vue";
-import { merge } from "@zoobzio/blocks";
 import { useBlockTable } from "../composables/block-table";
 import { useContext } from "../composables/context";
 import { usePassthrough } from "../composables/passthrough";
 import { BLOCK_TABLE_DRAW } from "../constants/blocks";
+import { blockDraw } from "../utils/blocks";
 </script>
 
 <script setup lang="ts">
@@ -23,7 +23,7 @@ const { dataset, heading, clauses, load, draw, pt } =
 
 const el = useTemplateRef<HTMLElement>("el");
 
-const drawn = computed(() => merge(BLOCK_TABLE_DRAW, draw));
+const drawn = computed(() => blockDraw(BLOCK_TABLE_DRAW, draw));
 
 const { table, status, error } = useBlockTable(
   () => ({ dataset, clauses }),
@@ -38,6 +38,7 @@ const settings = usePassthrough<BlockTablePassthrough>(() => ({
     heading: {},
     table: {
       as: Table,
+      searchMode: drawn.value.search.mode,
       ...(table.value && { service: table.value }),
     },
   },

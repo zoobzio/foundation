@@ -750,6 +750,13 @@ describe("action dispatch", () => {
 });
 
 describe("query", () => {
+  it("says whether a view renders the refresh", () => {
+    expect(makeService().service.refreshable).toBe(true);
+    expect(
+      makeService({ config: { refreshable: false } }).service.refreshable,
+    ).toBe(false);
+  });
+
   it("is searchable unless the config says otherwise", () => {
     expect(makeService().service.searchable).toBe(true);
     expect(

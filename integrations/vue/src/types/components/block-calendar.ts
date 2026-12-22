@@ -1,4 +1,5 @@
 import type { CalendarProps } from "./calendar";
+import type { BlockSearchDraw } from "./blocks";
 import type { Passthrough, PT, Rendered } from "../passthrough";
 import type { DeepPartial } from "@zoobzio/blocks";
 import type { Doc, OpenDataset, Service, View } from "@zoobzio/calendar";
@@ -19,12 +20,14 @@ export type BlockCalendarContent = {
 
 /**
  * Every setting of the calendar block. `view` is the view the calendar
- * opens in, `default` the calendar's own; `search` is whether the search
- * is drawn, where the dataset has one.
+ * opens in, `default` the calendar's own; `search` is whether the search is drawn, where
+ * the dataset has one, and what as; `refresh` is whether the refresh is
+ * drawn, which a dataset built ahead has no use for.
  */
 export type BlockCalendarDraw = {
   view: "default" | View;
-  search: boolean;
+  search: BlockSearchDraw;
+  refresh: boolean;
 };
 
 /**

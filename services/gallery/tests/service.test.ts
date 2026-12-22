@@ -104,6 +104,7 @@ describe("a fresh gallery", () => {
     expect(service.sortDirection).toBe("asc");
     expect(service.pageSize).toBe(10);
     expect(service.searchable).toBe(true);
+    expect(service.refreshable).toBe(true);
     expect(service.locale).toBe("en-US");
     expect(service.currency).toBe("USD");
     expect(service.timeZone).toBe("UTC");
@@ -114,6 +115,7 @@ describe("a fresh gallery", () => {
       config: {
         pageSize: 0,
         searchable: false,
+        refreshable: false,
         locale: "nl-NL",
         currency: "EUR",
         timeZone: "Europe/Amsterdam",
@@ -121,6 +123,7 @@ describe("a fresh gallery", () => {
     });
     expect(service.pageSize).toBe(10);
     expect(service.searchable).toBe(false);
+    expect(service.refreshable).toBe(false);
     expect(service.locale).toBe("nl-NL");
     expect(service.currency).toBe("EUR");
     expect(service.timeZone).toBe("Europe/Amsterdam");

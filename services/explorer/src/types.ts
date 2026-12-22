@@ -307,6 +307,12 @@ export type Config<T> = {
    */
   searchable?: boolean;
   /**
+   * Whether a UI renders the refresh, and the sync menu behind it where
+   * the service has a sync. Defaults to `true`. A hint for the view layer
+   * only: `fetch()` and the sync stay live for imperative use.
+   */
+  refreshable?: boolean;
+  /**
    * The literals of the query, handed to it as given. Defaults to the
    * query's, the text literal alone; the explorer reads the `text` literal
    * as the fetch's `query`.
@@ -446,6 +452,7 @@ export type Service<T> = {
   readonly folderActions: FolderAction<T>[];
   readonly bulkActions: BulkAction[];
   readonly searchable: boolean;
+  readonly refreshable: boolean;
   readonly locale: string;
   readonly currency: string;
   readonly timeZone: string;

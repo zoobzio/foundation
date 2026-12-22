@@ -414,6 +414,13 @@ describe("search", () => {
     });
   });
 
+  it("says whether a view renders the refresh", () => {
+    expect(make().service.refreshable).toBe(true);
+    expect(make({ config: { refreshable: false } }).service.refreshable).toBe(
+      false,
+    );
+  });
+
   it("says whether a view renders the search", () => {
     expect(make().service.searchable).toBe(false);
     expect(make({ config: { fields } }).service.searchable).toBe(true);

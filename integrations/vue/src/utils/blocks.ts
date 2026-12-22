@@ -1,11 +1,16 @@
 import type { BlockListDraw } from "../types/components/block-list";
 import type { BlockEditorForm } from "../types/components/block-editor";
-import type { BlockBody, BlockRenderers } from "../types/components/blocks";
-import type { Draft, Offer, Patch } from "@zoobzio/blocks";
+import type {
+  BlockBody,
+  BlockRenderers,
+  BlockSearchDraw,
+} from "../types/components/blocks";
+import type { DeepPartial, Draft, Offer, Patch } from "@zoobzio/blocks";
 import type { Config, Draft as FormDraft } from "@zoobzio/form";
 import type { Text } from "@zoobzio/kit";
 import type { ZodObject } from "zod";
 
+import { merge } from "@zoobzio/blocks";
 import { createFormConfig } from "@zoobzio/form";
 import { z } from "zod";
 import type { Root } from "hast";
@@ -19,6 +24,22 @@ import { BLOCK_EMBED_PROTOCOLS } from "../constants/blocks";
  */
 export const blockProps = (props: unknown): Record<string, unknown> =>
   record(props) ? props : {};
+
+/**
+ * The draw of a block over a dataset: what it is handed, laid over the
+ * renderer's defaults. A `search` that is a boolean, as a block stored it
+ * before the search had a mode, is read as whether the search is drawn.
+ */
+export function blockDraw<T extends { search: BlockSearchDraw }>(
+  defaults: T,
+  draw: NoInfer<DeepPartial<T>> | undefined,
+): T;
+export function blockDraw(defaults: object, draw: unknown): object {
+  if (!record(draw)) return merge(defaults);
+  return typeof draw.search === "boolean"
+    ? merge(defaults, { ...draw, search: { show: draw.search } })
+    : merge(defaults, draw);
+}
 
 /**
  * Renderers laid over renderers, member by member under each key: an
