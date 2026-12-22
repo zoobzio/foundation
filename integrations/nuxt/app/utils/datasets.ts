@@ -8,8 +8,6 @@ import type {
   TableBlockOptions,
   TimelineBlockOptions,
 } from "../types/datasets";
-import type { OpenDataset as OpenBrowser } from "@zoobzio/browser";
-import type { OpenDataset as OpenCalendar } from "@zoobzio/calendar";
 import type {
   Bundle,
   Config,
@@ -18,17 +16,9 @@ import type {
   SeriesBundle,
   Service as Dataset,
 } from "@zoobzio/dataset";
-import type { OpenDataset as OpenExplorer } from "@zoobzio/explorer";
-import type { OpenDataset as OpenTable, RowData } from "@zoobzio/table";
-import type {
-  OpenDataset as OpenTimeline,
-  RecordData,
-} from "@zoobzio/timeline";
 
 import { datasets } from "#datasets";
 import { defineAdapter } from "@zoobzio/blocks";
-import { openBrowserDataset } from "@zoobzio/browser";
-import { openCalendarDataset } from "@zoobzio/calendar";
 import {
   DIRECTORY_DATASET,
   DatasetService,
@@ -36,9 +26,6 @@ import {
   SERIES_DATASET,
   createDatasetState,
 } from "@zoobzio/dataset";
-import { openExplorerDataset } from "@zoobzio/explorer";
-import { openTableDataset } from "@zoobzio/table";
-import { openTimelineDataset } from "@zoobzio/timeline";
 import { z } from "zod";
 
 /** The names of the app's datasets of one kind, in the order of their names. */
@@ -56,6 +43,12 @@ const named = <Name extends string>(kind: string): Name[] =>
  */
 const loaded = new Map<string, Promise<Dataset>>();
 
+/** Whether a dataset service reads a kind: what its config says. */
+const reads =
+  <B extends Bundle>(kind: B["kind"]) =>
+  (dataset: Dataset): dataset is Dataset<B> =>
+    dataset.config.kind === kind;
+
 /**
  * The loaded dataset service of a dataset of the app, by its name: made
  * and loaded by the first call, and answered to every later one. Rejects
@@ -63,10 +56,7 @@ const loaded = new Map<string, Promise<Dataset>>();
  * and where its file is not served; one that failed to load is asked for
  * again by the next call.
  */
-const serviceOf = (
-  name: string,
-  config: Config,
-): Promise<{ path: string; dataset: Dataset }> => {
+const serviceOf = (name: string, config: Config): Promise<Dataset> => {
   const entry = datasets[name];
   if (!entry)
     return Promise.reject(new Error(`The app has no dataset "${name}"`));
@@ -93,37 +83,19 @@ const serviceOf = (
     loaded.set(path, loading);
     loading.catch(() => loaded.delete(path));
   }
-  return loading.then((dataset) => ({ path, dataset }));
+  return loading;
 };
 
-/**
- * What opens the app's datasets of one kind for one service, by name:
- * the service's own reading of the app's dataset service, made once for
- * each dataset and answered to every later call.
- */
-const loader = <B extends Bundle, Opened>(
+/** The app's dataset service of a dataset, as one of the kind it was asked for. */
+const load = async <B extends Bundle>(
+  name: string,
   config: Config<B["kind"]>,
-  held: (dataset: Dataset) => dataset is Dataset<B>,
-  open: (dataset: Dataset<B>) => Opened,
-) => {
-  const opened = new Map<string, Opened>();
-  return async (name: string): Promise<Opened> => {
-    const { path, dataset } = await serviceOf(name, config);
-    const before = opened.get(path);
-    if (before) return before;
-    if (!held(dataset))
-      throw new Error(`The dataset "${name}" is no ${config.kind}`);
-    const made = open(dataset);
-    opened.set(path, made);
-    return made;
-  };
+): Promise<Dataset<B>> => {
+  const dataset = await serviceOf(name, config);
+  if (!reads<B>(config.kind)(dataset))
+    throw new Error(`The dataset "${name}" is no ${config.kind}`);
+  return dataset;
 };
-
-/** Whether a dataset service reads a kind: what its config says. */
-const reads =
-  <B extends Bundle>(kind: B["kind"]) =>
-  (dataset: Dataset): dataset is Dataset<B> =>
-    dataset.config.kind === kind;
 
 /**
  * The names of the app's series datasets, in the order of their names:
@@ -147,66 +119,70 @@ export const directoryDatasets = (): DirectoryDatasetName[] =>
   named(DIRECTORY_DATASET.kind);
 
 /**
- * Opens a series dataset of the app as a calendar reads it, by its name:
- * loads the file it was built into, once, into the app's dataset service
- * of it, and answers every later call with the same open dataset, so any
- * number of calendars, and the timelines beside them, read one copy of
- * its records.
+ * Loads a series dataset of the app, by its name: records in time, which
+ * a calendar and a timeline read. It answers with the app's dataset
+ * service of it, loaded: its `records`, its `search` and `read`, and the
+ * `query` over its fields, for a view of the app's own to ask what it
+ * likes of. The file the dataset was built into is fetched once, by the
+ * first call, and every later call, a block's among them, is answered
+ * with the same service, so everything that reads a dataset reads one
+ * copy of its records through one index.
+ *
+ * `openCalendarDataset` and `openTimelineDataset` take what it answers
+ * with, for a calendar or a timeline over it.
+ *
  * Rejects where the app has no series dataset of the name, or the file
  * is not served; a dataset that failed to load is asked for again by the
  * next call.
+ *
+ * ```ts
+ * const events = await loadSeriesDataset<JSCalendar.Entry>("events");
+ * const found = events.read(events.search({ text: "youth" }));
+ * ```
  */
-export const loadCalendarDataset: (name: string) => Promise<OpenCalendar> =
-  loader(SERIES_DATASET, reads<SeriesBundle>(SERIES_DATASET.kind), (dataset) =>
-    openCalendarDataset(dataset),
-  );
+export const loadSeriesDataset = <T = Record<string, unknown>>(
+  name: string,
+): Promise<Dataset<SeriesBundle<T>>> => load(name, SERIES_DATASET);
 
 /**
- * Opens a series dataset of the app as a timeline reads it, by its name,
- * as `loadCalendarDataset` opens one for a calendar, over the same
- * dataset service.
+ * Loads a records dataset of the app, by its name: records in columns,
+ * which a table reads, as `loadSeriesDataset` loads a series.
+ * `openTableDataset` takes what it answers with.
  */
-export const loadTimelineDataset: (name: string) => Promise<OpenTimeline> =
-  loader(
-    SERIES_DATASET,
-    reads<SeriesBundle<RecordData>>(SERIES_DATASET.kind),
-    (dataset) => openTimelineDataset(dataset),
-  );
+export const loadRecordsDataset = <T = Record<string, unknown>>(
+  name: string,
+): Promise<Dataset<RecordsBundle<T>>> => load(name, RECORDS_DATASET);
 
 /**
- * Opens a records dataset of the app as a table reads it, by its name,
- * as `loadCalendarDataset` opens a series: once, so any number of tables
- * read one copy of its rows.
+ * Loads a directory dataset of the app, by its name: records in folders,
+ * which an explorer and a browser read, as `loadSeriesDataset` loads a
+ * series. `openExplorerDataset` and `openBrowserDataset` take what it
+ * answers with, and `treeOf` reads its tree.
  */
-export const loadTableDataset: (name: string) => Promise<OpenTable> = loader(
-  RECORDS_DATASET,
-  reads<RecordsBundle<RowData>>(RECORDS_DATASET.kind),
-  (dataset) => openTableDataset(dataset),
-);
+export const loadDirectoryDataset = <T = Record<string, unknown>>(
+  name: string,
+): Promise<Dataset<DirectoryBundle<T>>> => load(name, DIRECTORY_DATASET);
 
 /**
- * Opens a directory dataset of the app as an explorer reads it, by its
- * name, as `loadCalendarDataset` opens a series: once, so any number of
- * explorers, and the browsers beside them, read one copy of its files.
+ * What opens the app's datasets for one service, by name: a dataset
+ * loaded, and read as the service reads one, once for each dataset, so
+ * every block of a type over one dataset is handed the same open one.
+ * A block's `load` in the layer.
  */
-export const loadExplorerDataset: (name: string) => Promise<OpenExplorer> =
-  loader(
-    DIRECTORY_DATASET,
-    reads<DirectoryBundle>(DIRECTORY_DATASET.kind),
-    (dataset) => openExplorerDataset(dataset),
-  );
-
-/**
- * Opens a directory dataset of the app as a browser reads it, by its
- * name, as `loadExplorerDataset` opens one for an explorer, over the
- * same dataset service.
- */
-export const loadBrowserDataset: (name: string) => Promise<OpenBrowser> =
-  loader(
-    DIRECTORY_DATASET,
-    reads<DirectoryBundle>(DIRECTORY_DATASET.kind),
-    (dataset) => openBrowserDataset(dataset),
-  );
+export const openOnce = <B extends Bundle, Opened>(
+  loads: (name: string) => Promise<Dataset<B>>,
+  open: (dataset: Dataset<B>) => Opened,
+): ((name: string) => Promise<Opened>) => {
+  const opened = new WeakMap<Dataset<B>, { made: Opened }>();
+  return async (name) => {
+    const dataset = await loads(name);
+    const before = opened.get(dataset);
+    if (before) return before.made;
+    const made = open(dataset);
+    opened.set(dataset, { made });
+    return made;
+  };
+};
 
 /**
  * Defines the adapter of a calendar block: a block that names one of the

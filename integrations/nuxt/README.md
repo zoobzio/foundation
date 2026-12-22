@@ -780,11 +780,30 @@ const library = defineBrowserBlock({ label: "Library" });
 // Stored blocks of both types may name the one dataset, "assets".
 ```
 
-`loadCalendarDataset(name)`, `loadTimelineDataset(name)`,
-`loadTableDataset(name)`, `loadExplorerDataset(name)`, and
-`loadBrowserDataset(name)` open a dataset outside a block, each as its
-service reads it, over one dataset service to a dataset: the file is
-fetched once and searched through one index, whatever reads it.
+A dataset is read outside a block too, for a view of the app's own.
+`loadSeriesDataset(name)`, `loadRecordsDataset(name)`, and
+`loadDirectoryDataset(name)` load one of the app's datasets, one loader
+to a kind, and answer with its
+[dataset service](../../services/dataset/#searching): the records, a
+search over them by free text and filters, and the query's fields.
+
+```ts
+// The events of the next week, repeats among them, for a list of the app's own.
+const events = await loadSeriesDataset<JSCalendar.Entry>("events");
+const youth = events.read(
+  events.search({
+    filters: [{ key: "group", op: "is", value: "Youth" }],
+  }),
+);
+const upcoming = expand(youth, range, "UTC"); // @zoobzio/time
+```
+
+There is one dataset service to a dataset, whatever asks for it, a block
+among them: the file is fetched once and searched through one index. A
+service's own reading of a dataset is its `open` over what a loader
+answers with: `openCalendarDataset(events)` and
+`openTimelineDataset(events)` for a series, `openTableDataset` for
+records, `openExplorerDataset` and `openBrowserDataset` for a directory.
 `seriesDatasets()`, `recordsDatasets()`, and `directoryDatasets()` name
 the ones the app has of each kind. A file is served under
 the app's `baseURL` as the build knew it.

@@ -6,15 +6,22 @@ import type { BlockCalendarPassthrough } from "@zoobzio/vue/types/components/blo
 
 import Core from "@zoobzio/vue/components/block-calendar.vue";
 
+import { openCalendarDataset } from "@zoobzio/calendar";
 import { layer } from "@zoobzio/vue/utils/passthrough";
 import { wrap } from "@zoobzio/vue/utils/wrap";
 import Calendar from "./calendar";
-import { loadCalendarDataset } from "../utils/datasets";
+import { loadSeriesDataset, openOnce } from "../utils/datasets";
+
+/** Opens a dataset of the app as a calendar reads it, once for each. */
+const load = openOnce(
+  (name: string) => loadSeriesDataset(name),
+  (dataset) => openCalendarDataset(dataset),
+);
 
 export default wrap(Core, {
   props: (props) => ({
     ...props,
-    load: props.load ?? loadCalendarDataset,
+    load: props.load ?? load,
   }),
   pt: (pt) =>
     layer<BlockCalendarPassthrough>(pt, {

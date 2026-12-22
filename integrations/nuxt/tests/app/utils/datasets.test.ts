@@ -10,6 +10,11 @@ import {
   defineRecordsDataset,
   defineSeriesDataset,
 } from "@zoobzio/dataset";
+import { openBrowserDataset } from "@zoobzio/browser";
+import { openCalendarDataset } from "@zoobzio/calendar";
+import { openExplorerDataset } from "@zoobzio/explorer";
+import { openTableDataset } from "@zoobzio/table";
+import { openTimelineDataset } from "@zoobzio/timeline";
 import { datasets } from "#datasets";
 import {
   defineBrowserBlock,
@@ -18,11 +23,10 @@ import {
   defineTableBlock,
   defineTimelineBlock,
   directoryDatasets,
-  loadBrowserDataset,
-  loadCalendarDataset,
-  loadExplorerDataset,
-  loadTableDataset,
-  loadTimelineDataset,
+  loadDirectoryDataset,
+  loadRecordsDataset,
+  loadSeriesDataset,
+  openOnce,
   recordsDatasets,
   seriesDatasets,
 } from "../../../app/utils/datasets";
@@ -105,22 +109,24 @@ describe("the names of the app's datasets", () => {
   });
 });
 
-describe("loadCalendarDataset", () => {
-  it("fetches the file the dataset was built into, and opens it", async () => {
+describe("loadSeriesDataset", () => {
+  it("fetches the file the dataset was built into, and answers with its dataset service", async () => {
     const path = name();
     const fetch = serve();
     vi.stubGlobal("fetch", fetch);
-    const dataset = await loadCalendarDataset("events");
+    const dataset = await loadSeriesDataset<{ uid: string; title: string }>(
+      "events",
+    );
     expect(fetch).toHaveBeenCalledWith(path);
+    expect(dataset.config.kind).toBe("series");
+    expect(dataset.records.map((record) => record.uid)).toEqual(["standup"]);
+    // A view of the app's own asks what it likes of it.
     expect(
       dataset
-        .search({
-          range: { start: "2026-03-01T00:00:00Z", end: "2026-04-01T00:00:00Z" },
-          query: "",
-          filters: [],
-        })
-        .map((entry) => entry.uid),
-    ).toEqual(["standup"]);
+        .read(dataset.search({ text: "stand" }))
+        .map((record) => record.title),
+    ).toEqual(["Standup"]);
+    expect(dataset.search({ text: "nothing" })).toEqual([]);
   });
 
   it("fetches once for every call", async () => {
@@ -128,11 +134,11 @@ describe("loadCalendarDataset", () => {
     const fetch = serve();
     vi.stubGlobal("fetch", fetch);
     const [one, two] = await Promise.all([
-      loadCalendarDataset("events"),
-      loadCalendarDataset("events"),
+      loadSeriesDataset("events"),
+      loadSeriesDataset("events"),
     ]);
     expect(one).toBe(two);
-    expect(await loadCalendarDataset("events")).toBe(one);
+    expect(await loadSeriesDataset("events")).toBe(one);
     expect(fetch).toHaveBeenCalledTimes(1);
   });
 
@@ -140,21 +146,21 @@ describe("loadCalendarDataset", () => {
     name();
     const fetch = serve();
     vi.stubGlobal("fetch", fetch);
-    const before = await loadCalendarDataset("events");
+    const before = await loadSeriesDataset("events");
     name();
-    expect(await loadCalendarDataset("events")).not.toBe(before);
+    expect(await loadSeriesDataset("events")).not.toBe(before);
     expect(fetch).toHaveBeenCalledTimes(2);
   });
 
   it("rejects a name the app has no dataset of", async () => {
-    await expect(loadCalendarDataset("events")).rejects.toThrow(
+    await expect(loadSeriesDataset("events")).rejects.toThrow(
       /no dataset "events"/,
     );
   });
 
   it("rejects a dataset that is no series", async () => {
     name("records");
-    await expect(loadCalendarDataset("events")).rejects.toThrow(
+    await expect(loadSeriesDataset("events")).rejects.toThrow(
       /no series: it is a records/,
     );
   });
@@ -162,101 +168,117 @@ describe("loadCalendarDataset", () => {
   it("rejects a file that is not served, and asks again the next time", async () => {
     name();
     vi.stubGlobal("fetch", serve(404));
-    await expect(loadCalendarDataset("events")).rejects.toThrow(/404/);
+    await expect(loadSeriesDataset("events")).rejects.toThrow(/404/);
     const fetch = serve();
     vi.stubGlobal("fetch", fetch);
-    await expect(loadCalendarDataset("events")).resolves.toBeDefined();
+    await expect(loadSeriesDataset("events")).resolves.toBeDefined();
     expect(fetch).toHaveBeenCalledTimes(1);
   });
-});
 
-describe("loadTimelineDataset", () => {
-  it("reads the series a calendar reads, off the one file and the one dataset service", async () => {
-    const path = name();
+  it("is what a calendar and a timeline both open", async () => {
+    name();
     const fetch = serve();
     vi.stubGlobal("fetch", fetch);
-    const [timeline, calendar, again] = await Promise.all([
-      loadTimelineDataset("events"),
-      loadCalendarDataset("events"),
-      loadTimelineDataset("events"),
-    ]);
-    expect(fetch).toHaveBeenCalledTimes(1);
-    expect(fetch).toHaveBeenCalledWith(path);
-    expect(again).toBe(timeline);
-    expect(timeline.dataset).toBe(calendar.dataset);
-    expect(timeline.bundle.records).toHaveLength(1);
+    const dataset = await loadSeriesDataset("events");
+    const calendar = openCalendarDataset(dataset);
+    const timeline = openTimelineDataset(dataset);
+    expect(calendar.dataset).toBe(dataset);
+    expect(timeline.dataset).toBe(dataset);
     expect(timeline.config.label).toBe("title");
-  });
-
-  it("rejects a dataset that is no series, and one the app has none of", async () => {
-    name("directory");
-    await expect(loadTimelineDataset("events")).rejects.toThrow(
-      /no series: it is a directory/,
-    );
-    await expect(loadTimelineDataset("news")).rejects.toThrow(
-      /no dataset "news"/,
-    );
+    expect(
+      calendar
+        .search({
+          range: { start: "2026-03-01T00:00:00Z", end: "2026-04-01T00:00:00Z" },
+          query: "",
+          filters: [],
+        })
+        .map((entry) => entry.uid),
+    ).toEqual(["standup"]);
+    expect(fetch).toHaveBeenCalledTimes(1);
   });
 });
 
-describe("loadTableDataset", () => {
-  it("fetches the file the dataset was built into, once, and opens it", async () => {
+describe("loadRecordsDataset", () => {
+  it("fetches the file the dataset was built into, once, and a table opens it", async () => {
     const path = name("records", "orders");
     const fetch = serve(200, orders);
     vi.stubGlobal("fetch", fetch);
     const [one, two] = await Promise.all([
-      loadTableDataset("orders"),
-      loadTableDataset("orders"),
+      loadRecordsDataset<{ id: string; customer: string; total: number }>(
+        "orders",
+      ),
+      loadRecordsDataset("orders"),
     ]);
     expect(one).toBe(two);
     expect(fetch).toHaveBeenCalledTimes(1);
     expect(fetch).toHaveBeenCalledWith(path);
-    expect(one.bundle.records).toHaveLength(2);
-    expect(one.config.columns).toHaveLength(2);
+    expect(one.records).toHaveLength(2);
+    expect(openTableDataset(one).config.columns).toHaveLength(2);
   });
 
   it("rejects a dataset that is no records, and one the app has none of", async () => {
     name();
-    await expect(loadTableDataset("events")).rejects.toThrow(
+    await expect(loadRecordsDataset("events")).rejects.toThrow(
       /no records: it is a series/,
     );
-    await expect(loadTableDataset("orders")).rejects.toThrow(
+    await expect(loadRecordsDataset("orders")).rejects.toThrow(
       /no dataset "orders"/,
     );
   });
 });
 
-describe("loadExplorerDataset and loadBrowserDataset", () => {
-  it("read one directory, off the one file and the one dataset service", async () => {
+describe("loadDirectoryDataset", () => {
+  it("fetches the file the dataset was built into, once, and an explorer and a browser open it", async () => {
     const path = name("directory", "assets");
     const fetch = serve(200, assets);
     vi.stubGlobal("fetch", fetch);
-    const [explorer, browser, again] = await Promise.all([
-      loadExplorerDataset("assets"),
-      loadBrowserDataset("assets"),
-      loadExplorerDataset("assets"),
+    const [one, two] = await Promise.all([
+      loadDirectoryDataset("assets"),
+      loadDirectoryDataset("assets"),
     ]);
+    expect(one).toBe(two);
     expect(fetch).toHaveBeenCalledTimes(1);
     expect(fetch).toHaveBeenCalledWith(path);
-    expect(again).toBe(explorer);
-    expect(await loadBrowserDataset("assets")).toBe(browser);
-    expect(explorer.dataset).toBe(browser.dataset);
-    expect(explorer.bundle.records).toHaveLength(2);
-    expect(explorer.config.fileKey).toBe("id");
-    expect(browser.config.columns).toHaveLength(1);
+    expect(one.records).toHaveLength(2);
+    expect(openExplorerDataset(one).config.fileKey).toBe("id");
+    expect(openBrowserDataset(one).config.columns).toHaveLength(1);
   });
 
-  it("reject a dataset that is no directory, and one the app has none of", async () => {
+  it("rejects a dataset that is no directory, and one the app has none of", async () => {
     name();
-    await expect(loadExplorerDataset("events")).rejects.toThrow(
+    await expect(loadDirectoryDataset("events")).rejects.toThrow(
       /no directory: it is a series/,
     );
-    await expect(loadBrowserDataset("events")).rejects.toThrow(
-      /no directory: it is a series/,
-    );
-    await expect(loadBrowserDataset("assets")).rejects.toThrow(
+    await expect(loadDirectoryDataset("assets")).rejects.toThrow(
       /no dataset "assets"/,
     );
+  });
+});
+
+describe("openOnce", () => {
+  it("opens a dataset once for every call, and again where it was built again", async () => {
+    name();
+    vi.stubGlobal("fetch", serve());
+    const open = vi.fn(openTimelineDataset);
+    const load = openOnce(
+      (dataset: string) => loadSeriesDataset<object>(dataset),
+      (dataset) => open(dataset),
+    );
+    const [one, two] = await Promise.all([load("events"), load("events")]);
+    expect(one).toBe(two);
+    expect(one.dataset).toBe(await loadSeriesDataset("events"));
+    expect(open).toHaveBeenCalledTimes(1);
+    name();
+    expect(await load("events")).not.toBe(one);
+    expect(open).toHaveBeenCalledTimes(2);
+  });
+
+  it("rejects where the load does", async () => {
+    const load = openOnce(
+      (dataset: string) => loadSeriesDataset<object>(dataset),
+      (dataset) => openTimelineDataset(dataset),
+    );
+    await expect(load("gone")).rejects.toThrow(/no dataset "gone"/);
   });
 });
 

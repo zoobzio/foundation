@@ -7,15 +7,22 @@ import type { BlockExplorerPassthrough } from "@zoobzio/vue/types/components/blo
 
 import Core from "@zoobzio/vue/components/block-explorer.vue";
 
+import { openExplorerDataset } from "@zoobzio/explorer";
 import { layer } from "@zoobzio/vue/utils/passthrough";
 import { wrap } from "@zoobzio/vue/utils/wrap";
 import Explorer from "./explorer";
-import { loadExplorerDataset } from "../utils/datasets";
+import { loadDirectoryDataset, openOnce } from "../utils/datasets";
+
+/** Opens a dataset of the app as a explorer reads it, once for each. */
+const load = openOnce(
+  (name: string) => loadDirectoryDataset(name),
+  (dataset) => openExplorerDataset(dataset),
+);
 
 export default wrap(Core, {
   props: (props) => ({
     ...props,
-    load: props.load ?? loadExplorerDataset,
+    load: props.load ?? load,
   }),
   pt: (pt) =>
     layer<BlockExplorerPassthrough>(pt, {
