@@ -1,7 +1,7 @@
 ---
-"@zoobzio/blocks": minor
-"@zoobzio/vue": minor
-"@zoobzio/nuxt": minor
+"@zoobzio/blocks": patch
+"@zoobzio/vue": patch
+"@zoobzio/nuxt": patch
 ---
 
 Blocks are fetched in a context. A blocks service takes a `context` action, what was captured of where its blocks are drawn, and an adapter names what it reads of it in a `context` schema: its `fetch` is handed what the schema yields as a second argument, a block drawn where the context has not what its adapter reads fails at the new `context` stage, and `refresh()` fetches a block again when what its adapter reads has moved. `Context` is a registry an app extends by declaration merging, as `Renderers` is.
