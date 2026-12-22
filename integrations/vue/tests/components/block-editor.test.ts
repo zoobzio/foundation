@@ -280,6 +280,52 @@ describe("adding a block", () => {
     expect(wrapper.get(".f-blocks").text()).toContain("A new word");
     expect(wrapper.emitted("inserted")).toHaveLength(1);
   });
+
+  it("stands an insert button between each block and the next, and none after the last", async () => {
+    const { wrapper } = await mountEditor();
+    const rows = cardsOf(wrapper);
+    expect(
+      rows.map((row) => row.find(".f-block-editor-between").exists()),
+    ).toEqual([true, true, false]);
+    expect(rows[0]?.element.lastElementChild?.className).toContain(
+      "f-block-editor-between",
+    );
+    expect(wrapper.findAll(".f-block-editor-add")).toHaveLength(1);
+  });
+
+  it("adds a block where its insert button stands", async () => {
+    const { wrapper, service } = await mountEditor();
+    await cardsOf(wrapper)[0]?.get(".f-block-editor-insert").trigger("click");
+    await flushPromises();
+    document.body
+      .querySelector<HTMLElement>('.f-block-editor-offer[data-type="article"]')
+      ?.click();
+    await flushPromises();
+    await type("text", "In between");
+    await save();
+    expect(service.blocks.map((block) => block.type)[1]).toBe("article");
+    expect(
+      service.blocks
+        .map((block) => block.id)
+        .filter((id) => id !== service.blocks[1]?.id),
+    ).toEqual(["hero", "body", "recent"]);
+    expect(wrapper.emitted("inserted")?.[0]?.[0]).toMatchObject({ index: 1 });
+  });
+
+  it("adds at the end again once the picker is opened from under the blocks", async () => {
+    const { wrapper, service } = await mountEditor();
+    await cardsOf(wrapper)[0]?.get(".f-block-editor-insert").trigger("click");
+    await flushPromises();
+    await wrapper.get(".f-block-editor-add").trigger("click");
+    await flushPromises();
+    document.body
+      .querySelector<HTMLElement>('.f-block-editor-offer[data-type="article"]')
+      ?.click();
+    await flushPromises();
+    await type("text", "At the end");
+    await save();
+    expect(service.blocks.at(-1)).toMatchObject({ type: "article" });
+  });
 });
 
 describe("the appearance of a block", () => {
@@ -396,9 +442,15 @@ describe("a block over a dataset", () => {
 describe("the slots and the parts", () => {
   it("replaces the text of the buttons", async () => {
     const { wrapper } = await mountEditor(fakeBlocks(), {
-      slots: { addLabel: "New", editLabel: "Change", removeLabel: "Drop" },
+      slots: {
+        addLabel: "New",
+        insertLabel: "Here",
+        editLabel: "Change",
+        removeLabel: "Drop",
+      },
     });
     expect(wrapper.get(".f-block-editor-add").text()).toBe("New");
+    expect(wrapper.get(".f-block-editor-insert").text()).toBe("Here");
     expect(wrapper.get(".f-block-editor-edit").text()).toBe("Change");
     expect(wrapper.get(".f-block-editor-remove").text()).toBe("Drop");
   });
@@ -433,6 +485,8 @@ describe("the slots and the parts", () => {
       slots: {
         bar: '<template #bar="{ card }"><i class="own">{{ card.id }}</i></template>',
         footer: '<b class="foot">Add here</b>',
+        between:
+          '<template #between="{ index }"><b class="gap">{{ index }}</b></template>',
       },
     });
     expect(
@@ -441,5 +495,10 @@ describe("the slots and the parts", () => {
     expect(wrapper.find(".f-block-editor-edit").exists()).toBe(false);
     expect(wrapper.find(".f-block-editor-add").exists()).toBe(false);
     expect(wrapper.get(".foot").text()).toBe("Add here");
+    expect(wrapper.find(".f-block-editor-insert").exists()).toBe(false);
+    expect(wrapper.findAll(".gap").map((gap) => gap.text())).toEqual([
+      "1",
+      "2",
+    ]);
   });
 });

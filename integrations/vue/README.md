@@ -939,7 +939,10 @@ every edit is a call of the service, and the app saves `service.blocks`.
   the service's `move`.
 - The button under the blocks opens a dialog that lists `service.roster`,
   each adapter by its `label` and `description`. Picking one opens the
-  form of a new block of its type.
+  form of a new block of its type, which goes at the end.
+- Between a block and the next stands an `insert` button, which opens
+  the same dialog for a block that goes there. The last block has none:
+  the button under the blocks adds after it.
 
 A block's form is derived, by `createFormConfig` of `@zoobzio/form`, from
 two schemas: its adapter's, as a group over the block's `payload`, and its
@@ -955,9 +958,10 @@ The `renderers` prop is the blocks' own, handed to them and read for the
 `draw` schemas. `labels` names the form's two groups, "Content" and
 "Appearance" by default. The parts are `root`, `blocks` (the blocks
 component, whose own `pt` is laid over the editor's rows), per block
-`row`, `bar`, `edit`, and `remove`, `add`, `picker` and `offer`,
+`row`, `bar`, `edit`, `remove`, and `insert`, `add`, `picker` and `offer`,
 `dialog`, and `form`. The slots are, per block, `bar`, `handle`,
-`cardLabel`, `editLabel`, and `removeLabel`; `footer` and `addLabel`;
+`cardLabel`, `editLabel`, and `removeLabel`, and `between` and
+`insertLabel`, whose scope adds the `index` a block added there goes at; `footer` and `addLabel`;
 `empty`; `offer`; `cancelLabel`, `saveLabel`, and `underivable`; and the
 blocks' `pending` and `failed`. The editor relays the service's
 `inserted`, `moved`, `removed`, `updated`, `fetched`, and `failed`.
@@ -967,8 +971,10 @@ The package sets no layout: each row of the blocks is a
 `toolbar` named for the block, for a stylesheet to float over the row's
 corner. A row carries the blocks' `data-block`, `data-type`, and
 `data-status`, and `f-block-editor-dragging`, `f-block-editor-drop-before`,
-and `f-block-editor-drop-after` while one is dragged. The add button
-stands in a `f-block-editor-footer`.
+and `f-block-editor-drop-after` while one is dragged. The insert button
+of a row, a `f-block-editor-insert`, stands in a `f-block-editor-between`,
+the row's last child, for a stylesheet to set in the gap under the row,
+and the add button in a `f-block-editor-footer`.
 
 `page.vue` renders a headless [`@zoobzio/pages`](../../services/pages/)
 service: the draft of the page it has open, read through its kind and

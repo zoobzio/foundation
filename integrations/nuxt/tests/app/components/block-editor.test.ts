@@ -40,11 +40,41 @@ const dialog = () =>
   document.body.querySelector<HTMLElement>('[role="dialog"]');
 
 describe("block editor wrapper", () => {
-  it("names its buttons from the contract", async () => {
+  it("draws its buttons as icons, keeping their labels as names", async () => {
     const { wrapper } = await mountEditor();
-    expect(wrapper.get(".f-block-editor-add").text()).toBe("Add block");
-    expect(wrapper.get(".f-block-editor-edit").text()).toBe("Edit");
-    expect(wrapper.get(".f-block-editor-remove").text()).toBe("Remove");
+    for (const [part, name, alias] of [
+      ["add", "Add block", "add"],
+      ["insert", "Add block", "add"],
+      ["edit", "Edit", "edit"],
+      ["remove", "Remove", "delete"],
+    ]) {
+      const button = wrapper.get(`.f-block-editor-${part}`);
+      expect(button.text()).toBe("");
+      expect(button.attributes("aria-label")).toBe(name);
+      expect(button.attributes("title")).toBe(name);
+      expect(button.get("svg[data-icon]").attributes("data-icon")).toBe(alias);
+    }
+  });
+
+  it("leaves a button's content and name to the consumer", async () => {
+    const service = new BlocksService(
+      "home",
+      {},
+      reactive(createBlocksState(fakeBlocks())),
+      { adapters },
+    );
+    await service.init();
+    const wrapper = mount(BlockEditor, {
+      props: { service, pt: { remove: () => ({ "aria-label": "Drop it" }) } },
+      slots: { editLabel: "Change" },
+      attachTo: document.body,
+    });
+    mounted.push(wrapper);
+    await flushPromises();
+    expect(wrapper.get(".f-block-editor-edit").text()).toBe("Change");
+    expect(wrapper.get(".f-block-editor-remove").attributes("aria-label")).toBe(
+      "Drop it",
+    );
   });
 
   it("says there is no block from the contract", async () => {

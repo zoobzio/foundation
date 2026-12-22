@@ -580,7 +580,13 @@ warning under the service's id.
 layer's `Blocks`, so a block is edited as the site draws it, with its
 `Dialog` and `Form` behind the picker and a block's form, and its own
 text in the visitor's locale. The grip of a block's bar draws the `drag`
-icon, and an adapter on offer its own `icon`.
+icon, and an adapter on offer its own `icon`. Its buttons are icon-only:
+the add button under the blocks and the insert button between two draw
+`add`, and a bar's edit and remove buttons `edit` and `delete`, each in
+place of its text, with the label in the visitor's locale as the button's
+accessible name and its `title`. The `addLabel`, `insertLabel`,
+`editLabel`, and `removeLabel` slots replace an icon, and the `add`,
+`insert`, `edit`, and `remove` parts a name.
 
 ```vue
 <BlockEditor :service="blocks" />

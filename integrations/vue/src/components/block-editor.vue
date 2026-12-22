@@ -98,6 +98,8 @@ const drag = useDrag(
 
 /** Whether the picker is open. */
 const picking = ref(false);
+/** Where the block the picker is open for goes: a place, or the end. */
+const place = ref<number | null>(null);
 /** The block being added or edited, while its dialog is open. */
 const editing = shallowRef<BlockEditing | null>(null);
 /** The block the dialog is of, or was, so it keeps its text as it closes. */
@@ -118,7 +120,10 @@ const quietly = (work: Promise<unknown>): void => {
  */
 const commit = (held: BlockEditing, data: Draft<BlockEditorForm>): void => {
   if (held.id === null) {
-    const block = service.insert(blockDraft(held.offer.type, data));
+    const block = service.insert(
+      blockDraft(held.offer.type, data),
+      held.index ?? undefined,
+    );
     quietly(service.refresh(block.id));
   } else {
     service.update(held.id, blockPatch(data));
@@ -139,6 +144,7 @@ const open = (
   const held: BlockEditing = {
     mode: block ? "edit" : "add",
     id: block?.id ?? null,
+    index: block ? null : place.value,
     offer,
     label: nameOf(offer),
     form: null,
@@ -170,8 +176,18 @@ const open = (
   editing.value = held;
 };
 
-const pick = (): void => {
+const pick = (index?: number): void => {
+  place.value = index ?? null;
   picking.value = true;
+};
+
+/**
+ * The place after a block, where it has a block after it: one, or none,
+ * for a `v-for` to bind. The last block has none: the footer adds there.
+ */
+const placeAfter = (id: string): number[] => {
+  const index = service.blocks.findIndex((block) => block.id === id);
+  return index >= 0 && index < service.blocks.length - 1 ? [index + 1] : [];
 };
 
 const add = (offer: Offer): void => {
@@ -206,7 +222,11 @@ const settings = usePassthrough<BlockEditorPassthrough>(() => ({
       onClick: () => edit(card.id),
     }),
     remove: (card) => ({ type: "button", onClick: () => remove(card.id) }),
-    add: { type: "button", onClick: pick },
+    insert: (card) => ({
+      type: "button",
+      onClick: () => pick(placeAfter(card.id)[0]),
+    }),
+    add: { type: "button", onClick: () => pick() },
     picker: {
       as: Dialog,
       open: picking.value,
@@ -321,6 +341,26 @@ const slots = defineSlots<BlockEditorSlots>();
             </button>
           </slot>
         </div>
+      </template>
+      <template #blockAppend="{ block }">
+        <template v-for="card in cardOf(block.id)" :key="card.id">
+          <slot
+            v-for="index in placeAfter(card.id)"
+            name="between"
+            v-bind="{ ...ctx, card, index }"
+          >
+            <div class="f-group f-block-editor-between">
+              <button
+                class="f-button f-block-editor-insert"
+                v-bind="settings.insert(card)"
+              >
+                <slot name="insertLabel" v-bind="{ ...ctx, card, index }">
+                  {{ BLOCK_EDITOR_ADD_LABEL }}
+                </slot>
+              </button>
+            </div>
+          </slot>
+        </template>
       </template>
       <template v-if="slots.pending" #pending="scope">
         <slot name="pending" v-bind="scope" />

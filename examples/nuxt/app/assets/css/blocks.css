@@ -46,7 +46,12 @@
 
 .f-block-editor {
   display: grid;
-  gap: var(--space-5);
+  gap: var(--space-3);
+}
+
+/* The gap between two rows is what the insert button of the first stands in. */
+.f-block-editor .f-blocks {
+  gap: var(--space-7);
 }
 
 /* A row is what its bar floats over, and what is dragged and dropped on. */
@@ -113,12 +118,39 @@
   white-space: nowrap;
 }
 
-.f-block-editor-footer {
+/*
+ * The add button under the blocks and the insert button between two: each
+ * centered, with a rule to either side of it.
+ */
+.f-block-editor-footer,
+.f-block-editor-between {
   display: flex;
-  justify-content: center;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.f-block-editor-footer::before,
+.f-block-editor-footer::after,
+.f-block-editor-between::before,
+.f-block-editor-between::after {
+  content: "";
+  flex: 1;
+  border-block-start: 1px var(--stroke-solid) var(--outline-muted);
+}
+
+/*
+ * The insert button of a row stands in the gap under it, clear of the
+ * row's outline, so it reads as between the two blocks.
+ */
+.f-block-editor-between {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: 100%;
+  block-size: var(--space-7);
 }
 
 .f-block-editor-add,
+.f-block-editor-insert,
 .f-block-editor-edit,
 .f-block-editor-remove,
 .f-block-editor-cancel,
@@ -130,6 +162,15 @@
   border: 1px var(--stroke-solid) var(--outline-muted);
   border-radius: var(--shape-md);
   cursor: pointer;
+}
+
+/* The add, insert, edit and remove are icon-only, so they are padded square. */
+.f-block-editor-add,
+.f-block-editor-insert,
+.f-block-editor-edit,
+.f-block-editor-remove {
+  display: inline-flex;
+  padding: var(--space-1);
 }
 
 .f-block-editor-edit:disabled {

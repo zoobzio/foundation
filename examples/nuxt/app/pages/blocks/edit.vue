@@ -19,8 +19,8 @@ await useAsyncData("home-blocks", () => home.init());
           The editor of the page at <code>/blocks</code>, over the same list:
           the page as it is drawn, with a bar over each block. Edit a block
           through the form its adapter's schema derives, remove it, or drag it
-          by its grip to move it, and add one from the adapters on offer under
-          the page.
+          by its grip to move it, and add one from the adapters on offer,
+          between two blocks or under the page.
         </p>
       </div>
       <NuxtLink to="/blocks" class="blocks-link">View the page</NuxtLink>
