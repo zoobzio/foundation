@@ -1,7 +1,7 @@
 import type { BlockListProps } from "../../src/types/components/block-list";
 
-import { describe, expect, it } from "vitest";
-import { mount } from "@vue/test-utils";
+import { afterEach, describe, expect, it } from "vitest";
+import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
 import BlockList from "../../src/components/block-list.vue";
 import { tree } from "#test/data/blocks";
 
@@ -22,6 +22,24 @@ const props: BlockListProps = {
   ],
   action: { label: "All events", to: "/events" },
 };
+
+enableAutoUnmount(afterEach);
+
+/** Writes a plain text in its element, and leaves the element. */
+const writeLine = async (
+  line: { element: Element; trigger: (event: string) => Promise<void> },
+  text: string,
+) => {
+  line.element.textContent = text;
+  await line.trigger("blur");
+};
+
+/** The list as a builder draws it, attached, so the editor has focus. */
+const mountEditing = (over: Partial<BlockListProps> = {}) =>
+  mount(BlockList, {
+    props: { ...props, editing: true, ...over },
+    attachTo: document.body,
+  });
 
 describe("block list", () => {
   it("draws each region of an entry that has it", () => {
@@ -104,5 +122,77 @@ describe("block list", () => {
     ]);
     expect(whole.find("#e-prayer").exists()).toBe(true);
     expect(whole.find("h3").exists()).toBe(false);
+  });
+
+  it("is edited nowhere unless it is being edited", () => {
+    const wrapper = mount(BlockList, { props });
+    expect(wrapper.attributes("data-editing")).toBeUndefined();
+    expect(wrapper.find("[contenteditable]").exists()).toBe(false);
+    expect(wrapper.find("[data-editable]").exists()).toBe(false);
+  });
+
+  it("writes its heading and each plain text of an entry in place", async () => {
+    const wrapper = mountEditing();
+    const [first, second] = props.items;
+    expect(wrapper.attributes("data-editing")).toBe("true");
+    await writeLine(wrapper.get("h2"), "Next week");
+    const entry = wrapper.get(".f-block-list-item");
+    await writeLine(entry.get(".f-block-list-subtitle"), "Everyone welcome");
+    await writeLine(entry.get(".f-block-list-eyebrow"), "");
+    // The time is the form's: it is drawn, and not written.
+    expect(entry.get("time").attributes("contenteditable")).toBeUndefined();
+    expect(wrapper.emitted("edit")).toEqual([
+      [{ heading: "Next week" }],
+      [{ items: [{ ...first, subtitle: "Everyone welcome" }, second] }],
+      [{ items: [{ ...first, eyebrow: undefined }, second] }],
+    ]);
+  });
+
+  it("writes a title as text, not as its link, and keeps one that was emptied", async () => {
+    const wrapper = mountEditing();
+    const [first, second] = props.items;
+    const title = wrapper.get(".f-block-list-item h3");
+    expect(title.find("a").exists()).toBe(false);
+    expect(title.attributes("data-linked")).toBe("");
+    await writeLine(title, "");
+    expect(wrapper.emitted("edit")).toBeUndefined();
+    await writeLine(title, "Evening prayer");
+    expect(wrapper.emitted("edit")).toEqual([
+      [{ items: [{ ...first, title: "Evening prayer" }, second] }],
+    ]);
+  });
+
+  it("opens the editor over the body that was pressed, and emits it as it is written", async () => {
+    const items = [
+      { title: "One", time: "2026-10-04T18:00:00Z", body: tree },
+      { title: "Two", body: tree },
+    ];
+    const wrapper = mountEditing({ items });
+    const [one, two] = wrapper.findAll("div.f-block-list-body");
+    await one?.trigger("keydown", { key: "Enter" });
+    await flushPromises();
+    expect(wrapper.findAll(".f-data-editor")).toHaveLength(1);
+    expect(one?.attributes("data-writing")).toBe("");
+    expect(two?.attributes("data-writing")).toBeUndefined();
+    expect(wrapper.vm.ctx.writing).toBe("0");
+
+    wrapper.vm.ctx.editor?.run((chain) =>
+      chain.focus("end").insertContent(" Amen."),
+    );
+    const edits = wrapper.emitted<[{ items: typeof items }]>("edit");
+    expect(edits).toHaveLength(1);
+    const written = edits?.[0]?.[0].items;
+    // The entry is as the block was handed it: its time as it is stored.
+    expect(written?.[0]?.time).toBe("2026-10-04T18:00:00Z");
+    expect(JSON.stringify(written?.[0]?.body)).toContain(
+      "Grace and peace. Amen.",
+    );
+    expect(written?.[1]).toEqual(items[1]);
+
+    await wrapper.get(".f-data-editor-content").trigger("keydown", {
+      key: "Escape",
+    });
+    expect(wrapper.find(".f-data-editor").exists()).toBe(false);
+    expect(wrapper.vm.ctx.editor).toBeNull();
   });
 });

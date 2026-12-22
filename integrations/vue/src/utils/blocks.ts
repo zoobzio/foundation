@@ -121,6 +121,64 @@ export const isBlockTree = (body: BlockBody | undefined): body is Root =>
   typeof body === "object" && body !== null;
 
 /**
+ * What an element holding one plain text of a block carries while the
+ * block is edited where it is drawn: the text is written in the element
+ * itself, as plain text. It is handed on once, as the element is left,
+ * trimmed, and only where it changed; Enter leaves the element, and
+ * Escape leaves it with the text as it was. A link the element is, or
+ * stands in, is not followed.
+ *
+ * The element is put back as it was drawn as it is left, so it never
+ * holds what the block does not: the text that was written is drawn once
+ * the block is handed it back. The text must be all the element holds.
+ *
+ * @param value - The text as the block draws it.
+ * @param change - Called with the text as it was written.
+ */
+export const blockLine = (
+  value: string | undefined,
+  change: (value: string) => void,
+): Record<string, unknown> => {
+  const held = value ?? "";
+  return {
+    contenteditable: "plaintext-only",
+    "data-editable": "true",
+    onClickCapture: (event: Event) => {
+      event.preventDefault();
+    },
+    onKeydown: (event: KeyboardEvent) => {
+      const el = event.currentTarget;
+      if (!(el instanceof HTMLElement)) return;
+      if (event.key === "Enter") {
+        event.preventDefault();
+        el.blur();
+      } else if (event.key === "Escape") {
+        el.textContent = held;
+        el.blur();
+      }
+    },
+    onBlur: (event: FocusEvent) => {
+      const el = event.currentTarget;
+      if (!(el instanceof HTMLElement)) return;
+      const text = el.textContent.trim();
+      el.textContent = held;
+      if (text !== held) change(text);
+    },
+  };
+};
+
+/**
+ * The items of a block with one of them changed: what a block that
+ * draws a list of items emits as an edit of one. The items are as the
+ * block was handed them, the one at `index` with `over` laid on it.
+ */
+export const blockItems = <T extends object>(
+  items: T[],
+  index: number,
+  over: Partial<T>,
+): T[] => items.map((item, at) => (at === index ? { ...item, ...over } : item));
+
+/**
  * The key a card or an entry is told by: its own, or its place among the
  * others.
  */

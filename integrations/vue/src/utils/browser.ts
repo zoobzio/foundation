@@ -55,5 +55,7 @@ export const sortItems = <T>(browser: Service<T>): BrowserSortItem[] =>
 export const listingSummary = <T>(browser: Service<T>): string => {
   const folders = browser.folders.length;
   const files = browser.files.length;
-  return `${folders} ${folders === 1 ? "folder" : "folders"}, ${files} ${files === 1 ? "file" : "files"}`;
+  return `${folders} ${folders === 1 ? "folder" : "folders"}, ${files} ${
+    files === 1 ? "file" : "files"
+  }`;
 };

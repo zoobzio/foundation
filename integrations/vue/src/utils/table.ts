@@ -130,12 +130,16 @@ export const pinStyle = <T extends RowData>(
   const pinned = column.getIsPinned();
   if (pinned === "start") {
     return {
-      insetInlineStart: `calc(var(--f-data-table-start-inset, 0px) + ${column.getStart("start")}px)`,
+      insetInlineStart: `calc(var(--f-data-table-start-inset, 0px) + ${column.getStart(
+        "start",
+      )}px)`,
     };
   }
   if (pinned === "end") {
     return {
-      insetInlineEnd: `calc(var(--f-data-table-end-inset, 0px) + ${column.getAfter("end")}px)`,
+      insetInlineEnd: `calc(var(--f-data-table-end-inset, 0px) + ${column.getAfter(
+        "end",
+      )}px)`,
     };
   }
   return undefined;

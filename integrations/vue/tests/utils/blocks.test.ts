@@ -1,7 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   blockEmbedSrc,
+  blockItems,
   blockKey,
+  blockLine,
   blockProps,
   blockRenderers,
   blockTime,
@@ -56,6 +58,84 @@ describe("blockKey", () => {
   it("is the item's own, or its place", () => {
     expect(blockKey({ key: "a" }, 3)).toBe("a");
     expect(blockKey({}, 3)).toBe("3");
+  });
+});
+
+describe("blockLine", () => {
+  /** An element holding a text, with what `blockLine` has it carry. */
+  const line = (value: string | undefined) => {
+    const change = vi.fn<(value: string) => void>();
+    const el = document.createElement("p");
+    el.textContent = value ?? "";
+    const attrs = blockLine(value, change);
+    const fire = (name: "onBlur" | "onKeydown", event: Event) => {
+      Object.defineProperty(event, "currentTarget", { value: el });
+      const handler = attrs[name];
+      if (typeof handler === "function") handler(event);
+    };
+    return { el, attrs, change, fire };
+  };
+
+  it("makes the element one that plain text is written in", () => {
+    const { attrs } = line("Faith");
+    expect(attrs.contenteditable).toBe("plaintext-only");
+    expect(attrs["data-editable"]).toBe("true");
+  });
+
+  it("hands the text on as the element is left, trimmed, where it changed", () => {
+    const { el, change, fire } = line("Faith");
+    fire("onBlur", new Event("blur"));
+    expect(change).not.toHaveBeenCalled();
+    el.textContent = "  Faith and works ";
+    fire("onBlur", new Event("blur"));
+    expect(change).toHaveBeenCalledExactlyOnceWith("Faith and works");
+    // The element is as it was drawn: the block draws what it is handed.
+    expect(el.textContent).toBe("Faith");
+  });
+
+  it("hands on a text that was emptied, and writes one where there was none", () => {
+    const emptied = line("Faith");
+    emptied.el.textContent = " ";
+    emptied.fire("onBlur", new Event("blur"));
+    expect(emptied.change).toHaveBeenCalledExactlyOnceWith("");
+    const bare = line(undefined);
+    bare.el.textContent = "New";
+    bare.fire("onBlur", new Event("blur"));
+    expect(bare.change).toHaveBeenCalledExactlyOnceWith("New");
+  });
+
+  it("Escape puts the text back, and Enter breaks no line", () => {
+    const { el, change, fire } = line("Faith");
+    el.textContent = "Fai";
+    fire("onKeydown", new KeyboardEvent("keydown", { key: "Escape" }));
+    expect(el.textContent).toBe("Faith");
+    const enter = new KeyboardEvent("keydown", {
+      key: "Enter",
+      cancelable: true,
+    });
+    fire("onKeydown", enter);
+    expect(enter.defaultPrevented).toBe(true);
+    expect(change).not.toHaveBeenCalled();
+  });
+
+  it("follows no link the element is", () => {
+    const { attrs } = line("Faith");
+    const click = new MouseEvent("click", { cancelable: true });
+    if (typeof attrs.onClickCapture === "function") attrs.onClickCapture(click);
+    expect(click.defaultPrevented).toBe(true);
+  });
+});
+
+describe("blockItems", () => {
+  it("changes the one item, and hands the others on as they are", () => {
+    const items = [{ title: "One" }, { title: "Two", body: "Words" }];
+    const next = blockItems(items, 1, { title: "Second" });
+    expect(next).toEqual([
+      { title: "One" },
+      { title: "Second", body: "Words" },
+    ]);
+    expect(next[0]).toBe(items[0]);
+    expect(items[1]?.title).toBe("Two");
   });
 });
 

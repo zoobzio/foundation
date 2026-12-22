@@ -3,7 +3,10 @@ import type { Root } from "hast";
 import { describe, expect, it, vi } from "vitest";
 import { flushPromises, mount } from "@vue/test-utils";
 import { defineComponent, h, ref } from "vue";
-import { useBlockWriter } from "../../src/composables/block-writer";
+import {
+  useBlockWriter,
+  useBlockWriters,
+} from "../../src/composables/block-writer";
 
 const tree: Root = {
   type: "root",
@@ -113,6 +116,72 @@ describe("useBlockWriter", () => {
     writing().write();
     await flushPromises();
     wrapper.unmount();
+    expect(writing().writer.value).toBeNull();
+  });
+});
+
+describe("useBlockWriters", () => {
+  /** A block of two texts and a third that is no rich text. */
+  const setup = () => {
+    const change = vi.fn<(key: string, tree: Root) => void>();
+    let writing!: ReturnType<typeof useBlockWriters>;
+    const Host = defineComponent({
+      setup() {
+        const texts = new Map<string, HTMLElement>();
+        writing = useBlockWriters({
+          editing: true,
+          tree: (key) => (key === "plain" ? undefined : tree),
+          change,
+          text: (key) => texts.get(key),
+          surface: null,
+        });
+        return () =>
+          ["a", "b", "plain"].map((key) =>
+            h("div", {
+              ref: (el) => {
+                if (el instanceof HTMLElement) texts.set(key, el);
+              },
+              "data-key": key,
+              ...writing.opener(key),
+            }),
+          );
+      },
+    });
+    const wrapper = mount(Host, { attachTo: document.body });
+    return { wrapper, change, writing: () => writing };
+  };
+
+  it("opens one editor, over the text that was pressed", async () => {
+    const { wrapper, writing, change } = setup();
+    await wrapper.get("[data-key='b']").trigger("click");
+    await flushPromises();
+    expect(writing().at.value).toBe("b");
+    // No other text is opened while one is written.
+    expect(
+      wrapper.get("[data-key='a']").attributes("tabindex"),
+    ).toBeUndefined();
+    writing().write("a");
+    expect(writing().at.value).toBe("b");
+    writing().writer.value?.run((chain) => chain.insertContent("Welcome. "));
+    expect(change).toHaveBeenCalledOnce();
+    expect(change.mock.calls[0]?.[0]).toBe("b");
+  });
+
+  it("closes on a press in another text, which then opens", async () => {
+    const { wrapper, writing } = setup();
+    writing().write("a");
+    await flushPromises();
+    const other = wrapper.get("[data-key='b']");
+    other.element.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+    expect(writing().at.value).toBeNull();
+    await flushPromises();
+    await other.trigger("click");
+    expect(writing().at.value).toBe("b");
+  });
+
+  it("opens none over what is no rich text", () => {
+    const { writing } = setup();
+    writing().write("plain");
     expect(writing().writer.value).toBeNull();
   });
 });

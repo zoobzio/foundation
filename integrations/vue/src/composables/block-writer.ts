@@ -3,7 +3,7 @@ import type {
   BlockWriterSurface,
 } from "../types/components/blocks";
 import type { Root } from "hast";
-import type { ComputedRef, MaybeRefOrGetter, ShallowRef } from "vue";
+import type { ComputedRef, MaybeRefOrGetter, Ref, ShallowRef } from "vue";
 
 import {
   computed,
@@ -23,6 +23,40 @@ import { EditorService, createEditorState, hast } from "@zoobzio/editor";
  * press outside the text.
  */
 const LAYER = "[data-reka-popper-content-wrapper]";
+
+/**
+ * What the element a text stands in carries. While the text can be
+ * opened it is pressed, or reached by the keyboard and entered, and a
+ * link in it is not followed: the press is taken before it reaches one.
+ * While it is open, Escape closes it.
+ */
+const opening = (
+  open: boolean,
+  write: () => void,
+  done: () => void,
+): Record<string, unknown> =>
+  open
+    ? {
+        onKeydown: (event: KeyboardEvent) => {
+          if (event.key !== "Escape" || event.defaultPrevented) return;
+          done();
+        },
+      }
+    : {
+        tabindex: 0,
+        onClickCapture: (event: Event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          write();
+        },
+        onKeydown: (event: KeyboardEvent) => {
+          if (event.key !== "Enter" || event.target !== event.currentTarget) {
+            return;
+          }
+          event.preventDefault();
+          write();
+        },
+      };
 
 /**
  * The writing of a block's rich text where it is drawn: the editor that
@@ -122,32 +156,78 @@ export const useBlockWriter = (options: {
 
   onBeforeUnmount(done);
 
-  const opener = computed<Record<string, unknown>>(() => {
-    if (!toValue(options.editing)) return {};
-    if (writer.value) {
-      return {
-        onKeydown: (event: KeyboardEvent) => {
-          if (event.key !== "Escape" || event.defaultPrevented) return;
-          done();
-        },
-      };
-    }
-    return {
-      tabindex: 0,
-      onClickCapture: (event: Event) => {
-        event.preventDefault();
-        event.stopPropagation();
-        write();
-      },
-      onKeydown: (event: KeyboardEvent) => {
-        if (event.key !== "Enter" || event.target !== event.currentTarget) {
-          return;
-        }
-        event.preventDefault();
-        write();
-      },
-    };
-  });
+  const opener = computed<Record<string, unknown>>(() =>
+    toValue(options.editing) ? opening(writer.value !== null, write, done) : {},
+  );
 
   return { writer, write, done, opener };
+};
+
+/**
+ * The writing of the rich texts of a block that draws several, a body
+ * to a card, say: one editor, over the one text that is being written,
+ * each text told by a key. It is `useBlockWriter` over whichever text
+ * was opened, so it opens and closes as that does, and a press in
+ * another text closes the one that is open before it opens its own.
+ *
+ * @param options.editing - Whether the block is edited where it is drawn.
+ * @param options.tree - The text under a key as the block draws it, or
+ * nothing where what is under the key is no rich text: such a key opens
+ * no editor.
+ * @param options.change - Called with the key of the text that is being
+ * written and the text, as the tree, with each change of it.
+ * @param options.text - The element the text under a key stands in.
+ * Spread `opener(key)` on it.
+ * @param options.surface - What draws the editor.
+ * @returns `writer`, the editor while a text is being written, and
+ * `at`, the key of that text; `write(key)` and `done`, which open and
+ * close it; and `opener(key)`, what the element of the text under the
+ * key carries.
+ */
+export const useBlockWriters = (options: {
+  editing: MaybeRefOrGetter<boolean | undefined>;
+  tree: (key: string) => Root | undefined;
+  change: (key: string, tree: Root) => void;
+  text: (key: string) => HTMLElement | null | undefined;
+  surface: MaybeRefOrGetter<BlockWriterSurface | null>;
+}): {
+  writer: Readonly<ShallowRef<BlockWriter | null>>;
+  at: ComputedRef<string | null>;
+  write: (key: string) => void;
+  done: () => void;
+  opener: (key: string) => Record<string, unknown>;
+} => {
+  /** The key that was last opened: of the text being written, while one is. */
+  const opened: Ref<string | null> = shallowRef(null);
+
+  const { writer, write, done } = useBlockWriter({
+    editing: options.editing,
+    tree: () =>
+      (opened.value !== null ? options.tree(opened.value) : undefined) ?? {
+        type: "root",
+        children: [],
+      },
+    change: (tree) => {
+      if (opened.value !== null) options.change(opened.value, tree);
+    },
+    text: () =>
+      (opened.value !== null ? options.text(opened.value) : null) ?? null,
+    surface: options.surface,
+  });
+
+  const at = computed(() => (writer.value ? opened.value : null));
+
+  const open = (key: string): void => {
+    if (writer.value || !options.tree(key)) return;
+    opened.value = key;
+    write();
+  };
+
+  const opener = (key: string): Record<string, unknown> => {
+    if (!toValue(options.editing)) return {};
+    if (!writer.value) return opening(false, () => open(key), done);
+    return at.value === key ? opening(true, () => open(key), done) : {};
+  };
+
+  return { writer, at, write: open, done, opener };
 };

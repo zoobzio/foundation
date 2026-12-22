@@ -64,10 +64,22 @@ export const BLOCK_EDITOR_GROUP_LABELS = {
   draw: "Appearance",
 } as const;
 
-/** What the hero block's picture is named by, while the block is edited. */
-export const BLOCK_HERO_MEDIA_LABELS = {
+/** What a block's picture is named by, while the block is edited. */
+export const BLOCK_MEDIA_LABELS = {
   add: "Add image",
   edit: "Change image",
+} as const;
+
+/** What the hero block's picture is named by, while the block is edited. */
+export const BLOCK_HERO_MEDIA_LABELS = BLOCK_MEDIA_LABELS;
+
+/**
+ * What the lines an embed block is edited by are named by: its title,
+ * and the address its frame loads.
+ */
+export const BLOCK_EMBED_LABELS = {
+  title: "Embed title",
+  src: "Embed address",
 } as const;
 
 export const BLOCK_MEDIA_INPUT_SRC_LABEL = "Image address";

@@ -605,6 +605,10 @@ address, each label in the visitor's locale (`blockMedia.*`). An app
 that stores its own pictures puts its own component there, an upload,
 say, through the hero's `pt.mediaInput.as`: one that takes a
 `modelValue` of `{ src, alt }` and emits `update:modelValue`.
+`BlockCards` and `BlockList` are, each plain text written in place and a
+rich body in the layer's `Editor`, a card's picture named as the hero's
+is. `BlockEmbed` is, by its title and its address, each line named in the
+visitor's locale (`blockEmbed.*`).
 
 An adapter's `label` and `description` take a message of the app's
 contract and resolve as the service is built, so `roster` reads in the

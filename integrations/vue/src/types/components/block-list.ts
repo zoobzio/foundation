@@ -1,5 +1,6 @@
 import type { DeepPartial } from "@zoobzio/blocks";
-import type { BlockBody, BlockProseDocument } from "./blocks";
+import type { BlockBody, BlockProseDocument, BlockWriter } from "./blocks";
+import type { EditorEmits, EditorProps } from "./editor";
 import type { Link, LinkProps, LinkTarget } from "../common";
 import type {
   Passthrough,
@@ -7,6 +8,7 @@ import type {
   PT,
   RenderedIter,
 } from "../passthrough";
+import type { Root } from "hast";
 import type { HTMLAttributes, LiHTMLAttributes, VNode } from "vue";
 
 /**
@@ -38,6 +40,16 @@ export type BlockListContent = {
   items: BlockListEntry[];
   action?: Link;
 };
+
+/**
+ * What an edit of the list block changed of what it draws: its
+ * `heading`, where `undefined` is one that was emptied, or its `items`,
+ * every entry as the block was handed it with the one that was edited
+ * changed. The members that were edited alone.
+ */
+export type BlockListEdit = Partial<
+  Pick<BlockListContent, "heading" | "items">
+>;
 
 /** How much of a date or a time is written, or none of it. */
 export type BlockTimeStyle = "full" | "long" | "medium" | "short" | "none";
@@ -73,7 +85,9 @@ export type BlockListItem = Omit<BlockListEntry, "time"> & {
  * block's element, `heading` its heading, `items` the list, and `action`
  * the anchor of its call to action. Per entry: `item` is its element,
  * `link` the anchor its title is with a link, and `body` what renders a
- * body that is a tree.
+ * body that is a tree. `editor` is drawn only while the block is edited:
+ * the editor a body that is a tree is written in, built for the service
+ * of the tree.
  */
 export type BlockListPassthrough = {
   root: Passthrough<HTMLAttributes>;
@@ -83,15 +97,34 @@ export type BlockListPassthrough = {
   link: PassthroughIter<BlockListItem, LinkProps>;
   body: RenderedIter<BlockListItem, BlockProseDocument>;
   action: Passthrough<LinkProps>;
+  editor: RenderedIter<BlockWriter, EditorProps<Root, Root>, EditorEmits>;
 };
 
 /**
  * Props of the list block: what it draws, its settings over the
- * defaults, and passthrough.
+ * defaults, whether it is being edited, and passthrough.
  */
 export type BlockListProps = BlockListContent & {
   draw?: DeepPartial<BlockListDraw>;
+  /**
+   * Whether the block is edited where it is drawn. Its heading and each
+   * plain text of an entry are written in place, and a body that is a
+   * tree opens the editor over it. A title is drawn as text and not as
+   * its link, which is the form's, as an entry's time and the call to
+   * action are. The block holds nothing of what is edited: it emits
+   * `edit`, and draws what it is handed back.
+   */
+  editing?: boolean;
   pt?: PT<BlockListPassthrough>;
+};
+
+/**
+ * Emits of the list block. `edit` is what an edit changed of what the
+ * block draws: a plain text as its element is left, and a body that is
+ * a tree with each change of it.
+ */
+export type BlockListEmits = {
+  edit: [content: BlockListEdit];
 };
 
 /**
@@ -102,6 +135,14 @@ export type BlockListContext = {
   items: BlockListItem[];
   action?: Link;
   draw: BlockListDraw;
+  /** Whether the block is edited where it is drawn. */
+  editing: boolean;
+  /** The editor of an entry's body, while one is being written. */
+  editor: BlockWriter | null;
+  /** The key of the entry whose body is being written. */
+  writing: string | null;
+  /** Closes the editor of an entry's body. */
+  done: () => void;
   el: HTMLElement | null;
   settings: BlockListPassthrough;
 };
@@ -112,7 +153,7 @@ export type BlockListItemContext = BlockListContext & { item: BlockListItem };
 /**
  * Slots of the list block. `heading` and `action` replace the block's
  * own. `item` replaces an entry whole. The rest replace one region of an
- * entry each.
+ * entry each. A region that is replaced is not edited where it is drawn.
  */
 export type BlockListSlots = {
   heading?: (props: BlockListContext) => VNode[];

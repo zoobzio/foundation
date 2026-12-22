@@ -156,7 +156,9 @@ const value = computed(() => {
   if (selectedOperator.value === "between") {
     if (!selectedRange.value?.start || !selectedRange.value?.end)
       return undefined;
-    return `${format(selectedRange.value.start)},${format(selectedRange.value.end)}`;
+    return `${format(selectedRange.value.start)},${format(
+      selectedRange.value.end,
+    )}`;
   }
   if (!selectedDate.value) return undefined;
   return format(selectedDate.value);

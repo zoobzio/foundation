@@ -40,7 +40,10 @@ export default defineNuxtModule<ModuleOptions>({
     const dir = resolve(nuxt.options.rootDir, options.dir);
     // Not the build folder, which Nuxt empties once its modules are set up.
     const out = join(nuxt.options.rootDir, DATASETS_OUT);
-    const base = `${nuxt.options.app.baseURL.replace(/\/$/, "")}${DATASETS_BASE}`;
+    const base = `${nuxt.options.app.baseURL.replace(
+      /\/$/,
+      "",
+    )}${DATASETS_BASE}`;
 
     let manifest: Manifest = {};
 

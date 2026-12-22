@@ -7,6 +7,7 @@ import { defineComponent, h, markRaw, nextTick, reactive } from "vue";
 import { BlocksService, createBlocksState } from "@zoobzio/blocks";
 import Blocks from "../../../app/components/blocks";
 import BlockCards from "../../../app/components/block-cards";
+import BlockEmbed from "../../../app/components/block-embed";
 import BlockHero from "../../../app/components/block-hero";
 import BlockList from "../../../app/components/block-list";
 import BlockProse from "../../../app/components/block-prose";
@@ -225,6 +226,70 @@ describe("block wrappers", () => {
     const trigger = wrapper.get(".f-block-hero-media-edit");
     expect(trigger.attributes("aria-label")).toBe("Add image");
     expect(trigger.get("span.f-span").text()).toBe("Add image");
+  });
+
+  it("the cards block, edited, writes in the layer's editor and names a picture in the visitor's locale", async () => {
+    const wrapper = mount(BlockCards, {
+      props: {
+        items: [
+          { title: "One", body: tree, media: { src: "/one.jpg", alt: "" } },
+          { title: "Two" },
+        ],
+        editing: true,
+      },
+      attachTo: document.body,
+    });
+    const [held, bare] = wrapper.findAll(".f-block-card-media-edit");
+    expect(held?.attributes("aria-label")).toBe("Change image");
+    expect(bare?.attributes("aria-label")).toBe("Add image");
+    expect(bare?.get("span.f-span").text()).toBe("Add image");
+
+    await wrapper.get("div.f-block-card-body").trigger("click");
+    await flushPromises();
+    expect(
+      wrapper
+        .find(".f-data-editor .f-data-editor-tool svg[data-icon]")
+        .exists(),
+    ).toBe(true);
+
+    await held?.trigger("click");
+    await flushPromises();
+    const form = document.body.querySelector(".f-block-media-input");
+    expect(form?.querySelector("[data-field='src']")?.textContent).toContain(
+      "Image address",
+    );
+    wrapper.unmount();
+  });
+
+  it("the list block, edited, writes in the layer's editor", async () => {
+    const wrapper = mount(BlockList, {
+      props: { items: [{ title: "One", body: tree }], editing: true },
+      attachTo: document.body,
+    });
+    await wrapper.get("div.f-block-list-body").trigger("click");
+    await flushPromises();
+    expect(
+      wrapper
+        .find(".f-data-editor .f-data-editor-tool svg[data-icon]")
+        .exists(),
+    ).toBe(true);
+    wrapper.unmount();
+  });
+
+  it("the embed block, edited, names its lines in the visitor's locale", () => {
+    const wrapper = mount(BlockEmbed, {
+      props: {
+        src: "https://www.youtube.com/embed/abc",
+        title: "Recording",
+        editing: true,
+      },
+    });
+    expect(wrapper.get(".f-block-embed-title").attributes("aria-label")).toBe(
+      "Embed title",
+    );
+    expect(wrapper.get(".f-block-embed-address").attributes("aria-label")).toBe(
+      "Embed address",
+    );
   });
 
   it("the cards block keeps a consumer's pt over the layer's", () => {

@@ -16,4 +16,7 @@ export const deserialize = (d: Date): CalendarDate =>
  * Formats a calendar value as `YYYY-MM-DD`.
  */
 export const format = (dv: DateValue): string =>
-  `${dv.year}-${String(dv.month).padStart(2, "0")}-${String(dv.day).padStart(2, "0")}`;
+  `${dv.year}-${String(dv.month).padStart(2, "0")}-${String(dv.day).padStart(
+    2,
+    "0",
+  )}`;

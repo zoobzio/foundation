@@ -1,0 +1,10 @@
+{
+  "title": {
+    "defaultMessage": "Embed title",
+    "description": "The accessible name of the line that holds an embed block's title while the block is edited: what a screen reader names the frame by."
+  },
+  "src": {
+    "defaultMessage": "Embed address",
+    "description": "The accessible name of the line that holds the address an embed block's frame loads while the block is edited."
+  }
+}

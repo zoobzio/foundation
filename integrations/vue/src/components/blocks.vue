@@ -35,9 +35,9 @@ import { blockProps, blockRenderers } from "../utils/blocks";
 const CATALOGUE: BlockRenderers = blockRenderers(BLOCK_DRAW_SCHEMAS, {
   prose: { component: BlockProse, editable: true },
   hero: { component: BlockHero, editable: true },
-  cards: { component: BlockCards },
-  list: { component: BlockList },
-  embed: { component: BlockEmbed },
+  cards: { component: BlockCards, editable: true },
+  list: { component: BlockList, editable: true },
+  embed: { component: BlockEmbed, editable: true },
   calendar: { component: BlockCalendar },
   timeline: { component: BlockTimeline },
   table: { component: BlockTable },

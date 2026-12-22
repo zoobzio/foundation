@@ -43,7 +43,7 @@ const picker = defineSelect({
 ```
 src/
   components/        — interactive components (34) plus the stateless data components: the table (table.vue and its table-* parts), the form (form.vue, form-field.vue, and form-group.vue), the browser (browser.vue and its browser-* parts), the explorer (explorer.vue, over tree.vue), the editor (editor.vue), the code editor (code.vue), the PDF viewer (pdf.vue), the calendar (calendar.vue), the timeline (timeline.vue), the saved views (views.vue), the blocks (blocks.vue, its block-* renderers, and block-editor.vue), and the page (page.vue)
-  composables/       — usePassthrough, useForward, useModel, useContext, useSelection, useSearch, useScroller, useTocSpy, useDrag, useKeywords, usePaginate, useServiceRefs, useServiceEmits, useSync, useEditor, useCode, usePdf, useCalendar, useTimeline, useBlocks, useBlockWriter, usePage
+  composables/       — usePassthrough, useForward, useModel, useContext, useSelection, useSearch, useScroller, useTocSpy, useDrag, useKeywords, usePaginate, useServiceRefs, useServiceEmits, useSync, useEditor, useCode, usePdf, useCalendar, useTimeline, useBlocks, useBlockWriter, useBlockWriters, usePage
   definitions/       — define<Name>(definition | source) constructors
   types/             — common, events, passthrough (Passthrough, Rendered, PT), forward, slots, context, definition, wrap; per-component types in core/
   utils/             — passthrough merge, forward render, part (renders a Rendered part's `as`), wrap (a component with a pt layer and slot defaults), define runtime, date, file, keywords, paginate, table, browser, explorer, sync, editor, code, pdf, calendar, timeline, blocks, toc, page
@@ -924,9 +924,38 @@ know, so a heading it wrote has no `id`: an adapter whose blocks draw
 their contents gives each heading one in its `fetch`, and the contents
 then follow the text as it is written.
 
-Both write through `useBlockWriter`, which is the editor over a block's
-rich text, what opens it, and what closes it: a renderer of an app's own
-writes its text with it.
+The cards block and the list block are edited a text at a time. While
+`editing`, the heading and each plain text of a card or an entry, its
+eyebrow, title, subtitle, footer, and a body that is plain, is written in
+its own element (`contenteditable`, with `data-editable`): the text is
+emitted once, as the element is left or on Enter, and Escape leaves it as
+it was. A text that was emptied is taken away, but for a title, which is
+kept. A title is drawn as text and not as its link while the block is
+edited, with `data-linked` where it has one. A body that is a tree opens
+the editor over it, as the hero's does, one body at a time, and
+`pt.editor` reaches the editor. A card's picture stands in a button
+(`f-block-card-media-edit`) that opens the popover of the media input, as
+the hero's does, through `pt.mediaTrigger`, `pt.mediaPopover`, and
+`pt.mediaInput`, each built for the card, with the `mediaEmpty` slot for
+a card with none. Each edit of a card or an entry is emitted as
+`{ items }`: every item as the block was handed it, with the one that was
+edited changed, so an adapter's `write` stores the list it is handed. A
+link, an entry's time, and the call to action are the form's, as is a
+text the block does not yet have, and a region a slot replaces.
+
+The embed block, while `editing`, draws its title and the address it was
+given before the frame (`f-block-embed-edit`), each a line written in
+place as a card's text is, named for a screen reader through `pt.title`
+and `pt.address`, and emitted as `{ title }` or `{ src }`. A frame takes
+every press in it, so nothing of the frame itself is pressed; an address
+no frame loads is still shown, to be written over.
+
+Rich text is written through `useBlockWriter`, which is the editor over
+a block's rich text, what opens it, and what closes it, and
+`useBlockWriters` where a block draws several, each under a key. A plain
+text is written through `blockLine`, in `utils/blocks`, which is what
+its element carries, and `blockItems` is a list with one item changed. A
+renderer of an app's own is edited with the same.
 
 With `toc` in its `draw`, the prose block draws a table of contents of
 its text before it: an `aside` (`f-block-prose-toc`) holding `toc.vue`,

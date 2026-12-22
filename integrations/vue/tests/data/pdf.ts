@@ -41,7 +41,9 @@ export const pdf = (count: number): Bytes => {
   );
   add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>");
   for (let index = 0; index < count; index += 1) {
-    const line = `Page ${index + 1} of ${count}${index % 2 === 0 ? " needle" : ""}`;
+    const line = `Page ${index + 1} of ${count}${
+      index % 2 === 0 ? " needle" : ""
+    }`;
     const stream = `BT /F1 24 Tf 72 700 Td (${line}) Tj ET`;
     add(
       `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents ${
@@ -52,11 +54,15 @@ export const pdf = (count: number): Bytes => {
   }
   add(`<< /Type /Outlines /First ${first} 0 R /Last ${second} 0 R /Count 2 >>`);
   add(
-    `<< /Title (Chapter one) /Parent ${outline} 0 R /Next ${second} 0 R /First ${section} 0 R /Last ${section} 0 R /Count -1 /Dest ${to(0)} >>`,
+    `<< /Title (Chapter one) /Parent ${outline} 0 R /Next ${second} 0 R /First ${section} 0 R /Last ${section} 0 R /Count -1 /Dest ${to(
+      0,
+    )} >>`,
   );
   add(`<< /Title (Section) /Parent ${first} 0 R /Dest ${to(1)} >>`);
   add(
-    `<< /Title (Chapter two) /Parent ${outline} 0 R /Prev ${first} 0 R /Dest ${to(count - 1)} >>`,
+    `<< /Title (Chapter two) /Parent ${outline} 0 R /Prev ${first} 0 R /Dest ${to(
+      count - 1,
+    )} >>`,
   );
 
   let body = "%PDF-1.4\n";
@@ -70,6 +76,8 @@ export const pdf = (count: number): Bytes => {
   for (const offset of offsets) {
     body += `${String(offset).padStart(10, "0")} 00000 n \n`;
   }
-  body += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+  body += `trailer\n<< /Size ${
+    objects.length + 1
+  } /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
   return new TextEncoder().encode(body);
 };

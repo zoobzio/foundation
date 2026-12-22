@@ -59,4 +59,65 @@ describe("block embed", () => {
     expect(wrapper.get("a").attributes("href")).toBe(props.src);
     expect(wrapper.find("iframe").exists()).toBe(false);
   });
+
+  it("is edited nowhere unless it is being edited", () => {
+    const wrapper = mount(BlockEmbed, { props });
+    expect(wrapper.attributes("data-editing")).toBeUndefined();
+    expect(wrapper.find(".f-block-embed-edit").exists()).toBe(false);
+  });
+
+  it("writes its title and its address in lines before the frame", async () => {
+    const wrapper = mount(BlockEmbed, { props: { ...props, editing: true } });
+    expect(wrapper.attributes("data-editing")).toBe("true");
+    expect(
+      wrapper.findAll(".f-block-embed > *").map((part) => part.classes()),
+    ).toEqual([
+      ["f-group", "f-block-embed-edit"],
+      ["f-iframe", "f-block-embed-frame"],
+    ]);
+    const title = wrapper.get(".f-block-embed-title");
+    const address = wrapper.get(".f-block-embed-address");
+    expect(title.text()).toBe("Recording");
+    expect(title.attributes("contenteditable")).toBe("plaintext-only");
+    expect(title.attributes("role")).toBe("textbox");
+    expect(title.attributes("aria-label")).toBe("Embed title");
+    expect(address.text()).toBe(props.src);
+    expect(address.attributes("aria-label")).toBe("Embed address");
+
+    title.element.textContent = "Sunday's recording";
+    await title.trigger("blur");
+    address.element.textContent = " https://www.youtube.com/embed/xyz ";
+    await address.trigger("blur");
+    // A line that was emptied changes nothing.
+    address.element.textContent = "";
+    await address.trigger("blur");
+    expect(address.text()).toBe(props.src);
+    expect(wrapper.emitted("edit")).toEqual([
+      [{ title: "Sunday's recording" }],
+      [{ src: "https://www.youtube.com/embed/xyz" }],
+    ]);
+  });
+
+  it("shows an address no frame loads, so it is written over", () => {
+    const wrapper = mount(BlockEmbed, {
+      props: { src: "javascript:alert(1)", title: "No", editing: true },
+    });
+    expect(wrapper.find("iframe").exists()).toBe(false);
+    expect(wrapper.get(".f-block-embed-address").text()).toBe(
+      "javascript:alert(1)",
+    );
+  });
+
+  it("pt names the lines for a screen reader", () => {
+    const wrapper = mount(BlockEmbed, {
+      props: {
+        ...props,
+        editing: true,
+        pt: { title: { "aria-label": "Titre" } },
+      },
+    });
+    expect(wrapper.get(".f-block-embed-title").attributes("aria-label")).toBe(
+      "Titre",
+    );
+  });
 });

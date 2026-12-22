@@ -1,6 +1,8 @@
 // The vue blocks over the layer's own renderers: a prose, a hero, a cards
 // and a list block each draw through the layer's wrapper, so a block's
-// links are NuxtLinks and its rich text is the app's prose, and a
+// links are NuxtLinks and its rich text is the app's prose, an embed
+// block through the layer's, so what it is edited by is named in the
+// visitor's locale, and a
 // calendar, a timeline, a table, an explorer, and a browser block through
 // the layer's, so each opens the app's datasets. A renderer the consumer names stands over the
 // layer's, as over the package's.
@@ -11,6 +13,7 @@ import { wrap } from "@zoobzio/vue/utils/wrap";
 import BlockBrowser from "./block-browser";
 import BlockCalendar from "./block-calendar";
 import BlockCards from "./block-cards";
+import BlockEmbed from "./block-embed";
 import BlockExplorer from "./block-explorer";
 import BlockHero from "./block-hero";
 import BlockList from "./block-list";
@@ -27,6 +30,7 @@ export default wrap(Core, {
         hero: { component: BlockHero },
         cards: { component: BlockCards },
         list: { component: BlockList },
+        embed: { component: BlockEmbed },
         calendar: { component: BlockCalendar },
         timeline: { component: BlockTimeline },
         table: { component: BlockTable },
