@@ -1,5 +1,20 @@
 # @zoobzio/blocks
 
+## 0.1.19
+
+### Patch Changes
+
+- [`7cbe131`](https://github.com/zoobzio/foundation/commit/7cbe13136bbab4f16de4220f96e387edb71a78e9) Thanks [@zoobzio](https://github.com/zoobzio)! - Blocks are fetched in a context. A blocks service takes a `context` action, what was captured of where its blocks are drawn, and an adapter names what it reads of it in a `context` schema: its `fetch` is handed what the schema yields as a second argument, a block drawn where the context has not what its adapter reads fails at the new `context` stage, and `refresh()` fetches a block again when what its adapter reads has moved. `Context` is a registry an app extends by declaration merging, as `Renderers` is.
+
+  What a block was last fetched with is held in its entry, as `asked`, and no longer by the service that fetched it: a service over a container another one filled, the visitor's over a server's, refreshes only what moved, where it fetched every block before. `init()` over an initialized container fetches the blocks that were fetched in another context, and a block fetched in another context holds no props while the fetch is out.
+
+  `Page` takes a `context` and hands it to each region's service through the seed, `Blocks` fetches a block again as what its adapter reads of the service's context changes, and `createBlocks` fetches in what the layer captures of the route, `{ path, params, query }`, with a `context` of its options laid over it.
+
+- [`955547f`](https://github.com/zoobzio/foundation/commit/955547f5db1aebb15b9a8ba615d46dfa7b6feba5) Thanks [@zoobzio](https://github.com/zoobzio)! - A block is edited where it is drawn. An adapter takes a `write`, the other way of its `fetch`: the payload as it is stored and the members that were edited of what the renderer draws, answered with the whole payload; the blocks service gains `write(id, props)`, which stores it as `update` does and answers `false` for an adapter with none. In vue, a renderer registered as `editable` whose block's adapter has a `write` is handed `editing` by blocks that are `editing`, and what it emits as `edit` is written back and fetched again; `BlockView` carries `editable`. The hero block is the first: while `editing`, a press on its body opens the editor over the text, and its picture opens a popover holding the new `block-media-input.vue`, a v-model over `{ src, alt }` that names a picture by its address. It gains the `editing` prop, the `edit` emit, the `editor`, `mediaTrigger`, `mediaPopover`, and `mediaInput` passthrough parts, and the `mediaEmpty` and `mediaInput` slots; an app's own picker, an upload, say, stands in through `pt.mediaInput.as`. The Nuxt layer writes in its own `Editor`, adds `BlockMediaInput`, and reads the labels in the visitor's locale, under the new `blockMedia` messages of the prose contract.
+
+- Updated dependencies []:
+  - @zoobzio/kit@0.1.19
+
 ## 0.1.18
 
 ### Patch Changes

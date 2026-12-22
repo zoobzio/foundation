@@ -1,5 +1,57 @@
 # @zoobzio/nuxt
 
+## 0.1.19
+
+### Patch Changes
+
+- [`7cbe131`](https://github.com/zoobzio/foundation/commit/7cbe13136bbab4f16de4220f96e387edb71a78e9) Thanks [@zoobzio](https://github.com/zoobzio)! - Blocks are fetched in a context. A blocks service takes a `context` action, what was captured of where its blocks are drawn, and an adapter names what it reads of it in a `context` schema: its `fetch` is handed what the schema yields as a second argument, a block drawn where the context has not what its adapter reads fails at the new `context` stage, and `refresh()` fetches a block again when what its adapter reads has moved. `Context` is a registry an app extends by declaration merging, as `Renderers` is.
+
+  What a block was last fetched with is held in its entry, as `asked`, and no longer by the service that fetched it: a service over a container another one filled, the visitor's over a server's, refreshes only what moved, where it fetched every block before. `init()` over an initialized container fetches the blocks that were fetched in another context, and a block fetched in another context holds no props while the fetch is out.
+
+  `Page` takes a `context` and hands it to each region's service through the seed, `Blocks` fetches a block again as what its adapter reads of the service's context changes, and `createBlocks` fetches in what the layer captures of the route, `{ path, params, query }`, with a `context` of its options laid over it.
+
+- [`955547f`](https://github.com/zoobzio/foundation/commit/955547f5db1aebb15b9a8ba615d46dfa7b6feba5) Thanks [@zoobzio](https://github.com/zoobzio)! - A block is edited where it is drawn. An adapter takes a `write`, the other way of its `fetch`: the payload as it is stored and the members that were edited of what the renderer draws, answered with the whole payload; the blocks service gains `write(id, props)`, which stores it as `update` does and answers `false` for an adapter with none. In vue, a renderer registered as `editable` whose block's adapter has a `write` is handed `editing` by blocks that are `editing`, and what it emits as `edit` is written back and fetched again; `BlockView` carries `editable`. The hero block is the first: while `editing`, a press on its body opens the editor over the text, and its picture opens a popover holding the new `block-media-input.vue`, a v-model over `{ src, alt }` that names a picture by its address. It gains the `editing` prop, the `edit` emit, the `editor`, `mediaTrigger`, `mediaPopover`, and `mediaInput` passthrough parts, and the `mediaEmpty` and `mediaInput` slots; an app's own picker, an upload, say, stands in through `pt.mediaInput.as`. The Nuxt layer writes in its own `Editor`, adds `BlockMediaInput`, and reads the labels in the visitor's locale, under the new `blockMedia` messages of the prose contract.
+
+- [`aa9b68d`](https://github.com/zoobzio/foundation/commit/aa9b68d650d12489a1678174151c520da2c08bf2) Thanks [@zoobzio](https://github.com/zoobzio)! - The Nuxt layer's `BlockEditor` draws the edit and remove buttons of a block's bar as icons: `edit`, a pencil, and `delete`, a trash can, two new aliases of the icon contract. Each button keeps its label, in the visitor's locale, as its accessible name and its `title`. The `editLabel` and `removeLabel` slots still replace the content, and the `edit` and `remove` passthrough parts the name.
+
+- [`aa9b68d`](https://github.com/zoobzio/foundation/commit/aa9b68d650d12489a1678174151c520da2c08bf2) Thanks [@zoobzio](https://github.com/zoobzio)! - The block editor adds a block anywhere in the list: between a block and the next stands an insert button, which opens the picker for a block that goes there, and the button under the blocks still adds at the end. The vue editor gains the `insert` passthrough part, the `between` and `insertLabel` slots, whose scope carries the `index`, an `index` on `BlockEditing`, and a place for `ctx.pick(index?)`. The Nuxt layer draws both buttons as the `add` icon, with the label as each button's accessible name and its `title`.
+
+- [`497f7bb`](https://github.com/zoobzio/foundation/commit/497f7bb8dbb78aaed5a7bfbbb004ed166c4a7db0) Thanks [@zoobzio](https://github.com/zoobzio)! - The cards, list, and embed blocks are edited where they are drawn, each registered as `editable` and taking the `editing` prop and the `edit` emit. In a cards or a list block the heading and each plain text of an item is written in its own element and emitted as the element is left, a body that is a tree opens the editor over it, one at a time, and a card's picture opens the popover of the media input, as the hero's does; an edit of an item is emitted as `{ items }`, every item as the block was handed it with the one changed. A title is drawn as text and not as its link while the block is edited. The cards block gains the `editor`, `mediaTrigger`, `mediaPopover`, and `mediaInput` passthrough parts and the `mediaEmpty` slot, and the list block `editor`. The embed block draws its title and its address before the frame while it is edited, each a line written in place, under the `title` and `address` parts. `useBlockWriters` is `useBlockWriter` over several texts, each under a key; `blockLine` and `blockItems`, in `utils/blocks`, are what the element of a plain text carries and a list with one item changed. The Nuxt layer writes in its own `Editor`, names a card's picture with `BlockMediaInput`, and wraps `BlockEmbed`, whose lines are named in the visitor's locale under the new `blockEmbed` messages of the prose contract.
+
+- [`019dcd8`](https://github.com/zoobzio/foundation/commit/019dcd8dca63ccd2e02efd4dece742e3d47365c3) Thanks [@zoobzio](https://github.com/zoobzio)! - The prose block is edited where it is drawn, as the hero block is: registered as `editable`, it takes the `editing` prop, and while it is edited a press on its text, or Enter with it focused, opens the editor over it, and the tree is emitted as `edit` with each change. It gains the `edit` emit, the `editor` passthrough part, and `editing`, `editor`, `write`, and `done` on its context. While edited, its text stands in the `f-block-prose-body` element whether the block draws its contents or not, so the editor stays as a heading comes or goes. The Nuxt layer writes in its own `Editor`. An adapter of the prose renderer is edited so once it has a `write`.
+
+- [`71a30a2`](https://github.com/zoobzio/foundation/commit/71a30a21463d39f33d51601306e20e1b81d014af) Thanks [@zoobzio](https://github.com/zoobzio)! - `useBlockWriter` is the writing of a block's rich text where it is drawn, taken out of the hero block: the editor that opens over the text while the block is `editing`, `write` and `done`, which open and close it, and `opener`, what the text's element carries, so it is pressed or entered to open and closes on Escape or a press outside. A renderer of an app's own that is `editable` writes its text with it. `BlockWriter` is the editor's service, which `BlockHeroEditor` now names, and `BlockWriterSurface` what draws it. The hero block is as it was.
+
+- [`4d7b9c3`](https://github.com/zoobzio/foundation/commit/4d7b9c3d6c758c909e6da6236614707547b62421) Thanks [@zoobzio](https://github.com/zoobzio)! - A dataset is loaded by its kind, not by what draws it. `loadSeriesDataset`, `loadRecordsDataset`, and `loadDirectoryDataset` answer with the app's dataset service of a dataset, for a view of the app's own to search, and take the place of `loadCalendarDataset`, `loadTimelineDataset`, `loadTableDataset`, `loadExplorerDataset`, and `loadBrowserDataset`, which are removed: a service's reading of a dataset is its own `open` over what a loader answers with, `openCalendarDataset(await loadSeriesDataset(name))`, say.
+
+- [`64cd1cd`](https://github.com/zoobzio/foundation/commit/64cd1cd6f83b5df5f11b3012a3c977d7c030b265) Thanks [@zoobzio](https://github.com/zoobzio)! - A directory dataset names the property that holds where a file leads, `link`, and an explorer draws the name of a file that has one as a link, beside the file's actions. The explorer takes a `link` function in its config, which the dataset fills, and a file's node carries what it answers as `link`, as a folder's does: the tree's `link` part draws it, which the Nuxt layer renders through NuxtLink.
+
+- [`686455e`](https://github.com/zoobzio/foundation/commit/686455eaaf2aeda00833ccd3bd58983d35468083) Thanks [@zoobzio](https://github.com/zoobzio)! - A page writes its regions' edits back to the draft. A list edited through a region's blocks service, or through any service over the same container, is written to the pages service's draft under the region's name as the edit is made, so the draft drifts and a save stores it. A builder no longer calls `fill` after each edit.
+
+- [`686455e`](https://github.com/zoobzio/foundation/commit/686455eaaf2aeda00833ccd3bd58983d35468083) Thanks [@zoobzio](https://github.com/zoobzio)! - A series dataset names the property that holds where a record leads, `link`, and a calendar and a timeline draw what has one as a link: an occurrence on a calendar, a record's name on a timeline. Both take a `link` function in their config, which the dataset fills, and a `link` passthrough part, which the Nuxt layer renders through NuxtLink.
+
+- Updated dependencies [[`7cbe131`](https://github.com/zoobzio/foundation/commit/7cbe13136bbab4f16de4220f96e387edb71a78e9), [`955547f`](https://github.com/zoobzio/foundation/commit/955547f5db1aebb15b9a8ba615d46dfa7b6feba5), [`aa9b68d`](https://github.com/zoobzio/foundation/commit/aa9b68d650d12489a1678174151c520da2c08bf2), [`aa9b68d`](https://github.com/zoobzio/foundation/commit/aa9b68d650d12489a1678174151c520da2c08bf2), [`497f7bb`](https://github.com/zoobzio/foundation/commit/497f7bb8dbb78aaed5a7bfbbb004ed166c4a7db0), [`019dcd8`](https://github.com/zoobzio/foundation/commit/019dcd8dca63ccd2e02efd4dece742e3d47365c3), [`71a30a2`](https://github.com/zoobzio/foundation/commit/71a30a21463d39f33d51601306e20e1b81d014af), [`64cd1cd`](https://github.com/zoobzio/foundation/commit/64cd1cd6f83b5df5f11b3012a3c977d7c030b265), [`686455e`](https://github.com/zoobzio/foundation/commit/686455eaaf2aeda00833ccd3bd58983d35468083), [`686455e`](https://github.com/zoobzio/foundation/commit/686455eaaf2aeda00833ccd3bd58983d35468083)]:
+  - @zoobzio/blocks@0.1.19
+  - @zoobzio/vue@0.1.19
+  - @zoobzio/prose@0.1.19
+  - @zoobzio/icons@0.1.19
+  - @zoobzio/dataset@0.1.19
+  - @zoobzio/explorer@0.1.19
+  - @zoobzio/calendar@0.1.19
+  - @zoobzio/timeline@0.1.19
+  - @zoobzio/pages@0.1.19
+  - @zoobzio/browser@0.1.19
+  - @zoobzio/table@0.1.19
+  - @zoobzio/kit@0.1.19
+  - @zoobzio/query@0.1.19
+  - @zoobzio/sync@0.1.19
+  - @zoobzio/form@0.1.19
+  - @zoobzio/editor@0.1.19
+  - @zoobzio/code@0.1.19
+  - @zoobzio/pdf@0.1.19
+  - @zoobzio/views@0.1.19
+  - @zoobzio/theme@0.1.19
+
 ## 0.1.18
 
 ### Patch Changes

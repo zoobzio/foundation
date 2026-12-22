@@ -1,5 +1,11 @@
 # @zoobzio/icons
 
+## 0.1.19
+
+### Patch Changes
+
+- [`aa9b68d`](https://github.com/zoobzio/foundation/commit/aa9b68d650d12489a1678174151c520da2c08bf2) Thanks [@zoobzio](https://github.com/zoobzio)! - The Nuxt layer's `BlockEditor` draws the edit and remove buttons of a block's bar as icons: `edit`, a pencil, and `delete`, a trash can, two new aliases of the icon contract. Each button keeps its label, in the visitor's locale, as its accessible name and its `title`. The `editLabel` and `removeLabel` slots still replace the content, and the `edit` and `remove` passthrough parts the name.
+
 ## 0.1.18
 
 ### Patch Changes

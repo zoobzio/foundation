@@ -1,5 +1,13 @@
 # @zoobzio/pages
 
+## 0.1.19
+
+### Patch Changes
+
+- Updated dependencies [[`7cbe131`](https://github.com/zoobzio/foundation/commit/7cbe13136bbab4f16de4220f96e387edb71a78e9), [`955547f`](https://github.com/zoobzio/foundation/commit/955547f5db1aebb15b9a8ba615d46dfa7b6feba5)]:
+  - @zoobzio/blocks@0.1.19
+  - @zoobzio/kit@0.1.19
+
 ## 0.1.18
 
 ### Patch Changes

@@ -1,5 +1,18 @@
 # @zoobzio/dataset
 
+## 0.1.19
+
+### Patch Changes
+
+- [`64cd1cd`](https://github.com/zoobzio/foundation/commit/64cd1cd6f83b5df5f11b3012a3c977d7c030b265) Thanks [@zoobzio](https://github.com/zoobzio)! - A directory dataset names the property that holds where a file leads, `link`, and an explorer draws the name of a file that has one as a link, beside the file's actions. The explorer takes a `link` function in its config, which the dataset fills, and a file's node carries what it answers as `link`, as a folder's does: the tree's `link` part draws it, which the Nuxt layer renders through NuxtLink.
+
+- [`686455e`](https://github.com/zoobzio/foundation/commit/686455eaaf2aeda00833ccd3bd58983d35468083) Thanks [@zoobzio](https://github.com/zoobzio)! - A series dataset names the property that holds where a record leads, `link`, and a calendar and a timeline draw what has one as a link: an occurrence on a calendar, a record's name on a timeline. Both take a `link` function in their config, which the dataset fills, and a `link` passthrough part, which the Nuxt layer renders through NuxtLink.
+
+- Updated dependencies []:
+  - @zoobzio/kit@0.1.19
+  - @zoobzio/search@0.1.19
+  - @zoobzio/query@0.1.19
+
 ## 0.1.18
 
 ### Patch Changes

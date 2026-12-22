@@ -1,5 +1,17 @@
 # @zoobzio/explorer
 
+## 0.1.19
+
+### Patch Changes
+
+- [`64cd1cd`](https://github.com/zoobzio/foundation/commit/64cd1cd6f83b5df5f11b3012a3c977d7c030b265) Thanks [@zoobzio](https://github.com/zoobzio)! - A directory dataset names the property that holds where a file leads, `link`, and an explorer draws the name of a file that has one as a link, beside the file's actions. The explorer takes a `link` function in its config, which the dataset fills, and a file's node carries what it answers as `link`, as a folder's does: the tree's `link` part draws it, which the Nuxt layer renders through NuxtLink.
+
+- Updated dependencies [[`64cd1cd`](https://github.com/zoobzio/foundation/commit/64cd1cd6f83b5df5f11b3012a3c977d7c030b265), [`686455e`](https://github.com/zoobzio/foundation/commit/686455eaaf2aeda00833ccd3bd58983d35468083)]:
+  - @zoobzio/dataset@0.1.19
+  - @zoobzio/kit@0.1.19
+  - @zoobzio/query@0.1.19
+  - @zoobzio/sync@0.1.19
+
 ## 0.1.18
 
 ### Patch Changes

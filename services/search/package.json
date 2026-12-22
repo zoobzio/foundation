@@ -1,6 +1,6 @@
 {
   "name": "@zoobzio/search",
-  "version": "0.1.18",
+  "version": "0.1.19",
   "description": "Headless search service: records read into an index as they are added, and asked the free text and the field filters a query carries, where there is no backend to ask. An index is plain JSON, so an app may build one ahead and serve it. No framework dependency.",
   "license": "MIT",
   "author": {

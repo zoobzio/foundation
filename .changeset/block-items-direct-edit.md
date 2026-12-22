@@ -1,7 +1,0 @@
----
-"@zoobzio/vue": patch
-"@zoobzio/nuxt": patch
-"@zoobzio/prose": patch
----
-
-The cards, list, and embed blocks are edited where they are drawn, each registered as `editable` and taking the `editing` prop and the `edit` emit. In a cards or a list block the heading and each plain text of an item is written in its own element and emitted as the element is left, a body that is a tree opens the editor over it, one at a time, and a card's picture opens the popover of the media input, as the hero's does; an edit of an item is emitted as `{ items }`, every item as the block was handed it with the one changed. A title is drawn as text and not as its link while the block is edited. The cards block gains the `editor`, `mediaTrigger`, `mediaPopover`, and `mediaInput` passthrough parts and the `mediaEmpty` slot, and the list block `editor`. The embed block draws its title and its address before the frame while it is edited, each a line written in place, under the `title` and `address` parts. `useBlockWriters` is `useBlockWriter` over several texts, each under a key; `blockLine` and `blockItems`, in `utils/blocks`, are what the element of a plain text carries and a list with one item changed. The Nuxt layer writes in its own `Editor`, names a card's picture with `BlockMediaInput`, and wraps `BlockEmbed`, whose lines are named in the visitor's locale under the new `blockEmbed` messages of the prose contract.
