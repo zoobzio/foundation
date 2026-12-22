@@ -38,10 +38,16 @@ export const useBlocks = (
     return service.resolved.map((block) => {
       const component =
         (block.renderer && held[block.renderer]?.component) || null;
+      const renderer = block.renderer ? held[block.renderer] : undefined;
+      const offer = service.roster.find(({ type }) => type === block.type);
       return {
         ...block,
         component,
         drawn: component !== null && block.props !== null,
+        editable:
+          component !== null &&
+          renderer?.editable === true &&
+          offer?.write !== undefined,
       };
     });
   });

@@ -62,10 +62,17 @@ export type BlockProseDocument = BlockProseDocumentProps;
  * block's `draw`. The schema is of a `draw` as a block stores it, every
  * setting optional at every depth: what a builder makes the form of a
  * block's settings from.
+ *
+ * `editable` says the component is edited where it is drawn: it takes
+ * an `editing` prop, and emits `edit` with what was changed of its
+ * props, the members that were edited alone. The blocks hand it neither
+ * unless they are being edited and the block's adapter has a `write`
+ * to store the change with.
  */
 export type BlockRenderer = {
   component: Component;
   draw?: ZodObject;
+  editable?: boolean;
 };
 
 /**
@@ -81,11 +88,14 @@ export type BlockRenderers = Partial<
 /**
  * One block as the blocks render it: the block as the service resolves
  * it, the component that draws it, where there is one, and whether it is
- * drawn: it has a component, and props are held for it.
+ * drawn: it has a component, and props are held for it. `editable` is
+ * whether it can be edited where it is drawn: its renderer is, and its
+ * adapter has a `write`.
  */
 export type BlockView = Resolved & {
   component: Component | null;
   drawn: boolean;
+  editable: boolean;
 };
 
 /**
@@ -111,8 +121,10 @@ export type BlocksProps = {
   renderers?: BlockRenderers;
   /**
    * Whether the blocks are drawn to be edited: the root carries
-   * `data-editing`, for a stylesheet to make room for a builder's chrome.
-   * The blocks draw as they do otherwise.
+   * `data-editing`, for a stylesheet to make room for a builder's chrome,
+   * and a block that is `editable` is handed `editing`, and what it
+   * emits as `edit` is written to its payload through the service's
+   * `write`. Every other block draws as it does otherwise.
    */
   editing?: boolean;
   pt?: PT<BlocksPassthrough>;

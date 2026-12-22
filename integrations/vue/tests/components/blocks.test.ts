@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { flushPromises, mount } from "@vue/test-utils";
 import { defineComponent, h, markRaw, nextTick, reactive, ref } from "vue";
 import { BlocksService, createBlocksState } from "@zoobzio/blocks";
+import BlockHero from "../../src/components/block-hero.vue";
 import Blocks from "../../src/components/blocks.vue";
 import { adapters, api, fakeBlocks } from "#test/data/blocks";
 import { makeBlocks } from "#test/mount/blocks";
@@ -49,6 +50,84 @@ describe("blocks", () => {
       props: { editing: true },
     });
     expect(wrapper.attributes("data-editing")).toBe("true");
+  });
+
+  it("hands a block that is edited where it is drawn that it is", async () => {
+    const drawn = mountBlocks();
+    await drawn.service.init();
+    await flushPromises();
+    expect(
+      drawn.wrapper.get(".f-block-hero").attributes("data-editing"),
+    ).toBeUndefined();
+
+    const { wrapper, service } = mountBlocks(fakeBlocks(), {
+      props: { editing: true },
+    });
+    await service.init();
+    await flushPromises();
+    // The hero is edited where it is drawn, and its adapter writes back.
+    expect(wrapper.get(".f-block-hero").attributes("data-editing")).toBe(
+      "true",
+    );
+    // The prose block is not, so it draws as it does otherwise.
+    expect(
+      wrapper.get(".f-block-prose").attributes("data-editing"),
+    ).toBeUndefined();
+    expect(wrapper.get(".f-block-prose").attributes("editing")).toBeUndefined();
+    const { ctx } = wrapper.vm as unknown as {
+      ctx: { items: { id: string; editable: boolean }[] };
+    };
+    expect(ctx.items.map((item) => item.editable)).toEqual([
+      true,
+      false,
+      false,
+    ]);
+  });
+
+  it("writes what a block changed to its payload, and draws it anew", async () => {
+    const { wrapper, service } = mountBlocks(fakeBlocks(), {
+      props: { editing: true },
+    });
+    await service.init();
+    await flushPromises();
+    const hero = wrapper.getComponent(BlockHero);
+    hero.vm.$emit("edit", {
+      body: {
+        type: "root",
+        children: [
+          {
+            type: "element",
+            tagName: "h1",
+            properties: {},
+            children: [{ type: "text", value: "Come and see" }],
+          },
+        ],
+      },
+    });
+    expect(service.find("hero")?.payload).toEqual({ tagline: "Come and see" });
+    await flushPromises();
+    expect(wrapper.get(".f-block-hero h1").text()).toBe("Come and see");
+
+    hero.vm.$emit("edit", { media: { src: "/nave.jpg", alt: "The nave" } });
+    expect(service.find("hero")?.payload).toEqual({
+      tagline: "Come and see",
+      image: { src: "/nave.jpg", alt: "The nave" },
+    });
+    await flushPromises();
+    expect(wrapper.get(".f-block-hero img").attributes("src")).toBe(
+      "/nave.jpg",
+    );
+  });
+
+  it("edits no block whose adapter has no write, or whose renderer is not editable", async () => {
+    const { wrapper, service } = mountBlocks(fakeBlocks(), {
+      props: { editing: true, renderers: { hero: { editable: false } } },
+    });
+    await service.init();
+    await flushPromises();
+    expect(
+      wrapper.get(".f-block-hero").attributes("data-editing"),
+    ).toBeUndefined();
   });
 
   it("draws a row for each block, in order, with where it stands", () => {

@@ -37,6 +37,7 @@ export const text = defineAdapter({
   renderer: "prose",
   schema: z.object({ text: z.string() }),
   fetch: (payload) => ({ text: payload.text }),
+  write: (payload, props) => ({ ...payload, ...props }),
 });
 
 export const banner = defineAdapter({

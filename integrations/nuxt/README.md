@@ -592,6 +592,19 @@ accessible name and its `title`. The `addLabel`, `insertLabel`,
 <BlockEditor :service="blocks" />
 ```
 
+A block is also edited where it is drawn, where its renderer is
+`editable` and its adapter has a
+[`write`](../../services/blocks/#writing-back): in `BlockEditor`, and in
+a `Blocks` or the regions of a `Page` that are `editing`
+(`:pt="{ blocks: () => ({ editing: true }) }"` on a `Page`, whose draft
+then drifts with each edit). `BlockHero` is: a press on its words opens
+the layer's `Editor` over them, with its icon toolbar, and its picture
+opens a popover holding `BlockMediaInput`, which names a picture by its
+address, each label in the visitor's locale (`blockMedia.*`). An app
+that stores its own pictures puts its own component there, an upload,
+say, through the hero's `pt.mediaInput.as`: one that takes a
+`modelValue` of `{ src, alt }` and emits `update:modelValue`.
+
 An adapter's `label` and `description` take a message of the app's
 contract and resolve as the service is built, so `roster` reads in the
 visitor's locale. An adapter also takes an `icon`, an alias of the app's

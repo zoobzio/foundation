@@ -388,6 +388,121 @@
   border-radius: var(--shape-md);
 }
 
+/*
+ * A hero that is edited where it is drawn: its words and its picture
+ * each say they can be pressed, and the editor that opens over the words
+ * stands where they did, as they are drawn.
+ */
+.f-block-hero-body[data-editable],
+.f-block-hero-media-edit {
+  border-radius: var(--shape-md);
+  outline: 1px dashed transparent;
+  outline-offset: var(--space-2);
+  transition: outline-color 0.1s;
+}
+
+.f-block-hero-body[data-editable]:not([data-writing]) {
+  cursor: text;
+}
+
+.f-block-hero-body[data-editable]:not([data-writing]):hover,
+.f-block-hero-body[data-editable]:not([data-writing]):focus-visible,
+.f-block-hero-media-edit:hover,
+.f-block-hero-media-edit:focus-visible,
+.f-block-hero-media-edit[data-state="open"] {
+  outline-color: var(--primary);
+}
+
+.f-block-hero-body[data-writing] .f-data-editor {
+  text-align: start;
+}
+
+.f-block-hero-body[data-writing] .f-data-editor-content {
+  min-height: 0;
+  text-align: inherit;
+}
+
+.f-block-hero[data-align="center"] .f-data-editor-content {
+  text-align: center;
+}
+
+.f-block-hero-media-edit {
+  display: block;
+  width: 100%;
+  padding: 0;
+  font: inherit;
+  color: var(--on-surface-muted);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.f-block-hero-media-edit[data-empty] {
+  min-height: 12rem;
+  border: 1px dashed var(--outline-muted);
+}
+
+/* What the picture's popover holds: a field over a field, then the buttons. */
+.f-popover-content:has(> .f-block-media-input) {
+  z-index: 50;
+  width: 18rem;
+  padding: var(--space-3);
+  background: var(--surface-container);
+  border: 1px var(--stroke-solid) var(--outline-muted);
+  border-radius: var(--shape-md);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
+}
+
+.f-block-media-input {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.f-block-media-input-field {
+  display: grid;
+  flex: 1 0 100%;
+  gap: var(--space-1);
+  font: var(--type-label);
+  color: var(--on-surface-muted);
+}
+
+.f-block-media-input-src,
+.f-block-media-input-alt {
+  height: 2rem;
+  padding: 0 var(--space-2);
+  font: inherit;
+  color: var(--on-surface);
+  background: var(--surface);
+  border: 1px var(--stroke-solid) var(--outline-muted);
+  border-radius: var(--shape-md);
+  outline: none;
+}
+
+.f-block-media-input-src:focus-visible,
+.f-block-media-input-alt:focus-visible {
+  border-color: var(--primary);
+}
+
+.f-block-media-input-submit,
+.f-block-media-input-remove {
+  height: 2rem;
+  padding: 0 var(--space-3);
+  font: var(--type-label);
+  color: var(--on-surface);
+  background: transparent;
+  border: 1px var(--stroke-solid) var(--outline-muted);
+  border-radius: var(--shape-md);
+  cursor: pointer;
+}
+
+.f-block-media-input-submit {
+  color: var(--surface);
+  background: var(--primary);
+  border-color: var(--primary);
+}
+
 /* What the body holds is the text's own: a heading, a line, a word set apart. */
 .f-block-hero-body h1 {
   font-size: 2.25rem;

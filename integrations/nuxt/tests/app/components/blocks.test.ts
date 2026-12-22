@@ -2,7 +2,7 @@
 // its wrapper, so a block's links are NuxtLinks and its rich text is the
 // app's prose, in a list of blocks as on its own.
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { mount } from "@vue/test-utils";
+import { flushPromises, mount } from "@vue/test-utils";
 import { defineComponent, h, markRaw, nextTick, reactive } from "vue";
 import { BlocksService, createBlocksState } from "@zoobzio/blocks";
 import Blocks from "../../../app/components/blocks";
@@ -165,6 +165,48 @@ describe("block wrappers", () => {
     expect(actions[0]?.attributes("href")).toBe("/visit");
     expect(actions[0]?.classes()).toContain("custom");
     expect(wrapper.attributes("data-align")).toBe("center");
+  });
+
+  it("the hero block, edited, writes in the layer's editor and names its picture with the layer's input", async () => {
+    const wrapper = mount(BlockHero, {
+      props: {
+        body: tree,
+        media: { src: "/hero.jpg", alt: "The church" },
+        editing: true,
+      },
+      attachTo: document.body,
+    });
+    const trigger = wrapper.get(".f-block-hero-media-edit");
+    expect(trigger.attributes("aria-label")).toBe("Change image");
+
+    await wrapper.get(".f-block-hero-body").trigger("click");
+    await flushPromises();
+    // The layer's editor: each tool draws its icon.
+    expect(
+      wrapper
+        .find(".f-data-editor .f-data-editor-tool svg[data-icon]")
+        .exists(),
+    ).toBe(true);
+
+    await trigger.trigger("click");
+    await flushPromises();
+    const form = document.body.querySelector(".f-block-media-input");
+    expect(form?.querySelector("[data-field='src']")?.textContent).toContain(
+      "Image address",
+    );
+    const edits = (): unknown[] => wrapper.emitted("edit") ?? [];
+    form
+      ?.querySelector<HTMLButtonElement>(".f-block-media-input-remove")
+      ?.click();
+    expect(edits()).toEqual([[{ media: undefined }]]);
+    wrapper.unmount();
+  });
+
+  it("the hero block, edited with no picture, offers one in the visitor's locale", () => {
+    const wrapper = mount(BlockHero, { props: { body: tree, editing: true } });
+    const trigger = wrapper.get(".f-block-hero-media-edit");
+    expect(trigger.attributes("aria-label")).toBe("Add image");
+    expect(trigger.get("span.f-span").text()).toBe("Add image");
   });
 
   it("the cards block keeps a consumer's pt over the layer's", () => {

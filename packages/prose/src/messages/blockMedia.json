@@ -1,0 +1,26 @@
+{
+  "add": {
+    "defaultMessage": "Add image",
+    "description": "The button that stands where a block's picture would while the block is edited and has none; it opens the form that names one."
+  },
+  "change": {
+    "defaultMessage": "Change image",
+    "description": "The accessible name of a block's picture while the block is edited: pressing the picture opens the form that names another."
+  },
+  "src": {
+    "defaultMessage": "Image address",
+    "description": "The label of the field of a block's picture that holds where the picture loads from: an address, or a path of the site's own."
+  },
+  "alt": {
+    "defaultMessage": "Description",
+    "description": "The label of the field of a block's picture that holds what the picture shows, in words, for a visitor who cannot see it."
+  },
+  "apply": {
+    "defaultMessage": "Apply",
+    "description": "The button under the fields of a block's picture that puts the picture they name in the block."
+  },
+  "remove": {
+    "defaultMessage": "Remove",
+    "description": "The button under the fields of a block's picture that takes the picture out of the block."
+  }
+}

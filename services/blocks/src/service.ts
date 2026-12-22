@@ -28,7 +28,7 @@ import {
   BLOCKS_IDLE_ENTRY,
   BLOCKS_STATE_FIELDS,
 } from "./constants";
-import { merge, messageOf, signature, typed } from "./util";
+import { merge, messageOf, signature, typed, writerOf } from "./util";
 
 /** What a block that failed rejects a fetch with, where it does. */
 type Failure = { cause: unknown };
@@ -416,9 +416,24 @@ export class BlocksService implements Service {
   }
 
   update(id: string, patch: Patch): boolean {
+    return this.change(id, patch);
+  }
+
+  write(id: string, props: object): boolean {
+    const block = this.held.find((held) => held.id === id);
+    const adapter = block && this.adapterOf(block.type);
+    const write = adapter && writerOf(adapter);
+    if (!block || !write) return false;
+    return this.change(id, { payload: write(block.payload, props) });
+  }
+
+  /** Changes a block, with nothing assumed of its type. */
+  private change(
+    id: string,
+    loose: Partial<Omit<AnyBlock, "id" | "type">>,
+  ): boolean {
     const before = this.held.find((block) => block.id === id);
     if (!before) return false;
-    const loose: Partial<Omit<AnyBlock, "id" | "type">> = patch;
     const block: AnyBlock = { ...before };
     if (loose.payload !== undefined) block.payload = loose.payload;
     if (loose.draw !== undefined) block.draw = loose.draw;

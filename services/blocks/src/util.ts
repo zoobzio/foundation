@@ -68,6 +68,18 @@ export const defineAdapter = <
 ): Adapter<R, S, C> => adapter;
 
 /**
+ * An adapter's `write`, with nothing known of its renderer or its
+ * schema: what the service calls, which reads a block with nothing
+ * assumed of its type. Nothing for an adapter with none.
+ */
+export function writerOf(
+  adapter: Adapter,
+): ((payload: unknown, props: object) => unknown) | undefined;
+export function writerOf(adapter: { write?: unknown }): unknown {
+  return adapter.write;
+}
+
+/**
  * A payload, or what was read of the context, as a value that moves when
  * it does: its JSON. Each is data that survives it.
  */

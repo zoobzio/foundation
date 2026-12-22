@@ -167,6 +167,17 @@ export interface Adapter<
     payload: output<S>,
     context: output<C>,
   ) => PropsOf<R> | Promise<PropsOf<R>>;
+  /**
+   * The other way: a block's payload, as it is stored, with what was
+   * edited of what the renderer draws written into it. It is handed the
+   * members that were edited alone, each as the renderer draws it, and a
+   * member that is there and `undefined` was taken away. It answers with
+   * the whole payload, which is stored and fetched as any other. An
+   * adapter with none is not edited where it is drawn: what its fetch
+   * answers with is not what its payload holds, a query's answer, say,
+   * and its blocks are edited through their form alone.
+   */
+  write?: (payload: input<S>, props: Partial<PropsOf<R>>) => input<S>;
 }
 
 /**
@@ -444,6 +455,15 @@ export type Service = {
    * Whether the block was held.
    */
   update(id: string, patch: Patch): boolean;
+
+  /**
+   * Writes what was edited of what a block draws into its payload,
+   * through its adapter's `write`, and stores the payload as `update`
+   * does. `props` is the members that were edited, each as the block's
+   * renderer draws it. Whether it was written: not for a block that is
+   * not held, and not where its adapter has no `write`.
+   */
+  write(id: string, props: object): boolean;
 
   /**
    * Subscribes a listener to an event. Listeners run in subscription order.

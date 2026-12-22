@@ -27,6 +27,7 @@
     "@zoobzio/theme": "workspace:*",
     "@zoobzio/timeline": "workspace:*",
     "hast-util-from-html": "catalog:",
+    "hast-util-to-html": "catalog:",
     "nuxt": "catalog:",
     "vue": "catalog:",
     "zod": "catalog:"

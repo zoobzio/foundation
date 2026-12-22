@@ -3,7 +3,7 @@ import type { PageLayouts } from "#imports";
 
 import { NuxtLink, Page } from "#components";
 import { useAsyncData, useRoute } from "#imports";
-import { computed } from "vue";
+import { computed, ref } from "vue";
 import PageSplit from "~/components/page-split.vue";
 import PageStack from "~/components/page-stack.vue";
 import { adapters } from "~/composables/home";
@@ -42,6 +42,14 @@ const menu = computed(() =>
 
 const live = computed(() => (site.page ? site.live(site.page.id) : false));
 
+/**
+ * Whether the page is edited where it is drawn. A block that can be is
+ * handed so by its region's blocks, and what it changes is written to
+ * the region's list, and so to the draft: the page drifts, and a save
+ * stores it.
+ */
+const editing = ref(false);
+
 const toggle = async () => {
   const page = site.page;
   if (!page) return;
@@ -60,7 +68,9 @@ const toggle = async () => {
           A site of the foundation layer drawn from stored data: a tree of
           pages, each made as a kind, whose layout places the regions the kind
           names, each a list of blocks. The page below is the draft of the one
-          that is open: make it another kind, and its regions are kept.
+          that is open: make it another kind, and its regions are kept. Turn on
+          Edit, and the hero is edited where it is drawn: press its words to
+          write them, or its picture to name another.
         </p>
       </div>
     </header>
@@ -107,6 +117,14 @@ const toggle = async () => {
         <button
           type="button"
           class="pages-button"
+          :aria-pressed="editing"
+          @click="editing = !editing"
+        >
+          Edit
+        </button>
+        <button
+          type="button"
+          class="pages-button"
           :disabled="site.saving"
           @click="toggle()"
         >
@@ -131,7 +149,12 @@ const toggle = async () => {
       </div>
 
       <section class="demo">
-        <Page :service="site" :layouts="layouts" :adapters="adapters">
+        <Page
+          :service="site"
+          :layouts="layouts"
+          :adapters="adapters"
+          :pt="{ blocks: () => ({ editing }) }"
+        >
           <template #pending>
             <p class="page-lead">Loading…</p>
           </template>

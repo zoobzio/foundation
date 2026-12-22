@@ -64,6 +64,17 @@ export const BLOCK_EDITOR_GROUP_LABELS = {
   draw: "Appearance",
 } as const;
 
+/** What the hero block's picture is named by, while the block is edited. */
+export const BLOCK_HERO_MEDIA_LABELS = {
+  add: "Add image",
+  edit: "Change image",
+} as const;
+
+export const BLOCK_MEDIA_INPUT_SRC_LABEL = "Image address";
+export const BLOCK_MEDIA_INPUT_ALT_LABEL = "Description";
+export const BLOCK_MEDIA_INPUT_SUBMIT_LABEL = "Apply";
+export const BLOCK_MEDIA_INPUT_REMOVE_LABEL = "Remove";
+
 /** The prose block's settings where neither an adapter nor a block names one. */
 export const BLOCK_PROSE_DRAW: BlockProseDraw = {
   width: "normal",

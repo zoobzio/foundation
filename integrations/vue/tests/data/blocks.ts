@@ -85,13 +85,29 @@ export const article = defineAdapter({
   }),
 });
 
+/** The words of a tree, as one line. */
+const wordsOf = (node: Root | Root["children"][number]): string => {
+  if ("value" in node) return node.value;
+  return "children" in node ? node.children.map(wordsOf).join("") : "";
+};
+
 export const welcome = defineAdapter({
   renderer: "hero",
-  schema: z.object({ tagline: z.string() }),
-  fetch: ({ tagline }) => ({
+  schema: z.object({
+    tagline: z.string(),
+    image: z.object({ src: z.string(), alt: z.string() }).optional(),
+  }),
+  fetch: ({ tagline, image }) => ({
     body: { type: "root" as const, children: [element("h1", tagline)] },
     actions: [{ label: "Visit", to: "/visit" }],
-    media: { src: "/hero.jpg", alt: "The church" },
+    media: image ?? { src: "/hero.jpg", alt: "The church" },
+  }),
+  // The other way: the words of the body are the tagline, and a picture
+  // that was named is the block's own.
+  write: (payload, props) => ({
+    ...payload,
+    ...(props.body && { tagline: wordsOf(props.body) }),
+    ...("media" in props && { image: props.media }),
   }),
 });
 

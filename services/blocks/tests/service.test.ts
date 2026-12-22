@@ -662,6 +662,34 @@ describe("the list", () => {
   });
 });
 
+describe("write", () => {
+  it("writes what was edited into the payload, through the adapter", () => {
+    const { service, events } = makeService();
+    expect(service.write("intro", { text: "Hello again" })).toBe(true);
+    expect(service.find("intro")?.payload).toEqual({ text: "Hello again" });
+    expect(events.updated).toHaveBeenCalledTimes(1);
+    expect(events.updated.mock.calls[0]?.[0].before.payload).toEqual({
+      text: "Hello",
+    });
+  });
+
+  it("fetches a watched block for what was written", async () => {
+    const { service } = makeService({ config: { settings: { watch: true } } });
+    await service.init();
+    service.write("intro", { text: "Hello again" });
+    await settle();
+    expect(service.entries.intro?.props).toEqual({ text: "Hello again" });
+  });
+
+  it("writes nothing where the adapter has no write, or no block is held", () => {
+    const { service, events } = makeService();
+    expect(service.write("notice", { text: "Monday" })).toBe(false);
+    expect(service.find("notice")?.payload).toEqual({ text: "Sunday" });
+    expect(service.write("nope", { text: "Monday" })).toBe(false);
+    expect(events.updated).not.toHaveBeenCalled();
+  });
+});
+
 describe("watch", () => {
   it("fetches a watched block as it is inserted", async () => {
     const { service } = makeService({ config: { settings: { watch: true } } });

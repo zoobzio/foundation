@@ -868,6 +868,52 @@ tree, as the prose block's `document` does, `pt.link` the anchor of each
 action, and `pt.media` the picture; the slots `body`, `actions`, and
 `media` replace a section each, and `actionLabel` the text of one action.
 
+A block is edited where it is drawn, and not through its form alone,
+where three things hold: the blocks are `editing`, the block's renderer
+is `editable`, and its adapter has a
+[`write`](../../services/blocks/#writing-back). The blocks then hand the
+component an `editing` prop, and what it emits as `edit`, the members it
+changed of its props, each as it draws it, is written to the block's
+payload through the service's `write`, and the block fetched again. So
+the edit is in the list a builder or a page stores, as an edit of the
+form is. A renderer of an app's own is edited the same way: it takes
+`editing`, emits `edit`, and is registered with `editable: true`. The
+form stays, for what cannot be pressed: a `draw`, a call to action.
+
+The hero block is the first of the package's that is. While `editing`:
+
+- A press on its body, or Enter with the body focused, opens
+  `editor.vue` over the text, on, with the caret after it. The body
+  is emitted with each change, as the tree it draws. Escape, or a press
+  anywhere else, closes it. `pt.editor` reaches the editor, built for
+  its service, or another component through `as`.
+- Its picture stands in a button (`f-block-hero-media-edit`, with
+  `data-empty` while the block has none) that opens a popover holding
+  `block-media-input.vue`: a form of where the picture loads from, an
+  address or a path, and what it shows. The picture is emitted once the
+  form is submitted, and `undefined` where it was removed.
+  `pt.mediaTrigger`, `pt.mediaPopover`, and `pt.mediaInput` reach the
+  three, and the `mediaEmpty` and `mediaInput` slots replace what stands
+  for no picture and what the popover holds.
+
+What the popover holds is the part to replace for an app that stores its
+own pictures. Its contract is a v-model over `{ src, alt }`: any
+component that takes a `modelValue` and emits `update:modelValue` once
+it has a picture, an upload that answers with where the file was stored,
+say, stands in through `as`. It reaches the hero through the blocks'
+`pt.renderer`, or from a wrapper of the hero registered as the renderer:
+
+```vue
+<Blocks
+  :service="service"
+  editing
+  :pt="{
+    renderer: (block) =>
+      block.renderer === 'hero' ? { pt: { mediaInput: { as: Upload } } } : {},
+  }"
+/>
+```
+
 With `toc` in its `draw`, the prose block draws a table of contents of
 its text before it: an `aside` (`f-block-prose-toc`) holding `toc.vue`,
 then the text in a `div` (`f-block-prose-body`), and `data-toc` on the

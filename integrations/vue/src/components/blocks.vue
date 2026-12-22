@@ -1,6 +1,7 @@
 <script lang="ts">
 import type {
   BlockRenderers,
+  BlockView,
   BlocksContext,
   BlocksEmits,
   BlocksPassthrough,
@@ -33,7 +34,7 @@ import { blockProps, blockRenderers } from "../utils/blocks";
  */
 const CATALOGUE: BlockRenderers = blockRenderers(BLOCK_DRAW_SCHEMAS, {
   prose: { component: BlockProse },
-  hero: { component: BlockHero },
+  hero: { component: BlockHero, editable: true },
   cards: { component: BlockCards },
   list: { component: BlockList },
   embed: { component: BlockEmbed },
@@ -57,6 +58,25 @@ const el = useTemplateRef<HTMLDivElement>("el");
 const { items } = useBlocks(service, () =>
   blockRenderers(CATALOGUE, renderers),
 );
+
+/**
+ * What a block that is edited where it is drawn is handed: that it is,
+ * and where what it changed goes, which is its payload, through its
+ * adapter. The block is fetched for the new payload, so it is drawn anew
+ * whether it is watched or not; its failure is in its entry and its
+ * event. Nothing for any other block.
+ */
+const edits = (block: BlockView): Record<string, unknown> =>
+  editing && block.editable
+    ? {
+        editing: true,
+        onEdit: (props: object) => {
+          if (service.write(block.id, props)) {
+            service.refresh(block.id).catch(() => {});
+          }
+        },
+      }
+    : {};
 
 const settings = usePassthrough<BlocksPassthrough>(() => ({
   pt,
@@ -101,7 +121,11 @@ defineSlots<BlocksSlots>();
         <component
           :is="block.component"
           v-if="block.drawn && block.component"
-          v-bind="{ ...blockProps(block.props), ...settings.renderer(block) }"
+          v-bind="{
+            ...blockProps(block.props),
+            ...edits(block),
+            ...settings.renderer(block),
+          }"
           :draw="block.draw"
         />
         <slot

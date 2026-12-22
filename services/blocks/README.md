@@ -238,6 +238,34 @@ it, the visitor's over the one a server filled among them.
 
 Nothing is stored: the app reads `blocks` and saves it where it keeps it.
 
+## Writing back
+
+A fetch goes one way: a payload in, what the renderer draws out. An
+adapter whose payload holds the content itself can go the other way too,
+with a `write`: it is handed the payload as it is stored and the members
+that were edited of what the renderer draws, and answers with the whole
+payload. A member that is there and `undefined` was taken away.
+
+```ts
+const welcome = defineAdapter({
+  renderer: "hero",
+  schema: z.object({ body: z.string(), image: Image.optional() }),
+  fetch: ({ body, image }) => ({ body: rich(body), media: image }),
+  write: (payload, props) => ({
+    ...payload,
+    ...(props.body && { body: toHtml(props.body) }),
+    ...("media" in props && { image: props.media }),
+  }),
+});
+```
+
+`write(id, props)` of the service runs it and stores the payload as
+`update` does, so the block is `updated`, and fetched again where it is
+watched. It answers `false`, and writes nothing, for a block whose
+adapter has no `write`: what a query answers with is not what its payload
+holds, so such a block is edited through its form alone. This is what a
+layer calls for a block that is edited where it is drawn.
+
 ## The state container
 
 `createBlocksState(blocks)` builds the plain initial container:

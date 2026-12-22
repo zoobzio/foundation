@@ -17,6 +17,7 @@ import {
   defineTimelineBlock,
 } from "@zoobzio/nuxt/utils/datasets";
 import { fromHtml } from "hast-util-from-html";
+import { toHtml } from "hast-util-to-html";
 import { z } from "zod";
 
 // The adapters of the app, by the `type` a block names one with: every
@@ -165,6 +166,14 @@ const welcome = defineAdapter({
     // A group of the form left empty is no picture, and no action.
     media: image?.src ? image : undefined,
     actions: action?.label && action.to ? [action] : [],
+  }),
+  // The other way, so the block is edited where it is drawn: the words
+  // as they were written are stored as the HTML they are, and a picture
+  // that was named is the block's own. The call to action is the form's.
+  write: (payload, props) => ({
+    ...payload,
+    ...(props.body && { body: toHtml(props.body) }),
+    ...("media" in props && { image: props.media }),
   }),
 });
 
