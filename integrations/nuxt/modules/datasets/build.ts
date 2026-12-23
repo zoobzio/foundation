@@ -4,10 +4,12 @@ import { createHash } from "node:crypto";
 import { existsSync, readdirSync } from "node:fs";
 import { mkdir, readdir, rm, writeFile } from "node:fs/promises";
 import { basename, extname, join } from "node:path";
+import type { Bundle } from "@zoobzio/dataset";
 import {
   buildDirectoryDataset,
   buildRecordsDataset,
   buildSeriesDataset,
+  headOf,
 } from "@zoobzio/dataset";
 import { createJiti } from "jiti";
 
@@ -59,6 +61,17 @@ const defined = (value: unknown): value is { kind: string } =>
   "kind" in value &&
   typeof value.kind === "string";
 
+/** Whether what a builder made is a bundle: it holds records, and an index of them. */
+const bundled = (value: unknown): value is Bundle =>
+  typeof value === "object" &&
+  value !== null &&
+  "records" in value &&
+  Array.isArray(value.records) &&
+  "index" in value &&
+  typeof value.index === "object" &&
+  value.index !== null &&
+  "fields" in value.index;
+
 /**
  * Builds one dataset: reads its definition, hands it to the builder of
  * its kind, and holds what was built as the JSON a browser is served,
@@ -80,13 +93,17 @@ export const build = async (
     throw new Error(
       `The dataset "${source.name}" is of a kind nothing builds: "${dataset.kind}"`,
     );
-  const json = JSON.stringify(await builder(dataset));
+  const made = await builder(dataset);
+  const json = JSON.stringify(made);
   const hash = createHash("sha256").update(json).digest("hex").slice(0, 10);
   return {
     name: source.name,
     kind: dataset.kind,
     file: `${source.name}.${hash}.json`,
     json,
+    // Through JSON, as the file is: the manifest holds it as a browser
+    // would read it.
+    head: bundled(made) ? JSON.parse(JSON.stringify(headOf(made))) : null,
   };
 };
 
@@ -120,6 +137,7 @@ export const buildAll = async (
       {
         kind: dataset.kind,
         path: `${base.replace(/\/$/, "")}/${dataset.file}`,
+        head: dataset.head,
       },
     ]),
   );

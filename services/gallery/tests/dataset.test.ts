@@ -1,10 +1,11 @@
 // A dataset is built once and opened in a browser: every test builds one
 // from a definition, sends it through JSON as a served file is, and asks
 // the opened dataset what a gallery would.
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { buildRecordsDataset, defineRecordsDataset } from "@zoobzio/dataset";
 import type { RecordsBundle, RecordsDefinition } from "@zoobzio/dataset";
-import { openGalleryDataset } from "../src/dataset";
+import { DatasetService, createDatasetState, headOf } from "@zoobzio/dataset";
+import { openGalleryDataset, openGalleryHead } from "../src/dataset";
 import { GalleryService } from "../src/service";
 import { createGalleryState } from "../src/state";
 import type { FetchParams } from "../src/types";
@@ -183,5 +184,43 @@ describe("openGalleryDataset", () => {
     const second = openGalleryDataset(first.dataset);
     expect(second.dataset).toBe(first.dataset);
     expect(ids(second.search(params()).data)).toEqual(["p1", "p2"]);
+  });
+});
+
+describe("openGalleryHead", () => {
+  const make = async () => {
+    const bundle = await build();
+    const head = JSON.parse(JSON.stringify(headOf(bundle)));
+    const fetch = vi.fn(async () => bundle);
+    const dataset = new DatasetService<RecordsBundle<Person>>(
+      "held",
+      { kind: "records", version: bundle.version },
+      createDatasetState(),
+      { fetch },
+    );
+    return { bundle, head, fetch, dataset };
+  };
+
+  /** A config as plain data: what of it is not a function. */
+  const plain = (config: unknown) => JSON.parse(JSON.stringify(config));
+
+  it("reads its config with nothing loaded", async () => {
+    const { bundle, head, fetch, dataset } = await make();
+    const { config } = openGalleryHead<Person>(head, dataset);
+    expect(fetch).not.toHaveBeenCalled();
+    const open = openGalleryDataset(bundle).config;
+    expect(Object.keys(plain(config)).sort()).toEqual(
+      Object.keys(plain(open)).sort(),
+    );
+  });
+
+  it("loads the dataset by the first fetch, and answers as an open one", async () => {
+    const { bundle, head, fetch, dataset } = await make();
+    const { actions } = openGalleryHead<Person>(head, dataset);
+    const found = await actions.fetch(params(), undefined as never);
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(found).toEqual(openGalleryDataset(bundle).search(params()));
+    await actions.fetch(params(), undefined as never);
+    expect(fetch).toHaveBeenCalledTimes(1);
   });
 });

@@ -623,3 +623,13 @@ export type OpenDataset<T = Record<string, unknown>> = {
   actions: Pick<Actions<T>, "fetch">;
   search(params: ExplorerFetchParams): ExplorerFetchResult<T>;
 };
+
+/**
+ * A dataset opened by its head, before its bundle is loaded: the config
+ * and the actions of a service over it, as an open dataset's. The
+ * `fetch` loads the dataset where it has not loaded.
+ */
+export type HeadDataset<T = Record<string, unknown>> = Pick<
+  OpenDataset<T>,
+  "dataset" | "config" | "actions"
+>;

@@ -4,7 +4,13 @@
 import { describe, expect, it, vi } from "vitest";
 import { flushPromises, mount } from "@vue/test-utils";
 import { buildRecordsDataset, defineRecordsDataset } from "@zoobzio/dataset";
-import { openTableDataset } from "@zoobzio/table";
+import {
+  TableService,
+  createTableState,
+  openTableDataset,
+} from "@zoobzio/table";
+import { createSSRApp, h, reactive } from "vue";
+import { renderToString } from "vue/server-renderer";
 import type { OpenDataset } from "@zoobzio/table";
 import BlockTable from "../../src/components/block-table.vue";
 
@@ -185,5 +191,65 @@ describe("block table", () => {
     expect(wrapper.get(".f-block-table-table").attributes("data-own")).toBe(
       "yes",
     );
+  });
+});
+
+describe("block table over a service it is handed", () => {
+  /** A table made and loaded by whoever draws the block, as a page does. */
+  const made = async (loaded = true) => {
+    const opened = await open();
+    const fetch = vi.fn(opened.actions.fetch);
+    const config = {
+      ...opened.config,
+      initialState: { pagination: { pageIndex: 0, pageSize: 2 } },
+    };
+    const service = new TableService(
+      "orders",
+      config,
+      reactive(createTableState(config)),
+      { fetch },
+    );
+    if (loaded) await service.init();
+    fetch.mockClear();
+    return { service, fetch };
+  };
+
+  it("draws the service as it is set up, and opens nothing", async () => {
+    const { service, fetch } = await made();
+    const load = vi.fn();
+    const wrapper = mount(BlockTable, {
+      props: { dataset: "orders", service, load },
+      slots: { pending: "<p class='wait'>Loading</p>" },
+    });
+    expect(wrapper.attributes("data-status")).toBe("ready");
+    expect(wrapper.find(".wait").exists()).toBe(false);
+    expect(wrapper.vm.ctx.table?.id).toBe(service.id);
+    expect(wrapper.text()).toContain("Grace");
+    await flushPromises();
+    expect(load).not.toHaveBeenCalled();
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("is drawn whole on a server", async () => {
+    const { service } = await made();
+    const html = await renderToString(
+      createSSRApp({
+        render: () => h(BlockTable, { dataset: "orders", service }),
+      }),
+    );
+    expect(html).toContain('data-status="ready"');
+    expect(html).toContain("Grace");
+    expect(html).toContain("Ada");
+  });
+
+  it("loads a service that was handed over with nothing loaded", async () => {
+    const { service, fetch } = await made(false);
+    const wrapper = mount(BlockTable, {
+      props: { dataset: "orders", service },
+    });
+    expect(wrapper.attributes("data-status")).toBe("ready");
+    await flushPromises();
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(wrapper.text()).toContain("Grace");
   });
 });

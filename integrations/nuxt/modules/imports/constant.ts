@@ -200,6 +200,7 @@ export const DEFINITIONS = [
 // here is what a consumer may import from `#imports`, and nothing else.
 // `utils/` is plumbing the factories use and is not registered.
 export const LAYER = {
+  "composables/blocks": ["useBlocksData"],
   "composables/error": ["useAppError"],
   "composables/focus": ["useFocusKey"],
   "composables/hook": ["useHooks"],
@@ -287,6 +288,7 @@ export const LAYER = {
 export const LAYER_TYPES = {
   "types/actions": ["Bound"],
   "types/blocks": [
+    "BlocksData",
     "BlocksInitial",
     "BlocksOptions",
     "BlocksHooks",

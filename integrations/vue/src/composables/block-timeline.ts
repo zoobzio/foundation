@@ -7,90 +7,66 @@ import type {
 import type { RecordData, Service } from "@zoobzio/timeline";
 import type { MaybeRefOrGetter, ShallowRef } from "vue";
 
-import { onMounted, reactive, shallowRef, toValue, watch } from "vue";
+import { reactive, toValue } from "vue";
 import { TimelineService, createTimelineState } from "@zoobzio/timeline";
+import { blockTimelineConfig } from "../utils/blocks";
+import { useBlockService } from "./block-service";
 
 /**
- * Counts the timelines made, to name each. One is made in a browser
- * alone, so the count is a visitor's own.
+ * Counts the timelines a block made of its own, to name each. One is
+ * made in a browser alone, so the count is a visitor's own.
  */
 let made = 0;
 
 /**
- * The timeline of a block: a service of the block's own over the dataset
- * its content names. The dataset is opened once the block is mounted, so
- * a page built ahead draws none of it. The container is the block's
- * alone: blocks over one dataset share its records and nothing of where
- * each stands.
+ * The timeline of a block: the service it is handed, or, with none, a
+ * service of the block's own over the dataset its content names.
  *
- * The timeline is made again where the dataset, the clauses, or the
- * settings change, as they do under a builder.
+ * A block that is handed its service draws it as it stands, on a server
+ * as in a browser: whoever made it loaded it as the page the block is in
+ * was built, and nothing is loaded here. A service handed over with
+ * nothing loaded, as for a block a builder just added, is loaded once
+ * the block is mounted.
+ *
+ * A block with no service opens its dataset once it is mounted, through
+ * `load`, and makes a timeline over it in a container of its own:
+ * blocks over one dataset share its records and nothing of where each
+ * stands. The timeline is made again where the dataset, the clauses, or
+ * the settings it reads change, as they do under a builder.
  *
  * @param content - What the block draws: the dataset's name, and the
  * clauses its search starts from.
  * @param draw - The block's settings, over the defaults.
- * @param load - How a dataset is opened.
+ * @param load - How a dataset is opened, for a block with no service.
+ * @param given - The service the block was handed.
  */
 export const useBlockTimeline = (
   content: MaybeRefOrGetter<BlockTimelineContent>,
   draw: MaybeRefOrGetter<BlockTimelineDraw>,
   load: MaybeRefOrGetter<BlockTimelineLoad | undefined>,
+  given: MaybeRefOrGetter<Service<RecordData> | undefined> = undefined,
 ): {
   timeline: ShallowRef<Service<RecordData> | null>;
   status: ShallowRef<BlockTimelineStatus>;
   error: ShallowRef<string | null>;
 } => {
-  const timeline = shallowRef<Service<RecordData> | null>(null);
-  const status = shallowRef<BlockTimelineStatus>("pending");
-  const error = shallowRef<string | null>(null);
-
-  /** Counts the opens, so one a later one overtook lands nothing. */
-  let turn = 0;
-
-  const open = async () => {
-    const mine = ++turn;
-    const { dataset, clauses } = toValue(content);
-    const { group, limit, search, refresh } = toValue(draw);
-    const opener = toValue(load);
-    status.value = "pending";
-    error.value = null;
-    try {
-      if (!opener) throw new Error(`Nothing opens the dataset "${dataset}"`);
-      const opened = await opener(dataset);
-      if (mine !== turn) return;
-      const config = {
-        ...opened.config,
-        ...(group !== "default" && { group }),
-        ...(limit !== "default" && { limit }),
-        ...(clauses?.length && { initialClauses: clauses }),
-        ...(!search.show && { searchable: false }),
-        ...(!refresh && { refreshable: false }),
-      };
-      const service = new TimelineService<RecordData>(
+  const { service, status, error } = useBlockService<Service<RecordData>>(
+    given,
+    () => JSON.stringify([toValue(content), toValue(draw)]),
+    async () => {
+      const held = toValue(content);
+      const opener = toValue(load);
+      if (!opener)
+        throw new Error(`Nothing opens the dataset "${held.dataset}"`);
+      const opened = await opener(held.dataset);
+      const config = blockTimelineConfig(opened.config, held, toValue(draw));
+      return new TimelineService<RecordData>(
         `block-timeline-${++made}`,
         config,
         reactive(createTimelineState(config)),
         opened.actions,
       );
-      await service.init();
-      if (mine !== turn) return;
-      timeline.value = service;
-      status.value = "ready";
-    } catch (cause) {
-      if (mine !== turn) return;
-      timeline.value = null;
-      error.value = cause instanceof Error ? cause.message : String(cause);
-      status.value = "failed";
-    }
-  };
-
-  onMounted(() => {
-    watch(
-      () => JSON.stringify([toValue(content), toValue(draw)]),
-      () => void open(),
-      { immediate: true },
-    );
-  });
-
-  return { timeline, status, error };
+    },
+  );
+  return { timeline: service, status, error };
 };

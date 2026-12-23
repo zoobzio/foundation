@@ -13,6 +13,7 @@ import type {
   Bundle,
   Config,
   DirectoryBundle,
+  Head,
   RecordsBundle,
   SeriesBundle,
   Service as Dataset,
@@ -27,6 +28,7 @@ import {
   SERIES_DATASET,
   createDatasetState,
 } from "@zoobzio/dataset";
+import { record } from "objectively";
 import { z } from "zod";
 
 /** The names of the app's datasets of one kind, in the order of their names. */
@@ -39,10 +41,10 @@ const named = <Name extends string>(kind: string): Name[] =>
  * The dataset services of the app, by the address each dataset is served
  * at: one to a dataset, whatever reads it, so an explorer and a browser
  * over one directory, or a calendar and a timeline over one series,
- * fetch its file once and search one index. An address carries the hash
+ * read its file once and search one index. An address carries the hash
  * of what it serves, so a dataset that was built again is loaded again.
  */
-const loaded = new Map<string, Promise<Dataset>>();
+const held = new Map<string, Dataset>();
 
 /** Whether a dataset service reads a kind: what its config says. */
 const reads =
@@ -50,53 +52,137 @@ const reads =
   (dataset: Dataset): dataset is Dataset<B> =>
     dataset.config.kind === kind;
 
+/** Whether what a server read off a file is a bundle: it names its kind. */
+const bundled = (value: unknown): value is Bundle =>
+  record(value) && typeof value.kind === "string" && "records" in value;
+
 /**
- * The loaded dataset service of a dataset of the app, by its name: made
- * and loaded by the first call, and answered to every later one. Rejects
- * where the app has no dataset of the name, where it is of another kind,
- * and where its file is not served; one that failed to load is asked for
- * again by the next call.
+ * A head as the head of the bundle it was asked for as: the manifest
+ * holds the heads of every kind as one type, and the kind was checked.
  */
-const serviceOf = (name: string, config: Config): Promise<Dataset> => {
-  const entry = datasets[name];
-  if (!entry)
-    return Promise.reject(new Error(`The app has no dataset "${name}"`));
-  if (entry.kind !== config.kind)
-    return Promise.reject(
-      new Error(
-        `The dataset "${name}" is no ${config.kind}: it is a ${entry.kind}`,
-      ),
-    );
-  const { path } = entry;
-  let loading = loaded.get(path);
-  if (!loading) {
-    const dataset = new DatasetService(name, config, createDatasetState(), {
-      fetch: async () => {
-        const response = await fetch(path);
-        if (!response.ok)
-          throw new Error(
-            `The dataset "${name}" was not served: ${response.status} at ${path}`,
-          );
-        return response.json();
-      },
-    });
-    loading = dataset.init().then(() => dataset);
-    loaded.set(path, loading);
-    loading.catch(() => loaded.delete(path));
+function headAs<B extends Bundle>(head: Head): Head<B>;
+function headAs(head: unknown): unknown {
+  return head;
+}
+
+/**
+ * Reads the file a dataset was built into. A browser fetches it from the
+ * address it is served at. A server has no address to ask, as a site is
+ * generated or a page is drawn for a visitor, and reads the file itself.
+ */
+const read = async (name: string, path: string): Promise<Bundle> => {
+  if (import.meta.server) {
+    const { bundles } = await import("#datasets-server");
+    const bundle = bundles[name];
+    if (!bundle)
+      throw new Error(`The dataset "${name}" was not built for the server`);
+    const made = await bundle();
+    if (!bundled(made))
+      throw new Error(`The dataset "${name}" was built as no bundle`);
+    return made;
   }
-  return loading;
+  const response = await fetch(path);
+  if (!response.ok)
+    throw new Error(
+      `The dataset "${name}" was not served: ${response.status} at ${path}`,
+    );
+  return response.json();
 };
 
-/** The app's dataset service of a dataset, as one of the kind it was asked for. */
-const load = async <B extends Bundle>(
+/**
+ * The dataset service of a dataset of the app, by its name: made by the
+ * first call, and answered to every later one. Nothing is loaded: its
+ * `init` reads the file, once, however many wait on it, and one that
+ * failed is read again by the next. Throws where the app has no dataset
+ * of the name, and where it is of another kind.
+ */
+const serviceOf = <B extends Bundle>(
   name: string,
   config: Config<B["kind"]>,
-): Promise<Dataset<B>> => {
-  const dataset = await serviceOf(name, config);
+): Dataset<B> => {
+  const entry = datasets[name];
+  if (!entry) throw new Error(`The app has no dataset "${name}"`);
+  if (entry.kind !== config.kind)
+    throw new Error(
+      `The dataset "${name}" is no ${config.kind}: it is a ${entry.kind}`,
+    );
+  const { path } = entry;
+  let dataset = held.get(path);
+  if (!dataset) {
+    dataset = new DatasetService(name, config, createDatasetState(), {
+      fetch: () => read(name, path),
+    });
+    held.set(path, dataset);
+  }
   if (!reads<B>(config.kind)(dataset))
     throw new Error(`The dataset "${name}" is no ${config.kind}`);
   return dataset;
 };
+
+/** The app's dataset service of a dataset, loaded, as one of the kind it was asked for. */
+const load = async <B extends Bundle>(
+  name: string,
+  config: Config<B["kind"]>,
+): Promise<Dataset<B>> => {
+  const dataset = serviceOf<B>(name, config);
+  await dataset.init();
+  return dataset;
+};
+
+/**
+ * A dataset of the app by its head, with nothing loaded: its dataset
+ * service, the one every reader of the dataset is handed, and the head
+ * the app was built with. What a service over the dataset is made from
+ * as a page is set up, on a server and in a browser alike, before the
+ * file is read, or where it never is. Throws where the app has no
+ * dataset of the name, where it is of another kind, and where it was
+ * built with no head.
+ */
+const headed = <B extends Bundle>(
+  name: string,
+  config: Config<B["kind"]>,
+): { dataset: Dataset<B>; head: Head<B> } => {
+  const dataset = serviceOf<B>(name, config);
+  const head = datasets[name]?.head;
+  if (!head) throw new Error(`The dataset "${name}" was built with no head`);
+  return { dataset, head: headAs<B>(head) };
+};
+
+/**
+ * A records dataset of the app by its head, with nothing loaded: what
+ * `openTableHead` and `openGalleryHead` take, for a table or a gallery
+ * that is made before the dataset's file is read. See `loadRecordsDataset` for one that is loaded.
+ */
+export const headRecordsDataset = <T = Record<string, unknown>>(
+  name: string,
+): {
+  dataset: Dataset<RecordsBundle<T>>;
+  head: Head<RecordsBundle<T>>;
+} => headed(name, RECORDS_DATASET);
+
+/**
+ * A series dataset of the app by its head, with nothing loaded: what
+ * `openCalendarHead` and `openTimelineHead` take. See
+ * `headRecordsDataset`.
+ */
+export const headSeriesDataset = <T = Record<string, unknown>>(
+  name: string,
+): {
+  dataset: Dataset<SeriesBundle<T>>;
+  head: Head<SeriesBundle<T>>;
+} => headed(name, SERIES_DATASET);
+
+/**
+ * A directory dataset of the app by its head, with nothing loaded: what
+ * `openExplorerHead` and `openBrowserHead` take. See
+ * `headRecordsDataset`.
+ */
+export const headDirectoryDataset = <T = Record<string, unknown>>(
+  name: string,
+): {
+  dataset: Dataset<DirectoryBundle<T>>;
+  head: Head<DirectoryBundle<T>>;
+} => headed(name, DIRECTORY_DATASET);
 
 /**
  * The names of the app's series datasets, in the order of their names:

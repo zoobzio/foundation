@@ -4,7 +4,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { buildRecordsDataset, defineRecordsDataset } from "@zoobzio/dataset";
 import type { RecordsBundle, RecordsDefinition } from "@zoobzio/dataset";
-import { openTableDataset } from "../src/dataset";
+import { DatasetService, createDatasetState, headOf } from "@zoobzio/dataset";
+import { openTableDataset, openTableHead } from "../src/dataset";
 import { TableService } from "../src/service";
 import { createTableState } from "../src/state";
 import type { Config, FetchParams } from "../src/types";
@@ -361,5 +362,79 @@ describe("openTableDataset", () => {
     // The second page still, of the rows by their total.
     await vi.waitFor(() => expect(ids(one.data)).toEqual(["a1", "b2"]));
     expect(one.table.getColumn("receipt")?.getCanSort()).toBe(false);
+  });
+});
+
+describe("openTableHead", () => {
+  const make = async () => {
+    const bundle = await build();
+    const head = JSON.parse(JSON.stringify(headOf(bundle)));
+    const fetch = vi.fn(async () => bundle);
+    const dataset = new DatasetService<RecordsBundle<Order>>(
+      "orders",
+      { kind: "records", version: bundle.version },
+      createDatasetState(),
+      { fetch, now: () => NOW },
+    );
+    return { bundle, head, fetch, dataset };
+  };
+
+  /** A config as plain data: what of it is not a function. */
+  const plain = (config: Config<Order>) => JSON.parse(JSON.stringify(config));
+
+  it("reads the config an open dataset has, with nothing loaded", async () => {
+    const { bundle, head, fetch, dataset } = await make();
+    const { config } = openTableHead<Order>(head, dataset, { now: () => NOW });
+    expect(fetch).not.toHaveBeenCalled();
+    const open = openTableDataset(bundle, { now: () => NOW }).config;
+    // A column's values are a list of an open dataset's, and asked of
+    // the dataset of a head's: the rest is the same.
+    const bare = (held: Config<Order>) => ({
+      ...plain(held),
+      columns: plain(held).columns.map(
+        (column: { meta: { values?: unknown } }) => ({
+          ...column,
+          meta: { ...column.meta, values: undefined },
+        }),
+      ),
+    });
+    expect(bare(config)).toEqual(bare(open));
+    expect(config.getRowId?.(loaded()[0]!, 0)).toBe("a1");
+  });
+
+  it("loads the dataset by the first fetch, and answers as an open one", async () => {
+    const { bundle, head, fetch, dataset } = await make();
+    const { config, actions } = openTableHead<Order>(head, dataset);
+    const table = new TableService<Order>(
+      "orders",
+      config,
+      createTableState(config),
+      actions,
+    );
+    await table.init();
+    expect(fetch).toHaveBeenCalledTimes(1);
+    const open = openTableDataset(bundle).search(params());
+    expect(ids(table.data)).toEqual(ids(open.data));
+    expect(table.rowCount).toBe(open.rowCount);
+    await table.fetch();
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("draws a page it was handed with nothing loaded", async () => {
+    const { bundle, head, fetch, dataset } = await make();
+    const { config, actions } = openTableHead<Order>(head, dataset);
+    // The container as a page built ahead hands it over: a page of rows,
+    // read where the page was built.
+    const state = createTableState(config);
+    const first = openTableDataset(bundle).search(params());
+    state.data = first.data;
+    state.rowCount = first.rowCount;
+    state.initialized = true;
+    const table = new TableService<Order>("orders", config, state, actions);
+    await table.init();
+    expect(fetch).not.toHaveBeenCalled();
+    expect(
+      ids(table.table.getRowModel().rows.map((row) => row.original)),
+    ).toEqual(ids(first.data));
   });
 });

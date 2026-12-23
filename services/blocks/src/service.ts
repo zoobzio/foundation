@@ -16,6 +16,7 @@ import type {
   Options,
   Patch,
   Resolved,
+  Snapshot,
   Service,
   Settings,
   State,
@@ -203,24 +204,60 @@ export class BlocksService implements Service {
 
   get resolved(): Resolved[] {
     const entries = this.state.entries;
-    return this.held.map((block) => {
-      const adapter = this.adapterOf(block.type);
-      const entry = entries[block.id] ?? BLOCKS_IDLE_ENTRY;
-      return {
-        id: block.id,
-        type: block.type,
-        renderer: adapter?.renderer ?? null,
-        status: entry.status,
-        props: entry.props,
-        draw: merge(adapter?.draw ?? {}, block.draw),
-        error: entry.error,
-        settings: this.settingsOf(block),
-      };
-    });
+    return this.held.map((block) =>
+      this.resolve(block, entries[block.id] ?? BLOCKS_IDLE_ENTRY),
+    );
+  }
+
+  /** A block as a view draws it, over an entry. */
+  private resolve(block: AnyBlock, entry: Entry): Resolved {
+    const adapter = this.adapterOf(block.type);
+    return {
+      id: block.id,
+      type: block.type,
+      renderer: adapter?.renderer ?? null,
+      status: entry.status,
+      props: entry.props,
+      draw: merge(adapter?.draw ?? {}, block.draw),
+      error: entry.error,
+      settings: this.settingsOf(block),
+    };
   }
 
   find(id: string): Block | undefined {
     return this.state.blocks.find((block) => block.id === id);
+  }
+
+  // --- carrying --------------------------------------------------------
+
+  snapshot(): Snapshot {
+    return {
+      entries: this.state.entries,
+      initialized: this.state.initialized,
+    };
+  }
+
+  restore(snapshot: Snapshot): void {
+    const entries = { ...this.state.entries };
+    let took = false;
+    for (const block of this.held) {
+      const entry = Object.hasOwn(snapshot.entries, block.id)
+        ? snapshot.entries[block.id]
+        : undefined;
+      if (!entry?.asked || entry.status === "pending") continue;
+      const asking = this.asking(block);
+      const answers = (asked: Asked | undefined) =>
+        asked?.payload === asking.payload && asked.context === asking.context;
+      if (!answers(entry.asked)) continue;
+      const held = entries[block.id];
+      if (held && held.status !== "idle" && answers(held.asked)) continue;
+      entries[block.id] = entry;
+      took = true;
+    }
+    if (took) this.state.entries = entries;
+    if (snapshot.initialized && !this.state.initialized) {
+      this.state.initialized = true;
+    }
   }
 
   // --- fetching --------------------------------------------------------
@@ -306,6 +343,13 @@ export class BlocksService implements Service {
     let thrown: Failure | null = null;
     try {
       props = await adapter.fetch(parsed.data, read?.data);
+      // What draws the block is readied before its props are held, so
+      // nothing draws it half made.
+      if (this.wiring.prepare && this.tokens.get(block.id) === token) {
+        await this.wiring.prepare(
+          this.resolve(block, { status: "ready", props, error: null, asked }),
+        );
+      }
     } catch (cause) {
       thrown = { cause };
     } finally {

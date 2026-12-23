@@ -94,6 +94,26 @@ describe("buildAll", () => {
     expect(dataset.config.fields?.team?.values).toEqual(["Platform"]);
   });
 
+  it("holds the head of each dataset in the manifest, and none of its records", async () => {
+    const manifest = await buildAll(
+      [events],
+      await out(),
+      "/_datasets",
+      BUILDERS,
+      load,
+    );
+    const head = manifest.events?.head;
+    expect(head).toMatchObject({ kind: "series", text: true });
+    expect(head).not.toHaveProperty("records");
+    expect(head).not.toHaveProperty("index");
+    expect(JSON.stringify(head)).not.toContain("standup");
+  });
+
+  it("holds no head of what is no bundle", async () => {
+    const built = await build(events, { series: async () => ({}) }, load);
+    expect(built.head).toBe(null);
+  });
+
   it("serves under the base it is given", async () => {
     const manifest = await buildAll(
       [events],

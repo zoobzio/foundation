@@ -1,13 +1,14 @@
 // A dataset is built once and opened in a browser: every test builds one
 // from a definition, sends it through JSON as a served file is, and asks
 // the opened dataset what an explorer would.
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   buildDirectoryDataset,
   defineDirectoryDataset,
 } from "@zoobzio/dataset";
 import type { DirectoryBundle, DirectoryDefinition } from "@zoobzio/dataset";
-import { openExplorerDataset } from "../src/dataset";
+import { DatasetService, createDatasetState, headOf } from "@zoobzio/dataset";
+import { openExplorerDataset, openExplorerHead } from "../src/dataset";
 import { ExplorerService } from "../src/service";
 import { createExplorerState } from "../src/state";
 import type { ExplorerFetchParams } from "../src/types";
@@ -280,5 +281,43 @@ describe("openExplorerDataset", () => {
     await explorer.fetch();
     expect(labels()).toEqual([["Media", "Raw files"]]);
     expect(explorer.sync).toBeUndefined();
+  });
+});
+
+describe("openExplorerHead", () => {
+  const make = async () => {
+    const bundle = await build();
+    const head = JSON.parse(JSON.stringify(headOf(bundle)));
+    const fetch = vi.fn(async () => bundle);
+    const dataset = new DatasetService<DirectoryBundle<Asset>>(
+      "held",
+      { kind: "directory", version: bundle.version },
+      createDatasetState(),
+      { fetch },
+    );
+    return { bundle, head, fetch, dataset };
+  };
+
+  /** A config as plain data: what of it is not a function. */
+  const plain = (config: unknown) => JSON.parse(JSON.stringify(config));
+
+  it("reads its config with nothing loaded", async () => {
+    const { bundle, head, fetch, dataset } = await make();
+    const { config } = openExplorerHead<Asset>(head, dataset);
+    expect(fetch).not.toHaveBeenCalled();
+    const open = openExplorerDataset(bundle).config;
+    expect(Object.keys(plain(config)).sort()).toEqual(
+      Object.keys(plain(open)).sort(),
+    );
+  });
+
+  it("loads the dataset by the first fetch, and answers as an open one", async () => {
+    const { bundle, head, fetch, dataset } = await make();
+    const { actions } = openExplorerHead<Asset>(head, dataset);
+    const found = await actions.fetch(params(), undefined as never);
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(found).toEqual(openExplorerDataset(bundle).search(params()));
+    await actions.fetch(params(), undefined as never);
+    expect(fetch).toHaveBeenCalledTimes(1);
   });
 });

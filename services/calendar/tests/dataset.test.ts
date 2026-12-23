@@ -4,7 +4,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { buildSeriesDataset, defineSeriesDataset } from "@zoobzio/dataset";
 import type { Field, SeriesBundle, SeriesDefinition } from "@zoobzio/dataset";
-import { openCalendarDataset } from "../src/dataset";
+import { DatasetService, createDatasetState, headOf } from "@zoobzio/dataset";
+import { openCalendarDataset, openCalendarHead } from "../src/dataset";
 import { CalendarService } from "../src/service";
 import { createCalendarState } from "../src/state";
 import type { FetchParams } from "../src/types";
@@ -422,5 +423,93 @@ describe("openCalendarDataset", () => {
     expect(
       calendar.occurrences.map((found) => dataset.config.link?.(found)),
     ).toEqual(["/shifts/7"]);
+  });
+});
+
+describe("openCalendarHead", () => {
+  const make = async () => {
+    const bundle = await build();
+    const head = JSON.parse(JSON.stringify(headOf(bundle)));
+    const fetch = vi.fn(async () => bundle);
+    const dataset = new DatasetService<SeriesBundle<JSCalendar.Entry>>(
+      "held",
+      { kind: "series", version: bundle.version },
+      createDatasetState(),
+      { fetch },
+    );
+    return { bundle, head, fetch, dataset };
+  };
+
+  /** A config as plain data: what of it is not a function. */
+  const plain = (config: unknown) => JSON.parse(JSON.stringify(config));
+
+  it("reads its config with nothing loaded", async () => {
+    const { bundle, head, fetch, dataset } = await make();
+    const { config } = openCalendarHead<JSCalendar.Entry>(head, dataset);
+    expect(fetch).not.toHaveBeenCalled();
+    const open = openCalendarDataset(bundle).config;
+    expect(Object.keys(plain(config)).sort()).toEqual(
+      Object.keys(plain(open)).sort(),
+    );
+  });
+
+  it("loads the dataset by the first fetch, and answers as an open one", async () => {
+    const { bundle, head, fetch, dataset } = await make();
+    const { actions } = openCalendarHead<JSCalendar.Entry>(head, dataset);
+    const found = await actions.fetch(params(), undefined as never);
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(found).toEqual(openCalendarDataset(bundle).search(params()));
+    await actions.fetch(params(), undefined as never);
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("leads where a record does by what the entry made of it holds", async () => {
+    type Service = { id: string; when: string; name: string; url: string };
+    const bundle: SeriesBundle<Service> = JSON.parse(
+      JSON.stringify(
+        await buildSeriesDataset(
+          defineSeriesDataset<Service>({
+            load: () => [
+              {
+                id: "s1",
+                when: "2026-03-08T10:00:00Z",
+                name: "Morning service",
+                url: "/services/s1",
+              },
+            ],
+            key: "id",
+            at: "when",
+            label: "name",
+            link: "url",
+          }),
+          { now: () => NOW },
+        ),
+      ),
+    );
+    const dataset = new DatasetService<SeriesBundle<Service>>(
+      "services",
+      { kind: "series", version: bundle.version },
+      createDatasetState(),
+      { fetch: async () => bundle },
+    );
+    const { config, actions } = openCalendarHead<Service>(
+      JSON.parse(JSON.stringify(headOf(bundle))),
+      dataset,
+    );
+    const [entry] = await actions.fetch(params(), undefined as never);
+    expect(entry).toMatchObject({ uid: "s1", url: "/services/s1" });
+    // The entry as a page built ahead hands it on: through JSON, to a
+    // calendar that has read no record.
+    const fresh = openCalendarHead<Service>(
+      JSON.parse(JSON.stringify(headOf(bundle))),
+      dataset,
+    );
+    const handed = JSON.parse(JSON.stringify(entry));
+    expect(fresh.config.link?.({ uid: "s1", entry: handed } as never)).toBe(
+      "/services/s1",
+    );
+    expect(config.link?.({ uid: "s1", entry: handed } as never)).toBe(
+      "/services/s1",
+    );
   });
 });

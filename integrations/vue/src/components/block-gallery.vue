@@ -18,7 +18,7 @@ import { blockDraw } from "../utils/blocks";
 </script>
 
 <script setup lang="ts">
-const { dataset, heading, card, clauses, load, draw, pt } =
+const { dataset, heading, card, clauses, service, load, draw, pt } =
   defineProps<BlockGalleryProps>();
 
 const el = useTemplateRef<HTMLElement>("el");
@@ -29,6 +29,7 @@ const { gallery, status, error } = useBlockGallery(
   () => ({ dataset, clauses }),
   drawn,
   () => load,
+  () => service,
 );
 
 const settings = usePassthrough<BlockGalleryPassthrough>(() => ({

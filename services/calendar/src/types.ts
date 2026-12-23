@@ -401,3 +401,13 @@ export type OpenDataset<T = Record<string, unknown>> = {
   actions: Pick<Actions<Doc, Doc>, "read" | "write" | "fetch">;
   search(params: FetchParams): JSCalendar.Entry[];
 };
+
+/**
+ * A series dataset opened by its head, before its bundle is loaded: the
+ * config and the actions of a calendar over it, as an open dataset's.
+ * The `fetch` loads the dataset where it has not loaded.
+ */
+export type HeadDataset<T = Record<string, unknown>> = Pick<
+  OpenDataset<T>,
+  "dataset" | "config" | "actions"
+>;

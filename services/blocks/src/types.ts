@@ -289,6 +289,18 @@ export type Resolved = {
 };
 
 /**
+ * What a blocks service holds of what was fetched, as data that survives
+ * JSON: every block's entry, by the block's id, and whether the first
+ * fetch of them all settled. What `snapshot` answers with and `restore`
+ * takes: what was fetched where a page was built, carried to where it is
+ * drawn.
+ */
+export type Snapshot = {
+  entries: Record<string, Entry>;
+  initialized: boolean;
+};
+
+/**
  * Config the consumer provides, pure serializable data: the settings
  * every block starts from.
  */
@@ -333,6 +345,16 @@ export type Actions = {
    * one.
    */
   context?: () => Partial<Context>;
+  /**
+   * Readies what draws a block, once its props are fetched and before
+   * they are held: the block is handed as a view would draw it, with the
+   * props that are about to land. The fetch of the block waits on it, so
+   * whoever awaits the blocks awaits this too: where a renderer draws
+   * from a machine of its own, a table's, say, this is where an app
+   * makes it and loads its first page. One that throws fails the block
+   * as its `fetch` would.
+   */
+  prepare?: (block: Resolved) => void | Promise<void>;
 };
 
 /**
@@ -430,6 +452,22 @@ export type Service = {
    * last fetched with: one block, or each of them. What a watcher calls.
    */
   refresh(id?: string): Promise<void>;
+
+  /**
+   * What is held of what was fetched, as it stands: the entries
+   * themselves, not a copy of them.
+   */
+  snapshot(): Snapshot;
+  /**
+   * Holds what another service fetched, with nothing fetched here: the
+   * entry of each block that is held, where it answers what the block
+   * would be fetched with now, its payload and what its adapter reads of
+   * the context, and the block holds no answer to that already. An entry
+   * of a block that is not held, of another payload, or of another
+   * context is left out, and so is one whose fetch was still out. The
+   * service is initialized where the snapshot was.
+   */
+  restore(snapshot: Snapshot): void;
 
   /**
    * Replaces the list. A block that stays, by id, keeps what was fetched

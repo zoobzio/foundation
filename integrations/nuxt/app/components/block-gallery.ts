@@ -1,8 +1,10 @@
-// The vue gallery block over the app's datasets: a block opens the
-// dataset it names from the file the app was built with, and draws it
-// through the layer's Gallery, so its search and its buttons read in the
-// visitor's locale and a card's title is a NuxtLink. A `load` the
-// consumer names stands over the layer's.
+// The vue gallery block over the app's datasets, drawn through the layer's
+// Gallery, so what it draws reads in the visitor's locale. Among the
+// layer's Blocks it is handed the gallery that `createBlocks` made and
+// loaded as the block was fetched, and opens nothing. Drawn on its own,
+// with no service, it opens the dataset it names from the file the app
+// was built with, once it is mounted. A `load` the consumer names stands
+// over the layer's.
 import type {
   BlockGalleryPassthrough,
   BlockGalleryRecord,

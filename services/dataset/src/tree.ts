@@ -1,4 +1,4 @@
-import type { Bundle, Opened } from "./types";
+import type { Bundle, Head, Opened, OpenedHead, Query, Service } from "./types";
 import type { Field as QueryField } from "@zoobzio/query";
 import type { Filter } from "@zoobzio/search";
 
@@ -74,39 +74,32 @@ export const foldersAt = (
     ]),
   );
 
-/**
- * What a service that shows records in folders reads of an open dataset:
- * a file tree, a branch at a time.
- *
- * - `search(params)`: one branch. The files in the folder that the free
- *   text and the filters leave, in the order the sort gives, as they
- *   were loaded with none, and the folders right under it that lead to
- *   one, in or under them. A folder is labelled as `folders` say, by its
- *   key where they say nothing, and its `count` is the files found in it
- *   and under it. The folders are in the order of their labels, whatever
- *   the sort, and a search does not look in a folder's name. Every
- *   branch of one search is cut from one answer of the dataset's.
- * - `columns`: each column with the operators and the values its search
- *   has.
- * - `searchable`: whether there is anything to search by: words, or a
- *   column to filter on.
- */
-export const treeOf = <B extends Bundle, C extends Defined>(
-  { dataset, index, query }: Opened<B>,
-  {
-    columns: defined,
-    folders = {},
-    locale,
-  }: {
-    columns: readonly C[];
-    folders?: Record<string, TreeFolder>;
-    locale: string;
-  },
-): {
+/** What a tree is told of its columns and its folders. */
+type TreeOptions<C> = {
+  columns: readonly C[];
+  folders?: Record<string, TreeFolder>;
+  locale: string;
+};
+
+/** A tree as a service that shows records in folders reads one. */
+type Tree<B extends Bundle, C> = {
   search(params: TreeParams): TreeBranch<B["records"][number]>;
   columns: Searched<C>[];
   searchable: boolean;
-} => {
+};
+
+/**
+ * A tree over a dataset service, read off what its index tells of
+ * itself: whether it holds words, and each field it holds. The search
+ * asks the dataset as it is called, so one that has loaded nothing finds
+ * nothing.
+ */
+const tree = <B extends Bundle, C extends Defined>(
+  dataset: Service<B>,
+  query: Query,
+  { text, described }: Pick<Head, "text" | "described">,
+  { columns: defined, folders = {}, locale }: TreeOptions<C>,
+): Tree<B, C> => {
   const collator = new Intl.Collator(locale, { numeric: true });
 
   /** The field a sort names: the column's whose sort key it is. */
@@ -115,9 +108,9 @@ export const treeOf = <B extends Bundle, C extends Defined>(
     field;
 
   return {
-    search: ({ path, sortField, sortDirection, query: text, filters }) => {
+    search: ({ path, sortField, sortDirection, query: words, filters }) => {
       const found = dataset.search(
-        { text, filters },
+        { text: words, filters },
         sortField === null
           ? "position"
           : { key: sorted(sortField), direction: sortDirection },
@@ -144,10 +137,44 @@ export const treeOf = <B extends Bundle, C extends Defined>(
       };
     }),
     searchable:
-      index.text ||
+      text ||
       defined.some(
         ({ key, filterable }) =>
-          index.fields[key] !== undefined && filterable !== false,
+          described[key] !== undefined && filterable !== false,
       ),
   };
 };
+
+/**
+ * What a service that shows records in folders reads of an open dataset:
+ * a file tree, a branch at a time.
+ *
+ * - `search(params)`: one branch. The files in the folder that the free
+ *   text and the filters leave, in the order the sort gives, as they
+ *   were loaded with none, and the folders right under it that lead to
+ *   one, in or under them. A folder is labelled as `folders` say, by its
+ *   key where they say nothing, and its `count` is the files found in it
+ *   and under it. The folders are in the order of their labels, whatever
+ *   the sort, and a search does not look in a folder's name. Every
+ *   branch of one search is cut from one answer of the dataset's.
+ * - `columns`: each column with the operators and the values its search
+ *   has.
+ * - `searchable`: whether there is anything to search by: words, or a
+ *   column to filter on.
+ */
+export const treeOf = <B extends Bundle, C extends Defined>(
+  { dataset, index, query }: Opened<B>,
+  options: TreeOptions<C>,
+): Tree<B, C> =>
+  tree(dataset, query, { text: index.text, described: index.fields }, options);
+
+/**
+ * The tree of a dataset opened by its head, as `treeOf` reads one of an
+ * open dataset: the same columns, and whether there is anything to
+ * search by, with nothing loaded. Its `search` asks the dataset as it
+ * is called: load the dataset first.
+ */
+export const headTreeOf = <B extends Bundle, C extends Defined>(
+  { dataset, head, query }: OpenedHead<B>,
+  options: TreeOptions<C>,
+): Tree<B, C> => tree(dataset, query, head, options);

@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { BlockEditor, NuxtLink } from "#components";
-import { useAsyncData } from "#imports";
+import { useBlocksData } from "#imports";
 import { useHome } from "~/composables/home";
 
 const home = useHome();
 
 // The same list `/blocks` draws, under the same id: what is edited here
 // is what that page draws. Fetched once, wherever the visitor lands.
-await useAsyncData("home-blocks", () => home.init());
+await useBlocksData(home);
 </script>
 
 <template>

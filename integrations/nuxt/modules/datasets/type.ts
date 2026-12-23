@@ -1,3 +1,5 @@
+import type { Head } from "@zoobzio/dataset";
+
 /** A dataset's definition: its name, and the file that defines it. */
 export type Source = {
   name: string;
@@ -25,14 +27,21 @@ export type Built = {
   kind: string;
   file: string;
   json: string;
+  head: Head | null;
 };
 
 /**
- * The datasets an app was built with, by name: the kind of each, and the
- * address it is served at. What the app's own code reads to know which
- * datasets there are.
+ * The datasets an app was built with, by name: the kind of each, the
+ * address it is served at, and its head, all of what was built but the
+ * records and their index. What the app's own code reads to know which
+ * datasets there are, and to make a service over one before its file is
+ * read. The head is `null` for what a builder of the app's own made
+ * that is no bundle.
  */
-export type Manifest = Record<string, { kind: string; path: string }>;
+export type Manifest = Record<
+  string,
+  { kind: string; path: string; head: Head | null }
+>;
 
 /** The module's options, under `datasets` in a Nuxt config. */
 export type ModuleOptions = {

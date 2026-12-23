@@ -2,4 +2,4 @@ export * from "./types";
 export * from "./constants";
 export { createBrowserState } from "./state";
 export { BrowserService } from "./service";
-export { openBrowserDataset } from "./dataset";
+export { openBrowserDataset, openBrowserHead } from "./dataset";

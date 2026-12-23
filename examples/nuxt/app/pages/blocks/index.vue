@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { Blocks, NuxtLink } from "#components";
-import { useAsyncData } from "#imports";
+import { useBlocksData } from "#imports";
 import { useHome } from "~/composables/home";
 
 const home = useHome();
 
 // Every block is fetched as the page is built, and what was fetched comes
 // to the visitor with the page: nothing is fetched again.
-await useAsyncData("home-blocks", () => home.init());
+await useBlocksData(home);
 </script>
 
 <template>

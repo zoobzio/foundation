@@ -10,6 +10,8 @@ import type {
 import { useNuxtApp, useRoute } from "#app";
 import { BlocksService } from "@zoobzio/blocks";
 import { accessBlocks } from "../stores/blocks";
+import { blockServices } from "../utils/block-services";
+import { BLOCK_SERVICES } from "./block-services";
 import { resolveText } from "../utils/text";
 
 /**
@@ -45,6 +47,14 @@ function registry(adapters: unknown): unknown {
  * The store holds what was fetched, so `init` in a page's
  * `useAsyncData` fetches as the page is built, and nothing again once
  * the visitor has it.
+ *
+ * A block whose renderer draws from a service of its own, a table over a
+ * dataset, say, has that service made and its first page loaded as the
+ * block is fetched: `init` waits on it, the page of rows is held in a
+ * store of the layer's as what was fetched is, and the layer's Blocks
+ * hands the service to the component that draws the block. So such a
+ * block is drawn whole as the page is built, and loads nothing once it
+ * is on a visitor's screen.
  */
 export const createBlocks = (id: string, options: BlocksOptions): UseBlocks => {
   const { adapters, key, context, initial, ...config } = options;
@@ -70,8 +80,18 @@ export const createBlocks = (id: string, options: BlocksOptions): UseBlocks => {
         },
       ]),
     );
+    // The service of each block that draws from one. It is made after
+    // the setup the composable is called in, as a block is fetched, so
+    // the app is handed to it.
+    const services: { of?: ReturnType<typeof blockServices> } = {};
     const wiring: Actions = {
       adapters: registry(named),
+      // A block's service is made and its first page loaded as the block
+      // is fetched, so whoever awaits the blocks, a page's
+      // `useAsyncData`, awaits what each is drawn from.
+      prepare: async (block) => {
+        await services.of?.(block)?.init();
+      },
       ...(key && { key }),
       // Copies, read as the context is asked for: the route is reactive,
       // and what is read of it is tracked.
@@ -83,6 +103,17 @@ export const createBlocks = (id: string, options: BlocksOptions): UseBlocks => {
       }),
     };
     const service = new BlocksService(id, settings, state, wiring);
+    services.of = blockServices(service, BLOCK_SERVICES, (make) => {
+      // The making is not asynchronous, so the app runs it as it is
+      // called: what it made is held by the time the call is back.
+      const held: { made?: { service: ReturnType<typeof make> } } = {};
+      void nuxt.runWithContext(() => {
+        held.made = { service: make() };
+      });
+      if (!held.made)
+        throw new Error(`blocks "${id}": a block's service was not made`);
+      return held.made.service;
+    });
     service.on("initialized", (event) => {
       log.debug("Blocks initialized", event);
       nuxt.callHook("blocks:initialized", event);

@@ -18,7 +18,7 @@ import { blockDraw } from "../utils/blocks";
 </script>
 
 <script setup lang="ts">
-const { dataset, heading, clauses, load, draw, pt } =
+const { dataset, heading, clauses, service, load, draw, pt } =
   defineProps<BlockTableProps>();
 
 const el = useTemplateRef<HTMLElement>("el");
@@ -29,6 +29,7 @@ const { table, status, error } = useBlockTable(
   () => ({ dataset, clauses }),
   drawn,
   () => load,
+  () => service,
 );
 
 const settings = usePassthrough<BlockTablePassthrough>(() => ({

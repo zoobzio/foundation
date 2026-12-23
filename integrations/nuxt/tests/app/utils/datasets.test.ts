@@ -9,6 +9,7 @@ import {
   defineDirectoryDataset,
   defineRecordsDataset,
   defineSeriesDataset,
+  headOf,
 } from "@zoobzio/dataset";
 import { openBrowserDataset } from "@zoobzio/browser";
 import { openCalendarDataset } from "@zoobzio/calendar";
@@ -24,6 +25,7 @@ import {
   defineGalleryBlock,
   defineTimelineBlock,
   directoryDatasets,
+  headRecordsDataset,
   loadDirectoryDataset,
   loadRecordsDataset,
   loadSeriesDataset,
@@ -225,6 +227,38 @@ describe("loadRecordsDataset", () => {
     await expect(loadRecordsDataset("orders")).rejects.toThrow(
       /no dataset "orders"/,
     );
+  });
+});
+
+describe("headRecordsDataset", () => {
+  it("answers with the head the app was built with, and the dataset service, with nothing read", async () => {
+    const built = await orders();
+    const head = JSON.parse(JSON.stringify(headOf(built)));
+    datasets.sales = { kind: "records", path: "/_datasets/sales.h.json", head };
+    const fetch = serve(200, async () => built);
+    vi.stubGlobal("fetch", fetch);
+    try {
+      const held = headRecordsDataset("sales");
+      expect(held.head).toBe(head);
+      expect(held.dataset.ready).toBe(false);
+      expect(fetch).not.toHaveBeenCalled();
+      // The one a loader answers with, once it has read the file.
+      expect(await loadRecordsDataset("sales")).toBe(held.dataset);
+      expect(held.dataset.ready).toBe(true);
+      expect(fetch).toHaveBeenCalledTimes(1);
+    } finally {
+      delete datasets.sales;
+    }
+  });
+
+  it("throws for a dataset built with no head, and one the app has none of", () => {
+    datasets.bare = { kind: "records", path: "/_datasets/bare.h.json" };
+    try {
+      expect(() => headRecordsDataset("bare")).toThrow("no head");
+      expect(() => headRecordsDataset("gone")).toThrow('no dataset "gone"');
+    } finally {
+      delete datasets.bare;
+    }
   });
 });
 

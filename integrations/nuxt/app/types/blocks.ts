@@ -1,5 +1,12 @@
 import type { Hooks } from "./hooks";
-import type { Actions, Config, Events, Service, State } from "@zoobzio/blocks";
+import type {
+  Actions,
+  Config,
+  Events,
+  Service,
+  Snapshot,
+  State,
+} from "@zoobzio/blocks";
 
 /**
  * The slice of the state container blocks may start from: the list, never
@@ -25,6 +32,18 @@ export type BlocksOptions = Config &
  * payload with its scoping `id`.
  */
 export type BlocksHooks = Hooks<"blocks", Events>;
+
+/**
+ * What `useBlocksData` answers a page with: all that was fetched for its
+ * blocks, as data that survives the page's payload. `blocks` is what the
+ * blocks service holds of each block, and `services` the state of each
+ * block's own service, a table block's page of rows, say, by the key of
+ * its store.
+ */
+export type BlocksData = {
+  blocks: Snapshot;
+  services: Record<string, object>;
+};
 
 /**
  * The id-scoped composable `createBlocks` returns. Call it in setup;

@@ -20,6 +20,11 @@ export default defineConfig({
       { find: /^#components$/, replacement: r("./tests/mocks/components.ts") },
       // The manifest the datasets module writes as an app is built.
       { find: /^#datasets$/, replacement: r("./tests/mocks/datasets.ts") },
+      // What a server reads them from.
+      {
+        find: /^#datasets-server$/,
+        replacement: r("./tests/mocks/datasets-server.ts"),
+      },
       // Test-only support (mocks, stubs, data, mount factories).
       { find: /^#test/, replacement: r("./tests") },
     ],

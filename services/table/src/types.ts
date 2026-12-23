@@ -517,3 +517,13 @@ export type OpenDataset<T extends RowData = RowData> = {
   actions: Pick<Actions<T>, "fetch">;
   search(params: FetchParams): FetchResult<T>;
 };
+
+/**
+ * A records dataset opened by its head, before its bundle is loaded: the
+ * config and the actions of a table over it, as an open dataset's. The
+ * `fetch` loads the dataset where it has not loaded.
+ */
+export type HeadDataset<T extends RowData = RowData> = Pick<
+  OpenDataset<T>,
+  "dataset" | "config" | "actions"
+>;

@@ -5,7 +5,43 @@ import type {
   BlockRenderers,
   BlockSearchDraw,
 } from "../types/components/blocks";
+import type {
+  BlockBrowserContent,
+  BlockBrowserDraw,
+} from "../types/components/block-browser";
+import type {
+  BlockCalendarContent,
+  BlockCalendarDraw,
+} from "../types/components/block-calendar";
+import type {
+  BlockExplorerContent,
+  BlockExplorerDraw,
+} from "../types/components/block-explorer";
+import type {
+  BlockGalleryContent,
+  BlockGalleryDraw,
+} from "../types/components/block-gallery";
+import type {
+  BlockTableContent,
+  BlockTableDraw,
+} from "../types/components/block-table";
+import type {
+  BlockTimelineContent,
+  BlockTimelineDraw,
+} from "../types/components/block-timeline";
+import type { Config as BrowserConfig } from "@zoobzio/browser";
+import type { Config as CalendarConfig } from "@zoobzio/calendar";
+import type { Config as ExplorerConfig } from "@zoobzio/explorer";
+import type {
+  Config as GalleryConfig,
+  RecordData as GalleryRecord,
+} from "@zoobzio/gallery";
+import type {
+  Config as TimelineConfig,
+  RecordData as TimelineRecord,
+} from "@zoobzio/timeline";
 import type { DeepPartial, Draft, Offer, Patch } from "@zoobzio/blocks";
+import type { Config as TableConfig, RowData } from "@zoobzio/table";
 import type { Config, Draft as FormDraft } from "@zoobzio/form";
 import type { Text } from "@zoobzio/kit";
 import type { ZodObject } from "zod";
@@ -40,6 +76,126 @@ export function blockDraw(defaults: object, draw: unknown): object {
     ? merge(defaults, { ...draw, search: { show: draw.search } })
     : merge(defaults, draw);
 }
+
+/**
+ * The config of a table block's table: its dataset's own, as it was
+ * opened, under what the block says of it. A page size of the block's is
+ * the one the table starts on, its clauses are what the search starts
+ * from, and a search or a refresh the block does not draw is not
+ * granted.
+ */
+export const blockTableConfig = <T extends RowData>(
+  config: TableConfig<T>,
+  { clauses }: Pick<BlockTableContent, "clauses">,
+  { pageSize, search, refresh }: BlockTableDraw,
+): TableConfig<T> => ({
+  ...config,
+  ...(pageSize !== "default" && {
+    initialState: {
+      ...config.initialState,
+      pagination: { pageIndex: 0, pageSize },
+    },
+  }),
+  ...(clauses?.length && { initialClauses: clauses }),
+  ...((!search.show || !refresh) && {
+    permissions: {
+      ...config.permissions,
+      ...(!search.show && { search: false }),
+      ...(!refresh && { refresh: false }),
+    },
+  }),
+});
+
+/**
+ * The config of a gallery block's gallery: its dataset's own, as it was
+ * opened, under what the block says of it. A page size of the block's is
+ * the gallery's, its clauses are what the search starts from, and a
+ * search or a refresh the block does not draw is not offered.
+ */
+export const blockGalleryConfig = <T extends GalleryRecord>(
+  config: GalleryConfig<T>,
+  { clauses }: Pick<BlockGalleryContent, "clauses">,
+  { pageSize, search, refresh }: BlockGalleryDraw,
+): GalleryConfig<T> => ({
+  ...config,
+  ...(pageSize !== "default" && { pageSize }),
+  ...(clauses?.length && { initialClauses: clauses }),
+  ...(!search.show && { searchable: false }),
+  ...(!refresh && { refreshable: false }),
+});
+
+/**
+ * The config of a calendar block's calendar: its dataset's own, as it
+ * was opened, under what the block says of it. A view of the block's is
+ * the one the calendar opens in, its clauses are what the search starts
+ * from, and a search or a refresh the block does not draw is not
+ * offered.
+ */
+export const blockCalendarConfig = (
+  config: CalendarConfig,
+  { clauses }: Pick<BlockCalendarContent, "clauses">,
+  { view, search, refresh }: BlockCalendarDraw,
+): CalendarConfig => ({
+  ...config,
+  ...(view !== "default" && { view }),
+  ...(clauses?.length && { initialClauses: clauses }),
+  ...(!search.show && { searchable: false }),
+  ...(!refresh && { refreshable: false }),
+});
+
+/**
+ * The config of a timeline block's timeline: its dataset's own, as it
+ * was opened, under what the block says of it. What the block groups by
+ * and the size of its batches are the timeline's, its clauses are what
+ * the search starts from, and a search or a refresh the block does not
+ * draw is not offered.
+ */
+export const blockTimelineConfig = <T extends TimelineRecord>(
+  config: TimelineConfig<T>,
+  { clauses }: Pick<BlockTimelineContent, "clauses">,
+  { group, limit, search, refresh }: BlockTimelineDraw,
+): TimelineConfig<T> => ({
+  ...config,
+  ...(group !== "default" && { group }),
+  ...(limit !== "default" && { limit }),
+  ...(clauses?.length && { initialClauses: clauses }),
+  ...(!search.show && { searchable: false }),
+  ...(!refresh && { refreshable: false }),
+});
+
+/**
+ * The config of an explorer block's explorer: its dataset's own, as it
+ * was opened, under what the block says of it. Its clauses are what the
+ * search starts from, and a search or a refresh the block does not draw
+ * is not offered.
+ */
+export const blockExplorerConfig = <T>(
+  config: ExplorerConfig<T>,
+  { clauses }: Pick<BlockExplorerContent, "clauses">,
+  { search, refresh }: BlockExplorerDraw,
+): ExplorerConfig<T> => ({
+  ...config,
+  ...(clauses?.length && { initialClauses: clauses }),
+  ...(!search.show && { searchable: false }),
+  ...(!refresh && { refreshable: false }),
+});
+
+/**
+ * The config of a browser block's browser: its dataset's own, as it was
+ * opened, under what the block says of it. Its clauses are what the
+ * search starts from, and a search or a refresh the block does not draw
+ * is not offered.
+ */
+export const blockBrowserConfig = <T>(
+  config: BrowserConfig<T>,
+  { clauses }: Pick<BlockBrowserContent, "clauses">,
+  { search, refresh }: BlockBrowserDraw,
+): BrowserConfig<T> => ({
+  ...config,
+  ...(clauses?.length && { initialClauses: clauses }),
+  ...(!search.show && { searchable: false }),
+  ...(!refresh && { refreshable: false }),
+});
 
 /**
  * Renderers laid over renderers, member by member under each key: an

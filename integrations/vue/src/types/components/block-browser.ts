@@ -56,11 +56,18 @@ export type BlockBrowserPassthrough = {
 };
 
 /**
- * Props of the browser block: what it draws, how a dataset is opened,
- * its settings over the defaults, and passthrough. Without a `load` the
- * block has nothing to open and stands as failed.
+ * Props of the browser block: what it draws, the service it draws it from
+ * or how a dataset is opened, its settings over the defaults, and
+ * passthrough. With neither a `service` nor a `load` the block has
+ * nothing to draw and stands as failed.
  */
 export type BlockBrowserProps = BlockBrowserContent & {
+  /**
+   * The browser's service, made and loaded by whoever draws the block:
+   * the block draws it as it stands, on a server as in a browser, and
+   * opens nothing itself.
+   */
+  service?: Service<BlockBrowserFile>;
   load?: BlockBrowserLoad;
   draw?: DeepPartial<BlockBrowserDraw>;
   pt?: PT<BlockBrowserPassthrough>;

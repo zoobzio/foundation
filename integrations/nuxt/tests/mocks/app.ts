@@ -117,6 +117,7 @@ export const $prosary = makeProsary(contract, {
 export const $t = $prosary.createResolver();
 
 export const useNuxtApp = () => ({
+  runWithContext: <T>(fn: () => T): T => fn(),
   callHook,
   hook,
   hooks: { addHooks, hook },
@@ -127,6 +128,11 @@ export const useNuxtApp = () => ({
 });
 
 export const reloadNuxtApp = vi.fn();
+
+// Runs once the app is ready: here, once what called it is done.
+export const onNuxtReady = (fn: () => void) => {
+  queueMicrotask(fn);
+};
 
 // A plugin is its setup function; a test calls it with a fake app.
 export const defineNuxtPlugin = <P>(plugin: P): P => plugin;

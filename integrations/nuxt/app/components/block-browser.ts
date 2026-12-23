@@ -1,8 +1,10 @@
-// The vue browser block over the app's datasets: a block opens the
-// dataset it names from the file the app was built with, and draws it
-// through the layer's Browser, so its search, its cells, and its icons
-// read in the visitor's locale. A `load` the consumer names stands over
-// the layer's.
+// The vue browser block over the app's datasets, drawn through the layer's
+// Browser, so what it draws reads in the visitor's locale. Among the
+// layer's Blocks it is handed the browser that `createBlocks` made and
+// loaded as the block was fetched, and opens nothing. Drawn on its own,
+// with no service, it opens the dataset it names from the file the app
+// was built with, once it is mounted. A `load` the consumer names stands
+// over the layer's.
 import type { BlockBrowserPassthrough } from "@zoobzio/vue/types/components/block-browser";
 
 import Core from "@zoobzio/vue/components/block-browser.vue";

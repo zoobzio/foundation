@@ -11,6 +11,7 @@ import type {
 import type { Field as QueryField, Literal } from "@zoobzio/query";
 import type { TreeFolder } from "./tree";
 import type {
+  Described,
   Field as SearchField,
   Index,
   Key,
@@ -342,6 +343,33 @@ export type Opened<B extends Bundle = Bundle> = {
   dataset: Service<B>;
   bundle: B;
   index: Search;
+  query: Query;
+};
+
+/**
+ * The head of a built dataset, as plain JSON: all of the bundle but its
+ * records and the index of them, and what the index tells of itself,
+ * which is whether it holds words, the zone it reads times in, and each
+ * field's matcher and operators. It is small where a bundle is not, so an
+ * app holds the head of each of its datasets from the start, and a
+ * service over one is made, with its columns and its search, before the
+ * bundle is loaded, or where it never is.
+ */
+export type Head<B extends Bundle = Bundle> = Omit<B, "records" | "index"> & {
+  text: boolean;
+  timeZone: string;
+  described: Record<string, Described>;
+};
+
+/**
+ * A dataset as a service that reads it opens one by its head: the
+ * dataset service, which need not have loaded, and the query's config
+ * over the head. A field's values are asked of the dataset as they are
+ * wanted, so the first of them loads it.
+ */
+export type OpenedHead<B extends Bundle = Bundle> = {
+  dataset: Service<B>;
+  head: Head<B>;
   query: Query;
 };
 

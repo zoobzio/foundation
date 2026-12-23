@@ -4,7 +4,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { buildSeriesDataset, defineSeriesDataset } from "@zoobzio/dataset";
 import type { SeriesBundle, SeriesDefinition } from "@zoobzio/dataset";
-import { openTimelineDataset } from "../src/dataset";
+import { DatasetService, createDatasetState, headOf } from "@zoobzio/dataset";
+import { openTimelineDataset, openTimelineHead } from "../src/dataset";
 import { TimelineService } from "../src/service";
 import { createTimelineState } from "../src/state";
 import type { Config, FetchParams } from "../src/types";
@@ -254,5 +255,43 @@ describe("openTimelineDataset", () => {
       undefined,
       undefined,
     ]);
+  });
+});
+
+describe("openTimelineHead", () => {
+  const make = async () => {
+    const bundle = await build();
+    const head = JSON.parse(JSON.stringify(headOf(bundle)));
+    const fetch = vi.fn(async () => bundle);
+    const dataset = new DatasetService<SeriesBundle<Commit>>(
+      "held",
+      { kind: "series", version: bundle.version },
+      createDatasetState(),
+      { fetch },
+    );
+    return { bundle, head, fetch, dataset };
+  };
+
+  /** A config as plain data: what of it is not a function. */
+  const plain = (config: unknown) => JSON.parse(JSON.stringify(config));
+
+  it("reads its config with nothing loaded", async () => {
+    const { bundle, head, fetch, dataset } = await make();
+    const { config } = openTimelineHead<Commit>(head, dataset);
+    expect(fetch).not.toHaveBeenCalled();
+    const open = openTimelineDataset(bundle).config;
+    expect(Object.keys(plain(config)).sort()).toEqual(
+      Object.keys(plain(open)).sort(),
+    );
+  });
+
+  it("loads the dataset by the first fetch, and answers as an open one", async () => {
+    const { bundle, head, fetch, dataset } = await make();
+    const { actions } = openTimelineHead<Commit>(head, dataset);
+    const found = await actions.fetch(params(), { order: "asc" } as never);
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(found).toEqual(openTimelineDataset(bundle).search(params(), "asc"));
+    await actions.fetch(params(), { order: "asc" } as never);
+    expect(fetch).toHaveBeenCalledTimes(1);
   });
 });

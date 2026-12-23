@@ -1,7 +1,7 @@
 import type { Manifest, ModuleOptions } from "./type";
 
 import { mkdirSync, watch } from "node:fs";
-import { join, resolve } from "node:path";
+import { basename, join, resolve } from "node:path";
 import {
   addTemplate,
   addTypeTemplate,
@@ -20,6 +20,10 @@ import {
 } from "./constant";
 
 const MANIFEST = "datasets.mjs";
+
+// What a server reads the datasets from: the files themselves, each
+// imported as it is asked for. No browser is sent it.
+const SERVER = "datasets.server.mjs";
 
 /**
  * Builds the datasets of an app as the app is built. Every file of the
@@ -55,6 +59,30 @@ export default defineNuxtModule<ModuleOptions>({
     });
     nuxt.options.alias["#datasets"] = join(nuxt.options.buildDir, MANIFEST);
 
+    // A page drawn on a server, as a site is generated or as it is asked
+    // for, reads a dataset off the file it was built into: there is no
+    // address to fetch it from there.
+    addTemplate({
+      filename: SERVER,
+      write: true,
+      getContents: () =>
+        [
+          `export const bundles = {`,
+          ...Object.entries(manifest).map(
+            ([name, { path }]) =>
+              `  ${JSON.stringify(name)}: () => import(${JSON.stringify(
+                join(out, basename(path)),
+              )}).then((file) => file.default),`,
+          ),
+          `};`,
+          ``,
+        ].join("\n"),
+    });
+    nuxt.options.alias["#datasets-server"] = join(
+      nuxt.options.buildDir,
+      SERVER,
+    );
+
     // The names and the kinds are read off the definitions themselves, so
     // they are known where nothing was built.
     addTypeTemplate({
@@ -72,8 +100,12 @@ export default defineNuxtModule<ModuleOptions>({
           `  export interface Datasets {`,
           ...members,
           `  }`,
-          `  /** The datasets the app was built with: the kind of each, and where it is served. */`,
-          `  export const datasets: Record<string, { kind: string; path: string }>;`,
+          `  /** The datasets the app was built with: the kind of each, where it is served, and its head. */`,
+          `  export const datasets: Record<string, { kind: string; path: string; head: import("@zoobzio/dataset").Head | null }>;`,
+          `}`,
+          `declare module "#datasets-server" {`,
+          `  /** What reads each dataset off its file, on a server, by name. */`,
+          `  export const bundles: Record<string, () => Promise<unknown>>;`,
           `}`,
           ``,
         ].join("\n");
@@ -110,6 +142,7 @@ export default defineNuxtModule<ModuleOptions>({
           await updateTemplates({
             filter: (template) =>
               template.filename === MANIFEST ||
+              template.filename === SERVER ||
               template.filename === "types/datasets.d.ts",
           });
           log.info("Built again");

@@ -18,7 +18,7 @@ import { blockDraw } from "../utils/blocks";
 </script>
 
 <script setup lang="ts">
-const { dataset, heading, clauses, load, draw, pt } =
+const { dataset, heading, clauses, service, load, draw, pt } =
   defineProps<BlockTimelineProps>();
 
 const el = useTemplateRef<HTMLElement>("el");
@@ -29,6 +29,7 @@ const { timeline, status, error } = useBlockTimeline(
   () => ({ dataset, clauses }),
   drawn,
   () => load,
+  () => service,
 );
 
 const settings = usePassthrough<BlockTimelinePassthrough>(() => ({

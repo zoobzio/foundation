@@ -780,3 +780,130 @@ describe("the container", () => {
     expect(loaded).not.toHaveBeenCalled();
   });
 });
+
+describe("prepare", () => {
+  const make = (
+    prepare: NonNullable<
+      ConstructorParameters<typeof BlocksService>[3]["prepare"]
+    >,
+  ) =>
+    new BlocksService(
+      "test-blocks",
+      {},
+      createBlocksState([structuredClone(intro)]),
+      {
+        adapters,
+        prepare,
+      },
+    );
+
+  it("is handed a block as it is about to be drawn, before its props are held", async () => {
+    const seen: unknown[] = [];
+    const service = make((block) => {
+      seen.push({ ...block, held: service.resolved[0]?.status });
+    });
+    await service.init();
+    expect(seen).toEqual([
+      expect.objectContaining({
+        id: "intro",
+        renderer: "prose",
+        status: "ready",
+        props: { text: "Hello" },
+        held: "pending",
+      }),
+    ]);
+    expect(service.resolved[0]?.status).toBe("ready");
+  });
+
+  it("is waited on by the fetch", async () => {
+    const gate = deferred<void>();
+    const service = make(() => gate.promise);
+    let settled = false;
+    const fetching = service.init().then(() => {
+      settled = true;
+    });
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(settled).toBe(false);
+    expect(service.resolved[0]?.status).toBe("pending");
+    gate.resolve();
+    await fetching;
+    expect(service.resolved[0]?.status).toBe("ready");
+  });
+
+  it("fails the block where it throws", async () => {
+    const failed = vi.fn();
+    const service = make(() => {
+      throw new Error("No machine");
+    });
+    service.on("failed", failed);
+    await service.init();
+    expect(service.resolved[0]).toMatchObject({
+      status: "failed",
+      error: "No machine",
+    });
+    expect(failed).toHaveBeenCalledWith(
+      expect.objectContaining({ stage: "fetch" }),
+    );
+  });
+});
+
+describe("snapshot and restore", () => {
+  const make = (blocks: Block[] = fakeBlocks()) =>
+    new BlocksService("test-blocks", {}, createBlocksState(blocks), {
+      adapters,
+    });
+
+  /** A snapshot as it is carried: through JSON. */
+  const carried = async () => {
+    const service = make();
+    await service.init();
+    return JSON.parse(JSON.stringify(service.snapshot()));
+  };
+
+  it("answers with the entries themselves, and whether the first fetch settled", async () => {
+    const service = make();
+    expect(service.snapshot()).toEqual({ entries: {}, initialized: false });
+    await service.init();
+    const snapshot = service.snapshot();
+    expect(snapshot.initialized).toBe(true);
+    expect(snapshot.entries).toBe(service.entries);
+  });
+
+  it("holds what another service fetched, and fetches nothing", async () => {
+    const snapshot = await carried();
+    posts.mockClear();
+    const service = make();
+    service.restore(snapshot);
+    expect(posts).not.toHaveBeenCalled();
+    expect(service.initialized).toBe(true);
+    expect(service.resolved.map((block) => block.status)).toEqual([
+      "ready",
+      "ready",
+      "ready",
+    ]);
+    expect(service.resolved[0]?.props).toEqual({ text: "Hello" });
+    // What is held answers what each block asks: nothing has moved.
+    await service.refresh();
+    expect(posts).not.toHaveBeenCalled();
+  });
+
+  it("leaves out a block that is not held, and one of another payload", async () => {
+    const snapshot = await carried();
+    const service = make([
+      { id: "intro", type: "text", payload: { text: "Another" } },
+    ]);
+    service.restore(snapshot);
+    expect(Object.keys(service.entries)).toEqual([]);
+    expect(service.resolved[0]?.status).toBe("idle");
+  });
+
+  it("keeps what a block already holds an answer in", async () => {
+    const snapshot = await carried();
+    const service = make();
+    await service.init();
+    const held = service.entries;
+    service.restore(snapshot);
+    expect(service.entries).toBe(held);
+  });
+});

@@ -1,16 +1,66 @@
-import type { Config, DatasetOptions, OpenDataset } from "./types";
+import type {
+  Config,
+  DatasetOptions,
+  ExplorerColumn,
+  HeadDataset,
+  OpenDataset,
+} from "./types";
 import type {
   DirectoryBundle,
+  DirectoryConfig,
+  Head,
+  Query,
   Service as DatasetService,
 } from "@zoobzio/dataset";
 
 import {
   DIRECTORY_DATASET,
+  headTreeOf,
   openDataset,
+  openHead,
   treeOf,
   valueOf,
 } from "@zoobzio/dataset";
 import { EXPLORER_DEFAULT_LOCALE } from "./constants";
+
+/** What a tree is told of a directory: its columns, its folders, and its locale. */
+const treeOptions = <T>({
+  config: { columns, folders, locale },
+}: {
+  config: DirectoryConfig<T>;
+}) => ({
+  columns,
+  ...(folders !== undefined && { folders }),
+  locale: locale ?? EXPLORER_DEFAULT_LOCALE,
+});
+
+/** An explorer's config over a directory, read off its bundle's config or its head's. */
+const configOf = <T>(
+  {
+    key,
+    label,
+    link,
+    columns: _c,
+    folders: _f,
+    ...settings
+  }: DirectoryConfig<T>,
+  columns: ExplorerColumn<T>[],
+  searchable: boolean,
+  query: Query,
+): Config<T> => ({
+  ...settings,
+  columns,
+  fileKey: key,
+  ...(label !== undefined && { fileLabel: label }),
+  ...(link !== undefined && {
+    link: (row) => {
+      const href = valueOf(row, link);
+      return typeof href === "string" && href !== "" ? href : undefined;
+    },
+  }),
+  ...(query.literals && { literals: query.literals }),
+  ...(!searchable && { searchable: false }),
+});
 
 /**
  * Opens a directory dataset, as `@zoobzio/dataset` builds one: the
@@ -47,40 +97,42 @@ export const openExplorerDataset = <T>(
 ): OpenDataset<T> => {
   const opened = openDataset(source, DIRECTORY_DATASET, options);
   const { dataset, bundle, query } = opened;
-  const {
-    key,
-    label,
-    link,
-    columns: defined,
-    folders,
-    ...settings
-  } = bundle.config;
-  const { search, columns, searchable } = treeOf(opened, {
-    columns: defined,
-    ...(folders !== undefined && { folders }),
-    locale: settings.locale ?? EXPLORER_DEFAULT_LOCALE,
-  });
-
-  const config: Config<T> = {
-    ...settings,
-    columns,
-    fileKey: key,
-    ...(label !== undefined && { fileLabel: label }),
-    ...(link !== undefined && {
-      link: (row) => {
-        const href = valueOf(row, link);
-        return typeof href === "string" && href !== "" ? href : undefined;
-      },
-    }),
-    ...(query.literals && { literals: query.literals }),
-    ...(!searchable && { searchable: false }),
-  };
-
+  const { search, columns, searchable } = treeOf(opened, treeOptions(bundle));
   return {
     dataset,
     bundle,
-    config,
+    config: configOf(bundle.config, columns, searchable, query),
     actions: { fetch: async (params) => search(params) },
     search,
+  };
+};
+
+/**
+ * Opens a directory dataset by its head, before its bundle is loaded:
+ * the config and the actions of an explorer that reads it, as
+ * `openExplorerDataset` answers with them. The config is read off the
+ * head alone, so an explorer is made with nothing fetched. The fetch
+ * loads the dataset first, where it has not loaded: an explorer whose
+ * root came with the page it is drawn in asks for the bundle only once
+ * a visitor opens a folder, sorts, or searches. A column's values are
+ * asked of the dataset the same way.
+ */
+export const openExplorerHead = <T>(
+  head: Head<DirectoryBundle<T>>,
+  source: DatasetService<DirectoryBundle<T>>,
+  options: DatasetOptions = {},
+): HeadDataset<T> => {
+  const opened = openHead(head, source, DIRECTORY_DATASET, options);
+  const { dataset, query } = opened;
+  const { search, columns, searchable } = headTreeOf(opened, treeOptions(head));
+  return {
+    dataset,
+    config: configOf(head.config, columns, searchable, query),
+    actions: {
+      fetch: async (params) => {
+        await dataset.init();
+        return search(params);
+      },
+    },
   };
 };
