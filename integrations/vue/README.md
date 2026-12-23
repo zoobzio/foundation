@@ -1249,16 +1249,21 @@ its region is empty; its parts are the frame's, `body`, `main`, and
 part: `:pt="{ layout: () => ({ pt: { aside: { ... } } }) }"`. None of
 them is styled: the columns are a stylesheet's to lay out.
 
-Each region is a list a blocks service holds, and the page makes one per
-region, under the id `page-<page id>-<region>`, over the `adapters` and a
-reactive container of its own. It keeps each service with its list as the
-draft changes: a recast keeps the services of the regions both kinds
-draw, a block new to a list is fetched, and so is one whose payload
-changed. The services are made per page, so two pages never share what
-was fetched. The blocks are fetched as the page is set up, and before a
-server sends it. `blocks` makes a region's service where the app holds
-the state, such as one a server's fetches are carried to the visitor in:
-it is handed `{ id, name, scope, blocks, context }`.
+Each region is a list the draft holds, and the draft is the one place it
+is held. The page makes a blocks service per region, under the id
+`page-<page id>-<region>`, over the `adapters` and a reactive container
+of its own, and hands it the draft as the
+[source](../../services/blocks/#the-list) of its list: the service reads
+the list off the draft, and holds what was fetched for each block and no
+more. As the draft changes each service is asked to refresh: a recast
+keeps the services of the regions both kinds draw, a block new to a list
+is fetched, and so is one whose payload changed. The services are made
+per page, so two pages never share what was fetched. The blocks are
+fetched as the page is set up, and before a server sends it. `blocks`
+makes a region's service where the app holds what was fetched, such as
+in a container a server's fetches are carried to the visitor in: it is
+handed `{ id, name, scope, source, context }`, and hands the `source` on
+to the service it makes.
 
 `context` is the [context](../../services/blocks/#context) the page's
 blocks are fetched in: what was captured of where the page is drawn, the
@@ -1294,14 +1299,15 @@ of the service. `usePage(service, blocks)` is the view model on its own:
 the reading, the regions with their services, and `init`, which resolves
 once every block has been fetched.
 
-The page keeps the draft and its regions' lists as one, both ways. A
-region's service is brought to the list the draft holds, and a list
-edited through a region's service, an `insert`, a `move`, a `remove`,
-or an `update`, is written to the draft under the region's name as it is
-made, by the service's `fill`: the draft has drifted, and `save()`
-stores it. The list is read off the service's container, so an edit by
-any service over the same container is written too, a builder's own
-among them, and once where two pages draw the one region.
+An edit made through a region's service, an `insert`, a `move`, a
+`remove`, or an `update`, is an edit of the draft: the service writes
+the list to its source, which is the pages service's `fill` under the
+region's name, so the draft has drifted, and `save()` stores it. There
+is no second copy to keep in step. A builder edits a region through the
+region's own service, which the page serves on its context as
+`regions[].service`, or through one of its own made over the same
+`source`. A region's source is of one page: once another is open it
+reads as empty and writes nothing.
 
 `views.vue` renders a headless `@zoobzio/views` service: the saved views
 of a table or a browser as a row of tabs, and the actions of the active

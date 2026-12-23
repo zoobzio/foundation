@@ -74,7 +74,7 @@ function registry(adapters: unknown): unknown {
  * is on a visitor's screen.
  */
 export const createBlocks = (id: string, options: BlocksOptions): UseBlocks => {
-  const { adapters, key, context, initial, ...config } = options;
+  const { adapters, key, context, source, initial, ...config } = options;
   const settings: Config = config;
   return (): Service => {
     const nuxt = useNuxtApp();
@@ -113,6 +113,9 @@ export const createBlocks = (id: string, options: BlocksOptions): UseBlocks => {
         await services.of?.(block)?.init();
       },
       ...(key && { key }),
+      // A list held somewhere else, a region of a page's draft, say: the
+      // store then holds what was fetched alone.
+      ...(source && { source }),
       // Copies, read as the context is asked for: the route is reactive,
       // and what is read of it is tracked. The app's listeners write
       // their own members over what was captured, at once: the context

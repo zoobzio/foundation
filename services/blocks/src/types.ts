@@ -314,6 +314,8 @@ export type Config = {
  * a whole, so a proxy tracks every change.
  *
  * `entries` is keyed by block id; a block with none is `idle`.
+ * `blocks` is the list, unless the service was handed a `source`: the
+ * list is then the source's, and this one is left as it was made.
  */
 export type State = {
   blocks: Block[];
@@ -331,11 +333,32 @@ export type Change<K extends StateKey = StateKey> = KitChange<State, K>;
 export type Changers = KitChangers<State>;
 
 /**
+ * Where the list of blocks is held, where it is not the service's own
+ * container: `read` answers with the list as it stands, and `write` is
+ * handed the whole list each time the service changes it. What holds
+ * the list is then the one place it is held: the service keeps no copy,
+ * and holds only what was fetched for each block.
+ */
+export type Source = {
+  read: () => Block[];
+  write: (blocks: Block[]) => void;
+};
+
+/**
  * The consumer-supplied behavior: the adapters, by type, how a new
- * block is named, and the context the blocks are fetched in.
+ * block is named, the context the blocks are fetched in, and where the
+ * list is held, where it is not the container.
  */
 export type Actions = {
   adapters: Registry;
+  /**
+   * Where the list is held, in place of the container's `blocks`: a
+   * region of a page's draft, say. The service reads the list off it on
+   * each access, so a reactive source makes it reactive, and writes
+   * every edit of the list to it. A list that changed under the service
+   * is fetched for by `refresh`.
+   */
+  source?: Source;
   /** The id of a new block. Defaults to `crypto.randomUUID`. */
   key?: () => string;
   /**
@@ -450,6 +473,8 @@ export type Service = {
    * Fetches the blocks that were never fetched, and those whose payload,
    * or what their adapter reads of the context, is not what they were
    * last fetched with: one block, or each of them. What a watcher calls.
+   * Asked of them all, it drops what is held of a block no longer in the
+   * list: what a list held by a `source` leaves behind as it changes.
    */
   refresh(id?: string): Promise<void>;
 

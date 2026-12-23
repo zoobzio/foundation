@@ -1,8 +1,7 @@
 import type { PageRegionSeed } from "../types/components/page";
-import type { AnyBlock, Block, Context, Service } from "@zoobzio/blocks";
+import type { Context, Service, Source } from "@zoobzio/blocks";
+import type { Service as Pages } from "@zoobzio/pages";
 import type { Component } from "vue";
-
-import { same } from "@zoobzio/pages";
 
 /** What a failure says: an error's message, or the thing as a string. */
 export const pageMessage = (cause: unknown): string =>
@@ -19,78 +18,59 @@ export const pageRegionId = (scope: string | undefined, name: string): string =>
   `page-${scope === undefined ? "" : `${scope}-`}${name}`;
 
 /**
- * A region's list as blocks of the app's adapters. A page holds its
- * blocks with nothing assumed of their types, and the service it hands
- * them to reads each through its adapter's schema.
+ * A region's list where it is held: in the draft of the open page, under
+ * the region's name. What a region's blocks service is handed as its
+ * source, so the draft is the one place the list is held: the service
+ * reads it there, and writes its edits there, through the pages
+ * service's `fill`.
+ *
+ * It is the source of one page's region. Once another page is open it
+ * reads as empty and writes nothing, so a service that outlived its page
+ * neither draws nor edits another's blocks.
  */
-export function pageBlocks(blocks: AnyBlock[]): Block[];
-export function pageBlocks(blocks: unknown): unknown {
-  return blocks;
-}
+export const pageRegionSource = (
+  pages: Pages,
+  scope: string | undefined,
+  name: string,
+): Source => {
+  const open = (): boolean => pages.page?.id === scope;
+  return {
+    read: () => (open() ? pages.draft?.regions[name] : undefined) ?? [],
+    write: (blocks) => {
+      if (open()) pages.fill(name, blocks);
+    },
+  };
+};
 
 /** What a region's service is made from. */
 export const pageRegionSeed = (
+  pages: Pages,
   scope: string | undefined,
   name: string,
-  blocks: AnyBlock[],
   context: () => Partial<Context> = () => ({}),
 ): PageRegionSeed => ({
   id: pageRegionId(scope, name),
   name,
   scope,
-  blocks: pageBlocks(blocks),
+  source: pageRegionSource(pages, scope, name),
   context,
 });
 
 /**
- * Brings a region's service to the list the page holds, where the two
- * differ. A block that stays, by id, keeps what was fetched for it.
- *
- * @returns The ids of the blocks that stayed with another payload: what
- * is held for each is of the payload it had.
- */
-export const pageRegionSync = (
-  service: Service,
-  blocks: AnyBlock[],
-): string[] => {
-  const held: AnyBlock[] = service.blocks;
-  if (same(held, blocks)) return [];
-  const before = new Map(held.map((block) => [block.id, block.payload]));
-  service.load(pageBlocks(blocks));
-  return blocks
-    .filter(
-      (block) =>
-        before.has(block.id) && !same(before.get(block.id), block.payload),
-    )
-    .map((block) => block.id);
-};
-
-/**
  * Fetches what a region's service holds nothing for. Where nothing was
  * ever fetched, that is every block, through the service's `init`.
- * Otherwise it is the blocks that never were, those new to the list,
- * those named as `changed`, and those fetched in another context: what
- * their adapter reads of it has moved, as where the page is drawn at
- * another address. A block that is being fetched is left to the
- * fetch that is out: another service over the same container asked for
- * it, as where a page is drawn twice while one takes the other's place.
+ * Otherwise it is the service's `refresh`: the blocks that never were
+ * fetched, those new to the list among them, those whose payload
+ * changed, and those fetched in another context. A block that is being
+ * fetched is left to the fetch that is out.
  */
-export const pageRegionFetch = async (
-  service: Service,
-  changed: readonly string[] = [],
-): Promise<void> => {
-  const blocks = service.resolved;
+export const pageRegionFetch = async (service: Service): Promise<void> => {
   if (
     !service.initialized &&
-    blocks.every((block) => block.status === "idle")
+    service.resolved.every((block) => block.status === "idle")
   ) {
     await service.init();
     return;
   }
-  const ids = blocks
-    .filter((block) => block.status === "idle" || changed.includes(block.id))
-    .map((block) => block.id);
-  // What each fetch asks is held as it is called, so the refresh that
-  // follows asks for none of them again.
-  await Promise.all([...ids.map((id) => service.fetch(id)), service.refresh()]);
+  await service.refresh();
 };

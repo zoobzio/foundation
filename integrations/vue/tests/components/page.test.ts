@@ -33,8 +33,9 @@ const mountPage = async (id = "home", overrides: Partial<PageProps> = {}) => {
 
 /** A blocks service over a container of its own, as the page makes one. */
 const own = (seed: PageRegionSeed) =>
-  new BlocksService(seed.id, {}, reactive(createBlocksState(seed.blocks)), {
+  new BlocksService(seed.id, {}, reactive(createBlocksState()), {
     adapters,
+    source: seed.source,
   });
 
 describe("page", () => {
@@ -150,10 +151,12 @@ describe("page", () => {
     // again while the first is still up.
     const states = new Map<string, ReturnType<typeof createBlocksState>>();
     const blocks = (seed: PageRegionSeed) => {
-      const state =
-        states.get(seed.id) ?? reactive(createBlocksState(seed.blocks));
+      const state = states.get(seed.id) ?? reactive(createBlocksState());
       states.set(seed.id, state);
-      return new BlocksService(seed.id, {}, state, { adapters });
+      return new BlocksService(seed.id, {}, state, {
+        adapters,
+        source: seed.source,
+      });
     };
     const { service } = makePages();
     await service.open("about");
@@ -192,11 +195,11 @@ describe("page", () => {
     // where a visitor goes from one address of a page to the next.
     const states = new Map<string, ReturnType<typeof createBlocksState>>();
     const blocks = (seed: PageRegionSeed) => {
-      const state =
-        states.get(seed.id) ?? reactive(createBlocksState(seed.blocks));
+      const state = states.get(seed.id) ?? reactive(createBlocksState());
       states.set(seed.id, state);
       return new BlocksService(seed.id, {}, state, {
         adapters,
+        source: seed.source,
         context: seed.context,
       });
     };
@@ -371,6 +374,40 @@ describe("page", () => {
     expect(edited).toHaveBeenCalledTimes(4);
   });
 
+  it("holds a region's list in the draft alone", async () => {
+    const states = new Map<string, ReturnType<typeof createBlocksState>>();
+    const made = new Map<string, BlocksService>();
+    const { service } = await mountPage("home", {
+      blocks: (seed) => {
+        const state = reactive(createBlocksState());
+        states.set(seed.name, state);
+        const region = new BlocksService(seed.id, {}, state, {
+          adapters,
+          source: seed.source,
+        });
+        made.set(seed.name, region);
+        return region;
+      },
+    });
+    const main = made.get("main")!;
+    // The service's list is the draft's own, and its container holds none.
+    expect(main.blocks).toBe(service.draft?.regions.main);
+    expect(states.get("main")?.blocks).toEqual([]);
+    expect(Object.keys(main.entries)).toEqual(["hero", "body"]);
+    // What was fetched for a block that left the draft is dropped.
+    service.fill("main", [service.draft!.regions.main![1]!]);
+    await flushPromises();
+    expect(Object.keys(main.entries)).toEqual(["body"]);
+    // A service that outlived its page neither draws nor edits another's.
+    await service.open("about", { force: true });
+    await flushPromises();
+    expect(main.blocks).toEqual([]);
+    main.insert({ id: "stray", type: "article", payload: { text: "No." } });
+    expect(service.draft?.regions.main?.map((block) => block.id)).toEqual([
+      "body",
+    ]);
+  });
+
   it("writes nothing to the draft for a region the page holds no list for", async () => {
     const edited = vi.fn();
     const { service } = await mountPage();
@@ -381,13 +418,17 @@ describe("page", () => {
     expect(edited).not.toHaveBeenCalled();
   });
 
-  it("writes an edit once where two pages share a container, whoever made it", async () => {
+  it("writes an edit once where two pages draw the one region, whoever made it", async () => {
     const states = new Map<string, ReturnType<typeof createBlocksState>>();
+    const seeds = new Map<string, PageRegionSeed>();
     const blocks = (seed: PageRegionSeed) => {
-      const state =
-        states.get(seed.id) ?? reactive(createBlocksState(seed.blocks));
+      const state = states.get(seed.id) ?? reactive(createBlocksState());
       states.set(seed.id, state);
-      return new BlocksService(seed.id, {}, state, { adapters });
+      seeds.set(seed.id, seed);
+      return new BlocksService(seed.id, {}, state, {
+        adapters,
+        source: seed.source,
+      });
     };
     const { service } = makePages();
     await service.open("home");
@@ -397,12 +438,13 @@ describe("page", () => {
     await flushPromises();
     const edited = vi.fn();
     service.on("edited", edited);
-    // A builder's own service over the region's container.
+    // A builder's own service over the region's container, and its list
+    // where the region's is: in the draft.
     const builder = new BlocksService(
       "page-home-main",
       {},
       states.get("page-home-main")!,
-      { adapters },
+      { adapters, source: seeds.get("page-home-main")!.source },
     );
     builder.remove("hero");
     await flushPromises();

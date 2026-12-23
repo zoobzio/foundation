@@ -1,6 +1,8 @@
 // The page wrapper: each region draws through the layer's Blocks, over a
 // blocks service the layer builds on its own store, so what was fetched
 // for a region is shared by the region's id and its events are on the bus.
+import type { PageRegionSeed } from "@zoobzio/vue/types/components/page";
+
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { flushPromises, mount } from "@vue/test-utils";
 import { reactive } from "vue";
@@ -8,7 +10,6 @@ import { useNuxtApp } from "#app";
 import { route } from "#test/mocks/app";
 import { BlocksService, createBlocksState } from "@zoobzio/blocks";
 import Page from "../../../app/components/page";
-import { createBlocks } from "../../../app/factories/blocks";
 import { createPages } from "../../../app/factories/pages";
 import { accessBlocks } from "../../../app/stores/blocks";
 import { adapters, api } from "#test/data/blocks";
@@ -46,13 +47,15 @@ describe("page wrapper", () => {
     );
   });
 
-  it("holds each region in the blocks store, by the page and the region", async () => {
+  it("holds what was fetched for each region in the blocks store, by the page and the region", async () => {
     await mountPage();
     const main = accessBlocks("page-about-main");
     const aside = accessBlocks("page-about-aside");
     expect(main.initialized).toBe(true);
-    expect(main.blocks.map((block) => block.id)).toEqual(["body"]);
+    expect(main.entries.body?.status).toBe("ready");
     expect(aside.entries.recent?.status).toBe("ready");
+    // The list is the draft's alone: the store holds none.
+    expect(main.blocks).toEqual([]);
   });
 
   it("fetches nothing again over a store a server filled", async () => {
@@ -104,15 +107,13 @@ describe("page wrapper", () => {
 
   it("lets a consumer's blocks stand over the layer's", async () => {
     const { wrapper } = await mountPage("about", {
-      blocks: (seed: { id: string; blocks: never[] }) =>
-        new BlocksService(
-          `own-${seed.id}`,
-          {},
-          reactive(createBlocksState(seed.blocks)),
-          { adapters },
-        ),
+      blocks: (seed: PageRegionSeed) =>
+        new BlocksService(`own-${seed.id}`, {}, reactive(createBlocksState()), {
+          adapters,
+          source: seed.source,
+        }),
     });
-    expect(accessBlocks("page-about-main").blocks).toEqual([]);
+    expect(accessBlocks("page-about-main").entries).toEqual({});
     expect(wrapper.vm.ctx.regions.map(({ service }) => service.id)).toEqual([
       "own-page-about-main",
       "own-page-about-aside",
@@ -140,12 +141,12 @@ describe("page wrapper", () => {
     expect(wrapper.find("[data-block]").exists()).toBe(false);
   });
 
-  it("writes an edit of a region's store to the draft, whichever service made it", async () => {
+  it("writes an edit made through a region's service to the draft", async () => {
     const { wrapper, site } = await mountPage("home");
     expect(site.drifted).toBe(false);
-    // A builder's own service over the region's store.
-    const builder = createBlocks("page-home-main", { adapters })();
-    builder.remove("hero");
+    // What a builder edits a region through: the region's own service.
+    const main = wrapper.vm.ctx.regions.find(({ name }) => name === "main");
+    main?.service.remove("hero");
     expect(site.drifted).toBe(true);
     expect(site.draft?.regions.main?.map((block) => block.id)).toEqual([
       "body",
@@ -154,8 +155,12 @@ describe("page wrapper", () => {
     expect(wrapper.find('[data-block="hero"]').exists()).toBe(false);
     site.revert();
     await flushPromises();
+    expect(site.drifted).toBe(false);
     expect(
-      accessBlocks("page-home-main").blocks.map((block) => block.id),
+      wrapper.vm.ctx.regions
+        .find(({ name }) => name === "main")
+        ?.service.blocks.map((block) => block.id),
     ).toEqual(["hero", "body"]);
+    expect(wrapper.find('[data-block="hero"]').exists()).toBe(true);
   });
 });

@@ -907,3 +907,74 @@ describe("snapshot and restore", () => {
     expect(service.entries).toBe(held);
   });
 });
+
+describe("source", () => {
+  /** A service over a list held somewhere else: here, a variable. */
+  const makeSourced = (list: Block[] = fakeBlocks()) => {
+    const held = { list };
+    const write = vi.fn((blocks: Block[]) => {
+      held.list = blocks;
+    });
+    const state = createBlocksState();
+    const service = new BlocksService("sourced", {}, state, {
+      adapters,
+      source: { read: () => held.list, write },
+    });
+    return { service, state, held, write };
+  };
+
+  it("reads the list off the source, and keeps none of its own", async () => {
+    const { service, state, held } = makeSourced();
+    expect(service.blocks).toBe(held.list);
+    expect(service.resolved.map((block) => block.id)).toEqual(
+      held.list.map((block) => block.id),
+    );
+    await service.init();
+    expect(Object.keys(service.entries)).toEqual(
+      held.list.map((block) => block.id),
+    );
+    expect(state.blocks).toEqual([]);
+  });
+
+  it("follows a list that changed under it", () => {
+    const { service, held } = makeSourced();
+    const [first] = held.list;
+    held.list = [first!];
+    expect(service.blocks).toEqual([first]);
+    expect(service.find(first!.id)).toBe(first);
+  });
+
+  it("writes every edit of the list to the source, whole", () => {
+    const { service, state, held, write } = makeSourced();
+    const ids = () => held.list.map((block) => block.id);
+    const before = ids();
+    service.insert({ id: "new", type: "text", payload: { text: "New" } }, 0);
+    expect(ids()).toEqual(["new", ...before]);
+    service.move("new", before.length);
+    expect(ids()).toEqual([...before, "new"]);
+    service.update("new", { payload: { text: "Newer" } });
+    expect(service.find("new")?.payload).toEqual({ text: "Newer" });
+    service.remove("new");
+    expect(ids()).toEqual(before);
+    service.load([]);
+    expect(held.list).toEqual([]);
+    expect(write).toHaveBeenCalledTimes(5);
+    expect(state.blocks).toEqual([]);
+  });
+
+  it("refreshes for a list that changed: the new fetched, the gone dropped", async () => {
+    const { service, held } = makeSourced();
+    await service.init();
+    const [first, ...rest] = held.list;
+    held.list = [
+      ...rest,
+      { id: "new", type: "text", payload: { text: "New" } },
+    ];
+    await service.refresh();
+    expect(service.entries[first!.id]).toBeUndefined();
+    expect(service.entries.new?.status).toBe("ready");
+    expect(Object.keys(service.entries).sort()).toEqual(
+      held.list.map((block) => block.id).sort(),
+    );
+  });
+});

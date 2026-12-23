@@ -53,15 +53,18 @@ const el = useTemplateRef<HTMLDivElement>("el");
 
 /**
  * The blocks service of a region: the consumer's, or one over a
- * container of the page's own. The adapters are handed on as they were
- * defined, so no reactive proxy wraps a schema, and the context as the
- * page holds it when it is asked for.
+ * container of the page's own. Its list is the draft's, through the
+ * seed's source, and the container holds what was fetched alone. The
+ * adapters are handed on as they were defined, so no reactive proxy
+ * wraps a schema, and the context as the page holds it when it is asked
+ * for.
  */
 const make = (seed: PageRegionSeed): Service =>
   blocks
     ? blocks(seed)
-    : new BlocksService(seed.id, {}, reactive(createBlocksState(seed.blocks)), {
+    : new BlocksService(seed.id, {}, reactive(createBlocksState()), {
         adapters: toRaw(adapters),
+        source: seed.source,
         context: seed.context,
       });
 

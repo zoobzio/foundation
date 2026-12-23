@@ -46,8 +46,8 @@ type Read =
 const UNREAD = "!";
 
 /**
- * The headless blocks machine. Owns the list of blocks, what was fetched
- * for each, and where each stands; delegates the answer to a block's
+ * The headless blocks machine. Owns the list of blocks, unless a
+ * `source` holds it, what was fetched for each, and where each stands; delegates the answer to a block's
  * payload to the adapter its `type` names. A block is a query: the
  * service reads its payload through the adapter's schema, hands it to the
  * adapter's fetch, and holds what comes back as the props of the renderer
@@ -106,7 +106,7 @@ export class BlocksService implements Service {
   // --- state -----------------------------------------------------------
 
   get blocks(): Block[] {
-    return this.state.blocks;
+    return this.wiring.source ? this.wiring.source.read() : this.state.blocks;
   }
   get entries(): Record<string, Entry> {
     return this.state.entries;
@@ -124,15 +124,23 @@ export class BlocksService implements Service {
 
   /** The blocks with nothing assumed of their types. */
   private get held(): AnyBlock[] {
-    return this.state.blocks;
+    return this.blocks;
   }
 
+  /** Writes the list where it is held: the source, or the container. */
   private put(blocks: AnyBlock[]): void {
-    this.state.blocks = typed(blocks);
+    if (this.wiring.source) this.wiring.source.write(typed(blocks));
+    else this.state.blocks = typed(blocks);
   }
 
   private enter(id: string, entry: Entry): void {
     this.state.entries = { ...this.state.entries, [id]: entry };
+  }
+
+  /** Whether anything is held of a block no longer in the list. */
+  private get stale(): boolean {
+    const ids = new Set(this.held.map((block) => block.id));
+    return Object.keys(this.state.entries).some((id) => !ids.has(id));
   }
 
   /** Drops what is held of the blocks no longer in the list. */
@@ -225,7 +233,7 @@ export class BlocksService implements Service {
   }
 
   find(id: string): Block | undefined {
-    return this.state.blocks.find((block) => block.id === id);
+    return this.blocks.find((block) => block.id === id);
   }
 
   // --- carrying --------------------------------------------------------
@@ -282,6 +290,9 @@ export class BlocksService implements Service {
   }
 
   async refresh(id?: string): Promise<void> {
+    // A list a source holds changes under the service: what was fetched
+    // for a block that left it is dropped here.
+    if (id === undefined && this.stale) this.prune();
     await this.all(
       this.held.filter(
         (block) => (id === undefined || block.id === id) && this.moved(block),

@@ -12,6 +12,7 @@ import type {
   Context,
   Registry,
   Service as BlocksService,
+  Source,
 } from "@zoobzio/blocks";
 import type {
   Events,
@@ -56,15 +57,20 @@ export type PageLayoutSlots<K extends KindKey> = Record<
 /**
  * What a region's blocks service is made from: the `name` of the region,
  * the `scope` of the page it is of, which is the page's id, the `id` the
- * service goes by, which holds both, the list it starts from, and the
+ * service goes by, which holds both, the `source` of its list, and the
  * `context` the page was given, as it stands when it is asked for: what
  * the service's own `context` is, or is laid under.
+ *
+ * The `source` is the region's list in the draft of the page: the
+ * service is handed it as its own `source`, so the draft is the one
+ * place the list is held. It reads as empty, and writes nothing, once
+ * another page is open.
  */
 export type PageRegionSeed = {
   id: string;
   name: string;
   scope: string | undefined;
-  blocks: Block[];
+  source: Source;
   context: () => Partial<Context>;
 };
 
@@ -109,10 +115,10 @@ export type PagePassthrough = {
  * open, and owns no state. The service's state container must be
  * reactive for the page to update.
  *
- * Each region is a list a blocks service holds. The page makes one per
- * region and keeps it with the list as the draft changes; `blocks` makes
- * it where the app holds the state, and without one it stands over a
- * container of the page's own.
+ * Each region is a list the draft holds, and a blocks service fetches.
+ * The page makes one service per region, over the draft as the source of
+ * its list; `blocks` makes it where the app holds what was fetched, and
+ * without one it stands over a container of the page's own.
  */
 export type PageProps = {
   service: Service;

@@ -238,6 +238,30 @@ it, the visitor's over the one a server filled among them.
 
 Nothing is stored: the app reads `blocks` and saves it where it keeps it.
 
+Where the list is held somewhere else already, a region of a page's
+draft, say, the service is handed that as its `source`, and keeps no
+copy of it:
+
+```ts
+const blocks = new BlocksService("main", {}, createBlocksState(), {
+  adapters,
+  source: {
+    read: () => draft.regions.main,
+    write: (list) => {
+      draft.regions.main = list;
+    },
+  },
+});
+```
+
+`blocks`, `resolved`, and `find` read the list off the source on each
+access, so a reactive source makes them reactive, and every edit above
+writes the whole list to it. The container's own `blocks` is left as it
+was made, and holds what was fetched alone. A list that changed under
+the service is not fetched for by itself: `refresh()` fetches the blocks
+new to it and those whose payload changed, and drops what was held of
+the ones that left.
+
 ## Writing back
 
 A fetch goes one way: a payload in, what the renderer draws out. An

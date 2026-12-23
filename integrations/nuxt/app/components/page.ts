@@ -19,17 +19,18 @@ import Blocks from "./blocks";
 
 /**
  * Makes the blocks service of a region over the store of the region's
- * id, seeded with the region's list where the store is new. The adapters
- * are handed on as they were defined, so no reactive proxy wraps a
- * schema, and the page's context is laid over the route's.
+ * id. Its list is the draft's, through the seed's source, so the store
+ * holds what was fetched alone. The adapters are handed on as they were
+ * defined, so no reactive proxy wraps a schema, and the page's context
+ * is laid over the route's.
  */
 const region =
   (adapters: Registry) =>
   (seed: PageRegionSeed): Service =>
     createBlocks(seed.id, {
       adapters: toRaw(adapters),
+      source: seed.source,
       context: seed.context,
-      initial: { blocks: seed.blocks },
     })();
 
 export default wrap(Core, {

@@ -738,7 +738,9 @@ is built as `createBlocks` builds one, over the store
 `blocks-page-<page id>-<region>`: what a server fetched for a region
 comes to the visitor with the page, its events are on the hook bus under
 `page-<page id>-<region>`, and a block that fails is logged under that
-id. The blocks are fetched as `Page` is set up, with nothing for the page
+id. The store holds what was fetched and no list: a region's list is
+held in the draft alone, in the pages store, and the region's service
+reads it there. The blocks are fetched as `Page` is set up, with nothing for the page
 to await. They are fetched in what the layer captures of the route, with
 the page's `context` laid over it, member by member: a site whose pages
 are all drawn by one route hands the page the parameters the service's
