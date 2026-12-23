@@ -17,7 +17,7 @@ src/dto/        a row into the model the API answers with, one file per kind
   identity.ts   toIdentity: a row of the identities into an Identity
   role.ts       toRole: a row of the roles into a Role
   view.ts       toView: a row of the views into a View
-  page.ts       toPage, toPublishedPage: a row into a page; toPageTree, toPublishedTree: the rows of a tree into its root
+  page.ts       toPage, toPublishedPage: a row into a page; toParams: the parameters an address held; toPageTree, toPublishedTree: the rows of a tree into its root
   util.ts       toMeta, toNames: the readings of a column
 src/dao/        what a request carries into the arguments a query takes
   user.ts       toUserDraftArguments, toUserArguments, toUserMetaArguments
@@ -54,7 +54,9 @@ return toUser(row);
   nest them: each page among the `children` of the page its row names as
   its parent, a level in the order its rows came, which is the order the
   query gave it. They return the root, and null for no rows, which is a
-  site whose home is not published.
+  site whose home is not published. `toPublishedPage` reads the `params`
+  of its row, what the address said of the page's parameters, each as
+  text.
 - **`dao/`** puts the parts of a request where a query looks for them: the
   id of a path beside a body, a caller's id beside a view.
   `toPublishedPageArguments` asks for a path as the database keeps one:

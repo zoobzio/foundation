@@ -119,7 +119,9 @@ describe("toRegions", () => {
 describe("toPublishedPage", () => {
   it("makes the page the site draws, with no status and no revision", () => {
     const { status: _, revision: __, created_at: ___, ...live } = ROW;
-    const made = toPublishedPage(publishedPageRow.parse(live));
+    const made = toPublishedPage(
+      publishedPageRow.parse({ ...live, params: { id: "ada", odd: 1 } }),
+    );
     expect(made).toEqual({
       id: id(2),
       parentId: id(1),
@@ -133,8 +135,13 @@ describe("toPublishedPage", () => {
       config: { width: "narrow" },
       regions: REGIONS,
       updatedAt: "2026-10-18T09:30:00.000Z",
+      // What the address said of its parameters, each as text.
+      params: { id: "ada" },
     });
     expect(publishedPage.parse(made)).toEqual(made);
+    expect(
+      toPublishedPage(publishedPageRow.parse({ ...live, params: null })).params,
+    ).toEqual({});
   });
 });
 

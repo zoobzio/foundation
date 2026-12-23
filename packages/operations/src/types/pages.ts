@@ -117,8 +117,11 @@ export interface PublishedPagesProvider {
   tree(): Promise<PublishedNode>;
 
   /**
-   * The page at a path, with what it is made of. A slash at the end of
-   * the path is not part of it.
+   * The page an address answers to, with what it is made of. A slash at
+   * the end of the path is not part of it. A page whose path holds a
+   * parameter, `/people/:id`, answers to any one step there, and comes
+   * back with what the address says of it as its `params`; a page at that
+   * very path is taken first.
    *
    * @throws NotFoundException when no page is there, or the one there is
    * not on the site.

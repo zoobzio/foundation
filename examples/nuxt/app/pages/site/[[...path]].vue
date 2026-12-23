@@ -8,6 +8,7 @@ import PageSplit from "~/components/page-split.vue";
 import PageStack from "~/components/page-stack.vue";
 import { adapters } from "~/composables/home";
 import { useSite } from "~/composables/site";
+import { paramsOf } from "@zoobzio/pages";
 
 const route = useRoute();
 const site = useSite();
@@ -18,21 +19,24 @@ const layouts: PageLayouts = { stack: PageStack, split: PageSplit };
 /** The address of the page within the site: what follows `/site`. */
 const path = `/${[route.params.path ?? []].flat().join("/")}`;
 
-// The tree is read once, and the page at the address opened, as the page
-// is built: both come to the visitor with it, and its blocks with them.
-const { data: found } = await useAsyncData(`site-${path}`, async () => {
+// The tree is read once, and the page the address answers to opened, as
+// the page is built: both come to the visitor with it, and its blocks
+// with them. What is kept is the parameters read off the address, none
+// for most pages: the page hands them to its blocks as their context.
+const { data: params } = await useAsyncData(`site-${path}`, async () => {
   await site.init();
-  const node = site.at(path);
-  if (!node) return false;
+  const found = site.match(path);
+  if (!found) return null;
   // The edits of a page the visitor left are dropped.
-  await site.open(node.id, { force: true });
-  return true;
+  await site.open(found.node.id, { force: true });
+  return found.params;
 });
 
 /** The pages a menu lists, each with how deep it stands. */
 const menu = computed(() =>
   site.nodes
-    .filter((node) => node.nav)
+    // A page with a parameter in its path stands at no one address.
+    .filter((node) => node.nav && paramsOf(node.path).length === 0)
     .map((node) => ({
       ...node,
       to: `/site${node.path === "/" ? "" : node.path}`,
@@ -89,7 +93,7 @@ const toggle = async () => {
       </NuxtLink>
     </nav>
 
-    <p v-if="!found" class="page-lead">No page at {{ path }}.</p>
+    <p v-if="!params" class="page-lead">No page at {{ path }}.</p>
 
     <template v-else-if="site.page && site.draft">
       <div class="pages-bar">
@@ -153,6 +157,7 @@ const toggle = async () => {
           :service="site"
           :layouts="layouts"
           :adapters="adapters"
+          :context="{ params }"
           :pt="{ blocks: () => ({ editing }) }"
         >
           <template #pending>

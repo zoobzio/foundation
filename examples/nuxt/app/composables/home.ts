@@ -30,6 +30,7 @@ declare module "@zoobzio/blocks" {
     sermons: typeof sermons;
     week: typeof week;
     recording: typeof recording;
+    watching: typeof watching;
     calendar: typeof calendar;
     youth: typeof youth;
     news: typeof news;
@@ -209,6 +210,8 @@ const sermons = defineAdapter({
       title: sermon.title,
       subtitle: sermon.speaker,
       body: sermon.summary,
+      // A page of the site, stored once at `/sermons/:slug`.
+      link: { to: `/site/sermons/${sermon.slug}` },
     })),
     action: { label: "All sermons", to: "/blocks" },
   }),
@@ -246,6 +249,30 @@ const recording = defineAdapter({
       (held) => held.slug === slug,
     );
     if (!sermon) throw new Error(`No sermon "${slug}"`);
+    return {
+      src: `https://www.youtube-nocookie.com/embed/${sermon.video}`,
+      title: sermon.title,
+    };
+  },
+});
+
+/**
+ * The recording of the sermon the address names: its payload holds
+ * nothing, and the slug is read off the context the block is fetched in.
+ * So one stored page draws every sermon, and a block of it drawn where
+ * the address names none fails at its `context`.
+ */
+const watching = defineAdapter({
+  label: "Recording at this address",
+  description: "The recording of the sermon the address names",
+  renderer: "embed",
+  schema: z.object({}),
+  context: z.object({ params: z.object({ slug: z.string() }) }),
+  fetch: async (_payload, { params }) => {
+    const sermon = (await latest(SERMONS.length)).find(
+      (held) => held.slug === params.slug,
+    );
+    if (!sermon) throw new Error(`No sermon "${params.slug}"`);
     return {
       src: `https://www.youtube-nocookie.com/embed/${sermon.video}`,
       title: sermon.title,
@@ -450,6 +477,7 @@ export const adapters = {
   sermons,
   week,
   recording,
+  watching,
   calendar,
   youth,
   news,

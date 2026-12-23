@@ -134,14 +134,29 @@ export const pageNode: z.ZodType<PlacedNode> = placedNode
   });
 
 /**
+ * What an address says of the page that answers it: the value under the
+ * name of each parameter the page's path holds, a step of the address
+ * each. A page at `/people/:id` asked for at `/people/ada` has
+ * `{ id: "ada" }`, and a page whose path holds no parameter has none.
+ */
+export const pageParams = z.record(z.string(), z.string()).meta({
+  description:
+    "The parameters read off the address, each under the name the page's path gives it. Empty for a page whose path holds none.",
+  examples: [{ id: "ada" }],
+});
+
+/**
  * A page as the site draws it: one that is on the site, with what it is
- * made of, and neither its status nor its revision.
+ * made of, and neither its status nor its revision. Its `path` is the one
+ * it is stored at, parameters and all, and `params` is what the address
+ * it was asked for at says of them.
  */
 export const publishedPage = z
   .object({
     ...placed,
     ...made,
     updatedAt: kept.updatedAt,
+    params: pageParams,
   })
   .meta({ description: "A page that is on the site, as the site draws it." });
 

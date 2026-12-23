@@ -142,6 +142,16 @@ export type Placed = {
 /** A page in the tree, with the pages under it, in their order. */
 export type Node = Placed & { children: Node[] };
 
+/**
+ * The page an address answers to, and what the address says of it: the
+ * value under the name of each parameter its path holds, a segment each,
+ * as the address held it. Empty for a page whose path holds none.
+ */
+export type Match = {
+  node: Node;
+  params: Record<string, string>;
+};
+
 /** A page read whole, with nothing known of its kind. */
 export type AnyPage = Placed & AnyContent;
 
@@ -417,6 +427,12 @@ export type Service = {
   find(id: string): Node | undefined;
   /** The node at a path. A slash at the end of the path is not part of it. */
   at(path: string): Node | undefined;
+  /**
+   * The node an address answers to, and the parameters read off it. A
+   * page whose slug is a parameter, `:id`, answers to any one segment
+   * there, and a page of that very slug beside it is taken first.
+   */
+  match(path: string): Match | undefined;
   /** The nodes from the root down to a page, the page last. */
   trail(id: string): Node[];
   /** Whether a page is on the site: it and every page above it are published. */

@@ -244,7 +244,7 @@ leave the revision as it is.
 | `pages.move`              | Moves a page under another, to an index. One row: what stood in the way     |
 | `pages.delete`            | Removes a page that holds none. One row: what stood in the way              |
 | `pages.published.tree`    | The pages on the site, in the order of the tree, without what they hold     |
-| `pages.published.resolve` | The page on the site at a path, whole. No row for a draft, or one under one |
+| `pages.published.resolve` | The page on the site an address answers to, whole, with its `params`        |
 
 `pages.move` answers `{ found, root, parent_found, within }` and moved the
 page when the first and third alone are true: `within` is a move under the
@@ -256,6 +256,17 @@ taken email does: `pages_path_taken`, for a slug a page beside it has
 already, from `pages.create`, `pages.update` and `pages.move`; and
 `pages_slug_root`, for a slug given to the root, or an empty one to any
 other page.
+
+A slug that is a parameter, `:id`, makes its page answer every address
+that has one step there. `pages.published.resolve` walks the address down
+from the root, a step to a level, through the pages that are on the site,
+and returns the page it comes to with `params`, what the address said of
+each parameter on the way: the page at `/people/:id` asked for at
+`/people/ada` comes back with `{ "id": "ada" }`, and its `path` as it is
+stored. A page of that very slug is taken before a parameter, at the
+first step where the two part, and `params` is empty for a page whose
+path holds none. It returns no row where no page answers, or the one
+that would is a draft or under one.
 
 The queries under `pages.published` read and never write, and return
 neither a status nor a revision: they are what a site with no caller asks.

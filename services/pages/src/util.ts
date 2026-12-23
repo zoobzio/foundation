@@ -4,6 +4,7 @@ import type {
   AnyRegions,
   Content,
   Kind,
+  Match,
   Node,
   Offer,
   Page,
@@ -105,6 +106,87 @@ export const flatten = (tree: Node | null): Node[] =>
 /** A path as a page has one: no slash at its end, unless it is the root's. */
 export const normalize = (path: string): string =>
   path.replace(/\/+$/, "") || "/";
+
+/** The segments of a path: what stands between its slashes. */
+const segments = (path: string): string[] => path.split("/").filter(Boolean);
+
+/**
+ * The parameter a slug names, where it names one: `id` for `:id`. A
+ * page of such a slug stands for every address that has one segment
+ * there, and the segment is the parameter's value.
+ */
+export const paramOf = (slug: string): string | undefined =>
+  slug.length > 1 && slug.startsWith(":") ? slug.slice(1) : undefined;
+
+/**
+ * The parameters a path holds, in its order: `["id"]` for
+ * `/people/:id`. None for the path of a page that stands at one address.
+ */
+export const paramsOf = (path: string): string[] =>
+  segments(path).flatMap((segment) => paramOf(segment) ?? []);
+
+/**
+ * The address of a page whose path holds parameters, each replaced with
+ * its value, encoded as a segment of an address is. Nothing where a
+ * parameter has no value. A path that holds none comes back as it is.
+ */
+export const fillPath = (
+  path: string,
+  params: Record<string, string | undefined> = {},
+): string | undefined => {
+  const filled: string[] = [];
+  for (const segment of segments(path)) {
+    const name = paramOf(segment);
+    if (name === undefined) {
+      filled.push(segment);
+      continue;
+    }
+    const value = Object.hasOwn(params, name) ? params[name] : undefined;
+    if (value === undefined || value === "") return undefined;
+    filled.push(encodeURIComponent(value));
+  }
+  return `/${filled.join("/")}`;
+};
+
+/**
+ * The page of a tree an address answers to, with the parameters read off
+ * the address. The address is walked down from the root, a segment to a
+ * level: a page of that very slug is taken first, and then one whose slug
+ * is a parameter, which any segment answers. Where the pages under the
+ * first do not answer the rest of the address, the next is tried. The
+ * segments are read as they are given, so an address is handed over
+ * decoded, as a router holds one.
+ *
+ * It needs no service: a site that draws a tree it was handed finds its
+ * page with this.
+ */
+export const matchPage = (
+  tree: Node | null,
+  path: string,
+): Match | undefined => {
+  if (tree === null) return undefined;
+  const walk = (
+    node: Node,
+    rest: string[],
+    params: Record<string, string>,
+  ): Match | undefined => {
+    const [segment, ...below] = rest;
+    if (segment === undefined) return { node, params };
+    for (const child of node.children) {
+      if (paramOf(child.slug) !== undefined || child.slug !== segment) continue;
+      const found = walk(child, below, params);
+      if (found) return found;
+    }
+    for (const child of node.children) {
+      const name = paramOf(child.slug);
+      if (name === undefined) continue;
+      const found = walk(child, below, { ...params, [name]: segment });
+      if (found) return found;
+    }
+    return undefined;
+  };
+  return walk(tree, segments(path), {});
+};
 
 /**
  * A tree with one node's own members replaced, and its children as they

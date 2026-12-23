@@ -208,10 +208,13 @@ describe("the rows of a page", () => {
   });
 
   it("carry neither a status nor a revision to the site", () => {
-    const { status: _, revision: __, created_at: ___, ...live } = PAGE;
+    const { status: _, revision: __, created_at: ___, ...placed } = PAGE;
+    // With what the address said of its parameters, which the query reads.
+    const live = { ...placed, params: { id: "ada" } };
     expect(publishedPageRow.parse(live)).toEqual(live);
+    expect(publishedPageRow.safeParse(placed).success).toBe(false);
     expect(publishedPageRow.safeParse(PAGE).success).toBe(false);
-    const { config: ____, regions: _____, kind: ______, ...node } = live;
+    const { config: ____, regions: _____, kind: ______, ...node } = placed;
     expect(publishedNodeRow.parse(node)).toEqual(node);
   });
 

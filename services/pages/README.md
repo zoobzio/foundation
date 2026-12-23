@@ -121,6 +121,8 @@ description, nav, status, kind, revision }`.
 - `nodes`: every node, in the order of the tree.
 - `find(id)`, `at(path)`: one node. A slash at the end of a path is not
   part of it.
+- `match(path)`: the node an address answers to, and the
+  [parameters](#parameters) read off it.
 - `trail(id)`: the nodes from the root down to a page.
 - `live(id)`: whether a page is on the site: it and every page above it
   are published.
@@ -140,6 +142,35 @@ Each of these calls its action and holds the answer:
 
 Where the page is the one open, `page` follows it: its path, its title,
 its status. Its draft and the revision it was read at stay as they are.
+
+### Parameters
+
+A page whose slug is a parameter, `:id`, stands for every address that
+has one segment there: one stored page at `/people/:id` is drawn at
+`/people/ada` and at `/people/grace`. `at` finds a page by the path it
+is stored at, and `match` by an address a visitor is at:
+
+```ts
+pages.match("/people/ada");
+// { node: <the page at /people/:id>, params: { id: "ada" } }
+```
+
+The address is walked down from the root, a segment to a level. A page
+of that very slug is taken before a parameter, so `/people/new` is its
+own page where there is one, and the parameter is tried where the pages
+under the first do not answer the rest of the address. A parameter is
+one segment, never none and never several. The segments are read as they
+are given: hand it an address decoded, as a router holds one.
+
+What was read off the address is the layer's to hand on, as the
+[context](../blocks/#context) the page's blocks are fetched in.
+
+- `matchPage(tree, path)`: the same over a tree, with no service.
+- `paramOf(slug)`, `paramsOf(path)`: the parameter a slug names, and
+  those a path holds: a page with any stands at no one address, and a
+  menu leaves it out.
+- `fillPath(path, params)`: the address of such a page for the values it
+  is given, each encoded, or nothing where one is missing.
 
 ## The open page
 

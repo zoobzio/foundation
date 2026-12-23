@@ -12,6 +12,7 @@ import type {
   Force,
   Kind,
   Listener,
+  Match,
   Move,
   Node,
   Offer,
@@ -32,6 +33,7 @@ import {
   flatten,
   isStale,
   loose,
+  matchPage,
   messageOf,
   normalize,
   placedOf,
@@ -151,6 +153,10 @@ export class PagesService implements Service {
   at(path: string): Node | undefined {
     const wanted = normalize(path);
     return this.nodes.find((node) => node.path === wanted);
+  }
+
+  match(path: string): Match | undefined {
+    return matchPage(this.state.tree, path);
   }
 
   trail(id: string): Node[] {

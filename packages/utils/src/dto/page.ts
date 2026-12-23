@@ -82,13 +82,30 @@ export const toPage = (row: PageRow): Page => ({
   ...toKept(row),
 });
 
-/** Makes the page the site draws from the row of `pages.published.resolve`. */
+/**
+ * Reads a `params` column: what an address said of the parameters of the
+ * page that answered it, each a step of the address. The column is `jsonb`
+ * the query builds as an object of text, and `unknown` to the caller. A
+ * member that is no text is left out.
+ */
+export const toParams = (params: unknown): Record<string, string> =>
+  Object.fromEntries(
+    Object.entries(toMeta(params)).filter(
+      (held): held is [string, string] => typeof held[1] === "string",
+    ),
+  );
+
+/**
+ * Makes the page the site draws from the row of `pages.published.resolve`,
+ * with the parameters the address it was asked for at holds.
+ */
 export const toPublishedPage = (row: PublishedPageRow): PublishedPage => ({
   ...toPlaced(row),
   kind: row.kind,
   config: toMeta(row.config),
   regions: toRegions(row.regions),
   updatedAt: row.updated_at.toISOString(),
+  params: toParams(row.params),
 });
 
 /**

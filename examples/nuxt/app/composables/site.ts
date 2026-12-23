@@ -128,6 +128,17 @@ const ROWS: Row[] = [
       ],
     },
   }),
+  // A page with a parameter for its slug: stored once, and drawn at the
+  // address of every sermon, whose slug its block reads off the context.
+  {
+    ...row("sermon", "sermons", 0, "Sermon", {
+      kind: "stack",
+      config: {},
+      regions: { main: [{ id: "watch", type: "watching", payload: {} }] },
+    }),
+    slug: ":slug",
+    nav: false,
+  },
   row(
     "events",
     "home",

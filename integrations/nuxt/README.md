@@ -663,18 +663,24 @@ export const useSite = createPages("site", {
 ```vue
 <script setup lang="ts">
 const site = useSite();
-await useAsyncData(`site-${path}`, async () => {
+// The page the address answers to, and the parameters read off it: a
+// page stored at `/people/:id` is the one at `/people/ada`.
+const { data: params } = await useAsyncData(`site-${path}`, async () => {
   await site.init();
-  await site.open(site.at(path)!.id, { force: true });
-  return true;
+  const found = site.match(path);
+  if (!found) return null;
+  await site.open(found.node.id, { force: true });
+  return found.params;
 });
 </script>
 
 <template>
   <Page
+    v-if="params"
     :service="site"
     :layouts="{ stack: Stack, split: Split }"
     :adapters="adapters"
+    :context="{ params }"
   />
 </template>
 ```
@@ -688,8 +694,9 @@ comes to the visitor with the page, its events are on the hook bus under
 id. The blocks are fetched as `Page` is set up, with nothing for the page
 to await. They are fetched in what the layer captures of the route, with
 the page's `context` laid over it, member by member: a site whose pages
-are all drawn by one route hands the page the parameters it read off the
-address, `:context="{ params }"`, in place of the route's own.
+are all drawn by one route hands the page the parameters the service's
+`match` read off the address, `:context="{ params }"`, in place of the
+route's own.
 
 The hook names and payloads are declared on `RuntimeNuxtHooks` in
 `app/app.d.ts`; the option, initial-state, and hook types live in

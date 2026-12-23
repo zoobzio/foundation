@@ -470,4 +470,64 @@ describe("the site", () => {
     });
     expect(await db.pages.publish.first({ id: NOBODY })).toBeNull();
   });
+
+  it("answers an address with the page whose path holds its parameters", async () => {
+    const people = await make(root, "people");
+    const person = await make(people, ":id");
+    const books = await make(person, "books");
+    const book = await make(books, ":book");
+    const added = await make(people, "new");
+    const featured = await make(people, "featured");
+    const bio = await make(featured, "bio");
+    for (const id of [
+      root,
+      people,
+      person,
+      books,
+      book,
+      added,
+      featured,
+      bio,
+    ]) {
+      await db.pages.publish({ id });
+    }
+    const at = (path: string) => db.pages.published.resolve.first({ path });
+
+    // A page with no parameter in its path has none.
+    expect(await at("/")).toMatchObject({ id: root, params: {} });
+    expect(await at("/people")).toMatchObject({ id: people, params: {} });
+
+    expect(await at("/people/ada")).toMatchObject({
+      id: person,
+      path: "/people/:id",
+      params: { id: "ada" },
+    });
+    expect(await at("/people/ada/books/notes")).toMatchObject({
+      id: book,
+      path: "/people/:id/books/:book",
+      params: { id: "ada", book: "notes" },
+    });
+    // A parameter is one step, and never none.
+    expect(await at("/people/ada/lovelace")).toBeNull();
+
+    // A page of that very slug is taken before a parameter,
+    expect(await at("/people/new")).toMatchObject({ id: added, params: {} });
+    expect(await at("/people/featured/bio")).toMatchObject({ id: bio });
+    // and the parameter where the page of that slug has not the rest.
+    expect(await at("/people/featured/books")).toMatchObject({
+      id: books,
+      params: { id: "featured" },
+    });
+    // A parameter's own slug is a value of it, as any step is.
+    expect(await at("/people/:id")).toMatchObject({
+      id: person,
+      params: { id: ":id" },
+    });
+
+    // A draft takes the pages under it off the site, whatever answers.
+    await db.pages.unpublish({ id: person });
+    expect(await at("/people/ada")).toBeNull();
+    expect(await at("/people/ada/books")).toBeNull();
+    expect(await at("/people/new")).toMatchObject({ id: added });
+  });
 });

@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { flatten, normalize, readPage, replace, same } from "../src/util";
+import {
+  fillPath,
+  flatten,
+  matchPage,
+  normalize,
+  paramOf,
+  paramsOf,
+  readPage,
+  replace,
+  same,
+} from "../src/util";
 import type { Node } from "../src/types";
 import { kinds, makeSite } from "./data";
 
@@ -52,6 +62,91 @@ describe("the tree", () => {
     expect(staff.title).toBe("staff");
 
     expect(replace(tree, { ...placed, id: "gone" })).toBe(tree);
+  });
+});
+
+describe("parameters", () => {
+  /** A node of a tree, by its slug, with its path left for the test. */
+  const node = (id: string, slug: string, children: Node[] = []): Node => ({
+    id,
+    parentId: null,
+    slug,
+    position: 0,
+    path: "",
+    title: id,
+    description: null,
+    nav: true,
+    status: "published",
+    kind: "stack",
+    revision: 1,
+    children,
+  });
+
+  const tree = node("root", "", [
+    node("people", "people", [
+      node("new", "new"),
+      node("person", ":id", [node("books", "books", [node("book", ":book")])]),
+      node("featured", "featured", [node("bio", "bio")]),
+    ]),
+    node("about", "about"),
+  ]);
+
+  it("reads the parameter a slug names, and those of a path", () => {
+    expect(paramOf(":id")).toBe("id");
+    expect(paramOf("id")).toBeUndefined();
+    expect(paramOf(":")).toBeUndefined();
+    expect(paramOf("")).toBeUndefined();
+    expect(paramsOf("/people/:id/books/:book")).toEqual(["id", "book"]);
+    expect(paramsOf("/about")).toEqual([]);
+    expect(paramsOf("/")).toEqual([]);
+  });
+
+  it("finds the page at an address, with no parameters where it has none", () => {
+    expect(matchPage(tree, "/")).toEqual({ node: tree, params: {} });
+    expect(matchPage(tree, "/about/")?.node.id).toBe("about");
+    expect(matchPage(tree, "/about")?.params).toEqual({});
+    expect(matchPage(tree, "/nowhere")).toBeUndefined();
+    expect(matchPage(tree, "/about/nowhere")).toBeUndefined();
+    expect(matchPage(null, "/")).toBeUndefined();
+  });
+
+  it("reads the parameters off the address, at any depth", () => {
+    const person = matchPage(tree, "/people/ada");
+    expect(person?.node.id).toBe("person");
+    expect(person?.params).toEqual({ id: "ada" });
+    const book = matchPage(tree, "/people/ada/books/notes");
+    expect(book?.node.id).toBe("book");
+    expect(book?.params).toEqual({ id: "ada", book: "notes" });
+    // A parameter is one segment, and never none.
+    expect(matchPage(tree, "/people/ada/lovelace")).toBeUndefined();
+    expect(matchPage(tree, "/people")?.node.id).toBe("people");
+  });
+
+  it("takes a page of that very slug before a parameter", () => {
+    expect(matchPage(tree, "/people/new")?.node.id).toBe("new");
+    expect(matchPage(tree, "/people/new")?.params).toEqual({});
+    expect(matchPage(tree, "/people/featured/bio")?.node.id).toBe("bio");
+  });
+
+  it("tries the parameter where the page of that slug has not the rest", () => {
+    const found = matchPage(tree, "/people/featured/books");
+    expect(found?.node.id).toBe("books");
+    expect(found?.params).toEqual({ id: "featured" });
+  });
+
+  it("reads a parameter's own slug as a value of it", () => {
+    expect(matchPage(tree, "/people/:id")?.params).toEqual({ id: ":id" });
+  });
+
+  it("fills a path's parameters, each encoded, or answers with nothing", () => {
+    expect(fillPath("/people/:id", { id: "ada" })).toBe("/people/ada");
+    expect(
+      fillPath("/people/:id/books/:book", { id: "a b", book: "c/d" }),
+    ).toBe("/people/a%20b/books/c%2Fd");
+    expect(fillPath("/people/:id")).toBeUndefined();
+    expect(fillPath("/people/:id", { id: "" })).toBeUndefined();
+    expect(fillPath("/about", { id: "ada" })).toBe("/about");
+    expect(fillPath("/")).toBe("/");
   });
 });
 

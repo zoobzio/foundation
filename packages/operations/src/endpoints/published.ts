@@ -26,9 +26,12 @@ export const getPublishedTree = apiary
   .withSpec({ summary: "Get the tree of the pages on the site" });
 
 /**
- * Returns the page at a path, with what it is made of, as the site draws
- * it: `/` is the root. A slash at the end of the path is not part of it.
- * A path no page is at is a 404, and so is one whose page is a draft, or
+ * Returns the page a path answers to, with what it is made of, as the
+ * site draws it: `/` is the root. A slash at the end of the path is not
+ * part of it. A page whose path holds a parameter, `/people/:id`, answers
+ * to any one step there, `/people/ada`, and comes back with `params`
+ * `{ id: "ada" }`: a page at that very path is taken first.
+ * A path no page answers is a 404, and so is one whose page is a draft, or
  * under a draft: a visitor is not told which. It asks for no caller.
  */
 export const getPublishedPage = apiary

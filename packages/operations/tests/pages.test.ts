@@ -583,6 +583,33 @@ describe("the site", () => {
     });
   });
 
+  it("answers an address with the page whose path holds its parameters", async () => {
+    const people = await make(root, "people");
+    const person = await make(people.id, ":id");
+    const added = await make(people.id, "new");
+    for (const id of [root, people.id, person.id, added.id]) await publish(id);
+
+    const ada = await api.invoke(
+      "getPublishedPage",
+      { query: { path: "/people/ada/" } },
+      undefined,
+    );
+    expect(ada.body).toMatchObject({
+      id: person.id,
+      path: "/people/:id",
+      params: { id: "ada" },
+    });
+    // A page of that very slug is taken before the parameter,
+    const fresh = await api.invoke(
+      "getPublishedPage",
+      { query: { path: "/people/new" } },
+      undefined,
+    );
+    expect(fresh.body).toMatchObject({ id: added.id, params: {} });
+    // and a parameter is one step of the address, no more.
+    expect((await at("/people/ada/lovelace")).status).toBe(404);
+  });
+
   it("answers with a page as the site draws it, at its path", async () => {
     const about = await make(root, "about");
     await api.invoke(

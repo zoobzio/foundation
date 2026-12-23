@@ -177,6 +177,25 @@ describe("the tree", () => {
     expect(service.at("/nowhere")).toBeUndefined();
   });
 
+  it("matches an address to a page, with the parameters read off it", async () => {
+    const { service, site } = makeService();
+    expect(service.match("/about")).toBeUndefined();
+    await service.init();
+    expect(service.match("/about/staff/")?.node.id).toBe("staff");
+    expect(service.match("/about/staff")?.params).toEqual({});
+    expect(service.match("/about/ada")).toBeUndefined();
+
+    await service.create({ parentId: "about", slug: ":id", title: "Person" });
+    const made = site.rows.at(-1);
+    expect(service.match("/about/ada")).toEqual({
+      node: service.find(made?.id ?? ""),
+      params: { id: "ada" },
+    });
+    // A page of that very slug is taken first.
+    expect(service.match("/about/staff")?.node.id).toBe("staff");
+    expect(service.at("/about/:id")?.id).toBe(made?.id);
+  });
+
   it("walks the trail from the root down to a page", async () => {
     const { service } = makeService();
     await service.init();

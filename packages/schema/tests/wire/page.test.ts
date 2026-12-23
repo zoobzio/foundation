@@ -109,14 +109,25 @@ describe("pageNode", () => {
 });
 
 describe("the published", () => {
-  const live = { ...PLACED, ...MADE, updatedAt: DATE };
+  const live = { ...PLACED, ...MADE, updatedAt: DATE, params: {} };
   const node = { ...PLACED, updatedAt: DATE, children: [] };
 
   it("carry neither a status nor a revision", () => {
-    expect(publishedPage.parse(PAGE)).toEqual(live);
+    expect(publishedPage.parse({ ...PAGE, params: {} })).toEqual(live);
     expect(
       publishedNode.parse({ ...node, status: "published", revision: 3 }),
     ).toEqual(node);
+  });
+
+  it("carry what the address said of the page's parameters, each as text", () => {
+    const person = { ...live, path: "/people/:id", params: { id: "ada" } };
+    expect(publishedPage.parse(person)).toEqual(person);
+    expect(
+      publishedPage.safeParse({ ...PLACED, ...MADE, updatedAt: DATE }).success,
+    ).toBe(false);
+    expect(
+      publishedPage.safeParse({ ...live, params: { id: 1 } }).success,
+    ).toBe(false);
   });
 
   it("nest as the tree does", () => {

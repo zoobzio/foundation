@@ -84,7 +84,9 @@ A page has two models for each of its two readers. `page` is one whole,
 as the admin reads it, and `pageNode` one in the tree: what it is known
 by, without what it is made of, and its `children`, each a node in turn,
 in their order. `publishedPage` and `publishedNode` are the same two as
-the site reads them, with no status and no revision. The tree is nested
+the site reads them, with no status and no revision. `publishedPage`
+carries `params`, `pageParams`: what the address it was asked for at says
+of the parameters its path holds, each as text. The tree is nested
 on the wire: the model of a response is the root, and
 [`@zoobzio/utils`](../utils/) nests the rows of the database into it.
 The two nodes refer to themselves, so each is named in an OpenAPI

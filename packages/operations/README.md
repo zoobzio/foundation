@@ -334,7 +334,7 @@ What the endpoints refuse, each a problem details object by its code:
 | Endpoint                     | Scope | Does                                                            |
 | ---------------------------- | ----- | --------------------------------------------------------------- |
 | `GET /published/tree`        | none  | The tree of the pages on the site: what a menu and a build read |
-| `GET /published/page?path=…` | none  | The page on the site at a path, with what it is made of         |
+| `GET /published/page?path=…` | none  | The page on the site a path answers to, with what it is made of |
 
 Neither asks for a caller, and neither is behind `withAuth`: a visitor
 reads them. A page is on the site when it and every page above it are
@@ -343,6 +343,14 @@ revision. A path no page is at is a 404, as is one whose page is a draft
 or under one, and a visitor is not told which. `GET /published/tree` is a
 404 while the home of the site is a draft: the site shows no page. A
 slash at the end of a `path` is not part of it.
+
+A page whose slug is a parameter, `:id`, answers every address that has
+one step there: `GET /published/page?path=/people/ada` is the page stored
+at `/people/:id`, with `params` `{ "id": "ada" }` beside its own `path`.
+A page at that very path is taken first, and `params` is empty for a page
+whose path holds no parameter. So a site draws every address with one
+route: it asks for the page there, and hands the `params` to the page's
+blocks as their context.
 
 They resolve a provider of their own, `PublishedPagesContract`, which
 reads and never writes. The class of the preset reads through the
