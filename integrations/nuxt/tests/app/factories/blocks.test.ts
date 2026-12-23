@@ -5,8 +5,8 @@
 import type { BlocksOptions } from "../../../app/types/blocks";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { useNuxtApp } from "#app";
-import { route } from "#test/mocks/app";
+import { createError, useNuxtApp } from "#app";
+import { route, showError } from "#test/mocks/app";
 import { createBlocks } from "../../../app/factories/blocks";
 import { adapters, api, fakeBlocks } from "#test/data/blocks";
 
@@ -99,6 +99,9 @@ describe("createBlocks", () => {
       path: "/people/ada",
       params: { id: "ada" },
       query: { tab: "books" },
+      origin: "https://example.com",
+      host: "example.com",
+      locale: "en",
     });
     await who.init();
     expect(who.entries.who?.asked?.context).toBe('{"params":{"id":"ada"}}');
@@ -119,11 +122,36 @@ describe("createBlocks", () => {
       "who",
       makeOptions({ context: () => ({ params: { id: "ada" } }) }),
     )();
-    expect(who.context).toEqual({
+    expect(who.context).toMatchObject({
       path: "/site/people/ada",
       params: { id: "ada" },
       query: {},
     });
+  });
+
+  it("lays what the app's listeners write over what it captured", () => {
+    route.params = { id: "ada" };
+    const seen: unknown[] = [];
+    useNuxtApp().hook("blocks:context", (context: Record<string, unknown>) => {
+      seen.push({ ...context });
+      context.locale = "fr";
+      context.params = { id: "grace" };
+    });
+    const who = createBlocks("who", makeOptions())();
+    expect(who.context).toMatchObject({
+      path: "/",
+      params: { id: "grace" },
+      locale: "fr",
+      host: "example.com",
+    });
+    // A listener is handed what the layer captured.
+    expect(seen[0]).toMatchObject({ params: { id: "ada" }, locale: "en" });
+    // The options' own stands over the app's.
+    const own = createBlocks(
+      "own",
+      makeOptions({ context: () => ({ params: { id: "own" } }) }),
+    )();
+    expect(own.context).toMatchObject({ params: { id: "own" }, locale: "fr" });
   });
 
   it("marks a block the route has not what its adapter reads", async () => {
@@ -185,5 +213,19 @@ describe("createBlocks", () => {
     });
     expect(home.entries.recent?.status).toBe("failed");
     expect(home.entries.hero?.status).toBe("ready");
+    expect(showError).not.toHaveBeenCalled();
+  });
+
+  it("ends the page with the Nuxt error a block failed with", async () => {
+    const missing = createError({ statusCode: 404, message: "No sermon" });
+    sermons.mockRejectedValue(missing);
+    const failed = vi.fn();
+    useNuxtApp().hook("blocks:failed", failed);
+    const home = createBlocks("home", makeOptions())();
+    await home.init();
+    expect(showError).toHaveBeenCalledExactlyOnceWith(missing);
+    // The block is marked and relayed as any that failed.
+    expect(home.entries.recent?.status).toBe("failed");
+    expect(failed).toHaveBeenCalledOnce();
   });
 });

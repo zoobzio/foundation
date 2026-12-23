@@ -17,6 +17,7 @@ import {
   defineTableBlock,
   defineTimelineBlock,
 } from "@zoobzio/nuxt/utils/datasets";
+import { createError } from "#imports";
 import { fromHtml } from "hast-util-from-html";
 import { toHtml } from "hast-util-to-html";
 import { z } from "zod";
@@ -260,7 +261,9 @@ const recording = defineAdapter({
  * The recording of the sermon the address names: its payload holds
  * nothing, and the slug is read off the context the block is fetched in.
  * So one stored page draws every sermon, and a block of it drawn where
- * the address names none fails at its `context`.
+ * the address names none fails at its `context`. An address that names a
+ * sermon there is none of is a 404: the Nuxt error the fetch throws ends
+ * the page.
  */
 const watching = defineAdapter({
   label: "Recording at this address",
@@ -272,7 +275,13 @@ const watching = defineAdapter({
     const sermon = (await latest(SERMONS.length)).find(
       (held) => held.slug === params.slug,
     );
-    if (!sermon) throw new Error(`No sermon "${params.slug}"`);
+    if (!sermon) {
+      throw createError({
+        statusCode: 404,
+        statusText: "Not Found",
+        message: `No sermon "${params.slug}"`,
+      });
+    }
     return {
       src: `https://www.youtube-nocookie.com/embed/${sermon.video}`,
       title: sermon.title,

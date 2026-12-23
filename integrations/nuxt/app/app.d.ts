@@ -69,9 +69,11 @@ declare module "@zoobzio/vue/types/components/facets" {
 
 // An adapter's `icon` is drawn beside its label where a builder lists the
 // blocks on offer. The context the layer's blocks are fetched in is what
-// it captures of the route: the path of the address, the parameters read
-// off it, and its query, each as the router holds it. An adapter names
-// what it reads of them in its `context` schema.
+// it captures of where they are drawn: the path of the address, the
+// parameters read off it, and its query, each as the router holds it, the
+// origin and the host the app is asked at, and the visitor's locale. An
+// adapter names what it reads of them in its `context` schema, and an app
+// adds members of its own here, written by a listener of `blocks:context`.
 declare module "@zoobzio/blocks" {
   interface AdapterMeta {
     icon?: IconAlias;
@@ -81,6 +83,12 @@ declare module "@zoobzio/blocks" {
     path: string;
     params: Record<string, string | string[]>;
     query: Record<string, string | null | (string | null)[]>;
+    /** The scheme and the host: `https://example.com`. */
+    origin: string;
+    /** The host, with its port where it names one. */
+    host: string;
+    /** The locale the visitor reads the app in. */
+    locale: string;
   }
 }
 

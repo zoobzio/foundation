@@ -8,7 +8,8 @@ export type LogLevel = keyof typeof LOG_LEVELS;
 
 /**
  * One kept line: the logger's name, the level, the message, its data, and
- * when it was submitted as an ISO string.
+ * when it was submitted as an ISO string. The data is plain: what the
+ * payload of a page carries, with an error kept as its name and message.
  */
 export type LogLine = {
   name: string;

@@ -617,10 +617,12 @@ visitor's locale. An adapter also takes an `icon`, an alias of the app's
 icons, for a builder to draw beside its label.
 
 The [context](../../services/blocks/#context) the blocks are fetched in
-is what the layer captures of the route the composable is called in,
-`{ path, params, query }`, each as the router holds it. An adapter names
-what it reads of them, and a block of it is fetched again as that
-changes, and where a store another address filled is read:
+is what the layer captures of where the composable is called: the route's
+`path`, `params`, and `query`, each as the router holds it, the
+`origin` and the `host` the app is asked at, and the visitor's
+`locale`. An adapter names what it reads of them, and a block of it is
+fetched again as that changes, and where a store another address filled
+is read:
 
 ```ts
 // pages/people/[id].vue draws the blocks of every person.
@@ -635,9 +637,54 @@ const profile = defineAdapter({
 });
 ```
 
-A `context` of the options, a function, is laid over the route's, member
-by member: `context: () => ({ params })` takes the place of the route's
-parameters and leaves its path and its query.
+A `context` of the options, a function, is laid over what was captured,
+member by member: `context: () => ({ params })` takes the place of the
+route's parameters and leaves the rest.
+
+What an app reads of a request beyond that, a header or a cookie, it adds
+for every blocks service at once, a `Page`'s regions among them, through
+the `blocks:context` hook. Each service calls it as its context is asked
+for, with what the layer captured, and a listener writes the app's own
+members onto it; a `context` of the options stands over those too.
+
+```ts
+// plugins/tenant.ts
+declare module "@zoobzio/blocks" {
+  interface Context {
+    tenant: string;
+  }
+}
+
+export default defineNuxtPlugin((nuxt) => {
+  // Read once where the page is built, and carried to the visitor.
+  const tenant = useState("tenant", () => useCookie("tenant").value ?? "main");
+  nuxt.hook("blocks:context", (context) => {
+    context.tenant = tenant.value;
+  });
+});
+```
+
+The hook is called at once, not awaited, and where no setup is running:
+a listener reads what it took hold of as it was registered, and calls no
+composable. What it writes is data that survives JSON, and reads the same
+on a server and in a browser: a block whose context has moved by the
+time a visitor has the page is fetched again there. That is why the
+layer captures no header and no cookie itself, and why `origin` and
+`host` are for an app whose server is asked at the address its visitors
+are, or is told it by its proxy.
+
+A block whose fetch throws a Nuxt error ends the page with it, as
+`showError` does, so an adapter that finds nothing at the address
+answers with a 404. Any other failure marks the block, and the rest of
+the page is drawn.
+
+```ts
+fetch: async (_payload, { params }) => {
+  const person = await api.person(params.id);
+  if (!person) throw createError({ statusCode: 404, statusText: "Not Found" });
+  return { title: person.name };
+},
+```
 
 `createPages` builds a site's pages: the tree, the page that is open,
 and a draft of what it is made of, over the actions of an API. The store
@@ -905,6 +952,11 @@ The layer keeps a log in state: the current level under `log:level`
 per level (`trace`, `debug`, `info`, `warn`, `error`); a line is kept when
 its level is at or above the current level and dropped otherwise. The level
 and the backlog are the shared refs, so any logger may read or change them.
+The backlog goes to the visitor with a page a server built, so a line's
+data is kept as plain data: an error is kept as its `name` and its
+`message`, with its `statusCode`, its `issues`, and its `cause` where it
+has them, a function as its name, and an instance of a class as its own
+members.
 
 ```ts
 import { useLogger } from "@zoobzio/nuxt/composables/log";

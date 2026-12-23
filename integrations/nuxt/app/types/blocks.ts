@@ -2,6 +2,7 @@ import type { Hooks } from "./hooks";
 import type {
   Actions,
   Config,
+  Context,
   Events,
   Service,
   Snapshot,
@@ -30,8 +31,16 @@ export type BlocksOptions = Config &
  * `blocks:inserted`, `blocks:moved`, `blocks:removed`, `blocks:updated`,
  * `blocks:fetched`, and `blocks:failed`, each carrying the service's
  * payload with its scoping `id`.
+ *
+ * `blocks:context` goes the other way: every blocks service of the app
+ * calls it as its context is asked for, with what the layer captured, and
+ * a listener writes the app's own members onto it. It is called at once
+ * and not awaited, and where no setup is running, so a listener reads
+ * what it took hold of as it was registered.
  */
-export type BlocksHooks = Hooks<"blocks", Events>;
+export type BlocksHooks = Hooks<"blocks", Events> & {
+  "blocks:context": (context: Partial<Context>) => void;
+};
 
 /**
  * What `useBlocksData` answers a page with: all that was fetched for its

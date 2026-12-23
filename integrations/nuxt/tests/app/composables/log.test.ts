@@ -37,6 +37,18 @@ describe("useLogger", () => {
     ]);
   });
 
+  it("keeps an error of a line's data as plain data", () => {
+    const log = useLogger("blocks");
+    log.warn("Blocks failed", { id: "home", cause: new Error("down") });
+    const [line] = log.backlog.value;
+    expect(line?.data).toEqual({
+      id: "home",
+      cause: { name: "Error", message: "down" },
+    });
+    // What the payload of a page carries: nothing JSON does not.
+    expect(JSON.parse(JSON.stringify(line))).toEqual(line);
+  });
+
   it("drops a line below the level", () => {
     const log = useLogger();
     log.debug("Hidden");

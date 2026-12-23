@@ -47,6 +47,9 @@ export const clearNuxtRoute = () => {
 
 export const useRoute = () => route;
 
+// Where the app is asked: one origin, at the route's path.
+export const useRequestURL = () => new URL(route.path, "https://example.com");
+
 // --- hook bus ----------------------------------------------------------
 
 type HookFn = (...args: unknown[]) => unknown;
@@ -76,6 +79,13 @@ const callHook = async (name: string, ...args: unknown[]) => {
     await fn(...args);
   }
 };
+
+// Hookable's own: the listeners of a hook, handed to the caller's runner.
+const callHookWith = <T>(
+  caller: (hooks: HookFn[], args: unknown[], name: string) => T,
+  name: string,
+  args: unknown[],
+): T => caller([...(hookRegistry.get(name) ?? [])], args, name);
 
 // --- logger --------------------------------------------------------------
 
@@ -120,7 +130,7 @@ export const useNuxtApp = () => ({
   runWithContext: <T>(fn: () => T): T => fn(),
   callHook,
   hook,
-  hooks: { addHooks, hook },
+  hooks: { addHooks, hook, callHookWith },
   $log: $logger(),
   $logger,
   $prosary,
@@ -142,6 +152,10 @@ export const defineNuxtPlugin = <P>(plugin: P): P => plugin;
 export const useHead = () => {};
 
 export const clearError = vi.fn();
+
+// Records the error a page was ended with. Cleared between tests by
+// tests/setup.ts.
+export const showError = vi.fn();
 
 // --- errors --------------------------------------------------------------
 

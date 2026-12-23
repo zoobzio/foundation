@@ -3,11 +3,18 @@ import type {
   Actions,
   Adapter,
   Config,
+  Context,
   Registry,
   Service,
 } from "@zoobzio/blocks";
 
-import { useNuxtApp, useRoute } from "#app";
+import {
+  isNuxtError,
+  showError,
+  useNuxtApp,
+  useRequestURL,
+  useRoute,
+} from "#app";
 import { BlocksService } from "@zoobzio/blocks";
 import { accessBlocks } from "../stores/blocks";
 import { blockServices } from "../utils/block-services";
@@ -37,12 +44,22 @@ function registry(adapters: unknown): unknown {
  * the Vue blocks render it through their `service` prop.
  *
  * The context the blocks are fetched in is what the layer captures of
- * the route the composable is called in: its `path`, its `params`, and
- * its `query`. A `context` of the options is laid over it, member by
- * member, so parameters read some other way, off the address of a stored
- * page, say, take the place of the route's. An adapter is handed what its
- * `context` schema reads of the whole, and its blocks are fetched again
- * as that changes.
+ * where the composable is called: the `path`, the `params`, and the
+ * `query` of the route, the `origin` and the `host` the app is asked
+ * at, and the visitor's `locale`. Each reads the same where a server
+ * builds the page and where a visitor has it, so a block is not fetched
+ * twice. What the listeners of the `blocks:context` hook write is laid
+ * over it: the app's own members, for every blocks service of the app.
+ * A `context` of the options is laid over both, member by member, so
+ * parameters read some other way, off the address of a stored page, say,
+ * take the place of the route's. An adapter is handed what its `context`
+ * schema reads of the whole, and its blocks are fetched again as that
+ * changes.
+ *
+ * A block whose fetch throws a Nuxt error, `createError`'s, ends the
+ * page: the error is shown, as `showError` shows one, so an adapter
+ * that finds nothing at the address answers with a 404. Any other
+ * failure marks the block, and the rest are drawn.
  *
  * The store holds what was fetched, so `init` in a page's
  * `useAsyncData` fetches as the page is built, and nothing again once
@@ -64,6 +81,9 @@ export const createBlocks = (id: string, options: BlocksOptions): UseBlocks => {
     const log = nuxt.$logger(id);
     const state = accessBlocks(id, initial);
     const route = useRoute();
+    // Where the app is asked: a server reads it off the request, and a
+    // browser off its location.
+    const url = useRequestURL();
     // An adapter is copied with its own text resolved: its schema and its
     // fetch are kept as they are.
     const named = Object.fromEntries(
@@ -94,13 +114,29 @@ export const createBlocks = (id: string, options: BlocksOptions): UseBlocks => {
       },
       ...(key && { key }),
       // Copies, read as the context is asked for: the route is reactive,
-      // and what is read of it is tracked.
-      context: () => ({
-        path: route.path,
-        params: { ...route.params },
-        query: { ...route.query },
-        ...context?.(),
-      }),
+      // and what is read of it is tracked. The app's listeners write
+      // their own members over what was captured, at once: the context
+      // is read as it is asked for, and nothing waits on it.
+      context: () => {
+        const captured: Partial<Context> = {
+          path: route.path,
+          params: { ...route.params },
+          query: { ...route.query },
+          origin: url.origin,
+          host: url.host,
+          locale: nuxt.$prosary.config.locale,
+        };
+        void nuxt.runWithContext(() => {
+          nuxt.hooks.callHookWith(
+            (listeners, args) => {
+              for (const listener of listeners) listener(...args);
+            },
+            "blocks:context",
+            [captured],
+          );
+        });
+        return { ...captured, ...context?.() };
+      },
     };
     const service = new BlocksService(id, settings, state, wiring);
     services.of = blockServices(service, BLOCK_SERVICES, (make) => {
@@ -143,10 +179,15 @@ export const createBlocks = (id: string, options: BlocksOptions): UseBlocks => {
       nuxt.callHook("blocks:fetched", event);
     });
     // A block that fails is marked and the rest are drawn: the log is
-    // where it is seen.
+    // where it is seen. One that failed with a Nuxt error ends the page
+    // with it: the adapter said what the address answers with.
     service.on("failed", (event) => {
       log.warn("Blocks failed", event);
       nuxt.callHook("blocks:failed", event);
+      const { cause } = event;
+      if (isNuxtError(cause)) {
+        void nuxt.runWithContext(() => showError(cause));
+      }
     });
     return service;
   };

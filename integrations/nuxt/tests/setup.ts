@@ -4,6 +4,7 @@ import {
   clearNuxtLoggers,
   clearNuxtRoute,
   clearNuxtStateRegistry,
+  showError,
 } from "#test/mocks/app";
 
 // Shared useState refs and hook listeners (see mocks/app.ts) must not
@@ -13,4 +14,5 @@ beforeEach(() => {
   clearNuxtHooks();
   clearNuxtLoggers();
   clearNuxtRoute();
+  showError.mockClear();
 });
