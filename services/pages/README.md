@@ -83,6 +83,47 @@ component, which is handed the config and a list for each region.
 service was handed them. The list and each offer are frozen, so a
 reactive proxy never wraps a kind's schema.
 
+### Framed kinds
+
+`frameKind` frames a kind: the kind as given, with a `header` region
+before its own and a `footer` after them. Each is a region as any other,
+a list of blocks, and nothing says what blocks it holds. The two names
+are the same under every framed kind, so a page recast from one to
+another keeps what its header and its footer hold.
+
+```ts
+import { frameKind } from "@zoobzio/pages";
+
+const trio = frameKind({
+  label: "Trio",
+  schema: z.object({}),
+  regions: ["start", "main", "end"],
+});
+trio.regions; // ["header", "start", "main", "end", "footer"]
+```
+
+Two framed kinds come with the package, for an app to register under
+the keys it chooses:
+
+| Kind        | Regions                             | Config                                |
+| ----------- | ----------------------------------- | ------------------------------------- |
+| `stackKind` | `header`, `main`, `footer`          | none                                  |
+| `splitKind` | `header`, `main`, `aside`, `footer` | `side`: `start` or `end`, the default |
+
+```ts
+import { splitKind, stackKind } from "@zoobzio/pages";
+
+declare module "@zoobzio/pages" {
+  interface Kinds {
+    stack: typeof stackKind;
+    split: typeof splitKind;
+  }
+}
+```
+
+[`@zoobzio/vue`](../../integrations/vue/) has the layout of each, and
+the frame an app's own layout stands in.
+
 ## Reading a page
 
 ```ts

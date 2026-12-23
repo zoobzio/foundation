@@ -48,6 +48,9 @@ export const COMPONENTS = [
   "menu",
   "multi-select",
   "page",
+  "page-frame",
+  "page-split",
+  "page-stack",
   "pagination",
   "pdf",
   "popover",
@@ -911,6 +914,22 @@ export const VUE_TYPES = {
     "PageRegionContext",
     "PageSlots",
     "PageDefinition",
+  ],
+  "components/page-frame": [
+    "PageFramePassthrough",
+    "PageFrameProps",
+    "PageFrameContext",
+    "PageFrameSlots",
+  ],
+  "components/page-split": [
+    "PageSplitPassthrough",
+    "PageSplitProps",
+    "PageSplitSlots",
+  ],
+  "components/page-stack": [
+    "PageStackPassthrough",
+    "PageStackProps",
+    "PageStackSlots",
   ],
   "components/pagination": [
     "PaginationPassthrough",

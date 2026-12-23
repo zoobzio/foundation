@@ -42,7 +42,7 @@ const picker = defineSelect({
 
 ```
 src/
-  components/        — interactive components (34) plus the stateless data components: the table (table.vue and its table-* parts), the form (form.vue, form-field.vue, and form-group.vue), the browser (browser.vue and its browser-* parts), the explorer (explorer.vue, over tree.vue), the editor (editor.vue), the code editor (code.vue), the PDF viewer (pdf.vue), the calendar (calendar.vue), the timeline (timeline.vue), the gallery (gallery.vue), the saved views (views.vue), the blocks (blocks.vue, its block-* renderers, and block-editor.vue), and the page (page.vue)
+  components/        — interactive components (34) plus the stateless data components: the table (table.vue and its table-* parts), the form (form.vue, form-field.vue, and form-group.vue), the browser (browser.vue and its browser-* parts), the explorer (explorer.vue, over tree.vue), the editor (editor.vue), the code editor (code.vue), the PDF viewer (pdf.vue), the calendar (calendar.vue), the timeline (timeline.vue), the gallery (gallery.vue), the saved views (views.vue), the blocks (blocks.vue, its block-* renderers, and block-editor.vue), and the page (page.vue, and the layouts page-frame.vue, page-stack.vue, and page-split.vue)
   composables/       — usePassthrough, useForward, useModel, useContext, useSelection, useSearch, useScroller, useTocSpy, useDrag, useKeywords, usePaginate, useServiceRefs, useServiceEmits, useSync, useEditor, useCode, usePdf, useCalendar, useTimeline, useGallery, useBlocks, useBlockWriter, useBlockWriters, usePage
   definitions/       — define<Name>(definition | source) constructors
   types/             — common, events, passthrough (Passthrough, Rendered, PT), forward, slots, context, definition, wrap; per-component types in core/
@@ -1204,6 +1204,50 @@ the region's name. `PageLayoutProps<K>` and `PageLayoutSlots<K>`, in
   </div>
 </template>
 ```
+
+The layouts of the kinds `@zoobzio/pages` ships are here: `page-stack.vue`
+draws `stackKind`, and `page-split.vue` draws `splitKind`.
+
+```ts
+import PageSplit from "@zoobzio/vue/components/page-split.vue";
+import PageStack from "@zoobzio/vue/components/page-stack.vue";
+
+const layouts = { stack: PageStack, split: PageSplit };
+```
+
+Both stand in `page-frame.vue`, which places the two regions every
+framed kind has: `header` before what the layout lays out, and `footer`
+after it. Each is a region as any other, drawn through the slot of its
+name, and is left out while it holds no block. The layout of a framed
+kind of the app's own stands in it the same way:
+
+```vue
+<!-- trio.vue: the layout of frameKind({ regions: ["start", "main", "end"] }) -->
+<template>
+  <PageFrame :regions="regions">
+    <template #header><slot name="header" /></template>
+    <div class="trio">
+      <slot name="start" />
+      <slot name="main" />
+      <slot name="end" />
+    </div>
+    <template #footer><slot name="footer" /></template>
+  </PageFrame>
+</template>
+```
+
+The frame is a `f-page-frame` carrying `data-header` and `data-footer`
+while each region holds a block, with the two in a `f-page-frame-header`
+and a `f-page-frame-footer`; its parts are `root`, `header`, and
+`footer`. The stack adds `f-page-stack` to the frame and draws its
+region in a `f-page-stack-main`. The split adds `f-page-split`, with
+`data-side` as the config names it and `data-aside` while the narrower
+region holds a block, and draws a `f-page-split-body` holding a
+`f-page-split-main` and a `f-page-split-aside`, the last left out while
+its region is empty; its parts are the frame's, `body`, `main`, and
+`aside`. A layout is handed passthrough through the page's `layout`
+part: `:pt="{ layout: () => ({ pt: { aside: { ... } } }) }"`. None of
+them is styled: the columns are a stylesheet's to lay out.
 
 Each region is a list a blocks service holds, and the page makes one per
 region, under the id `page-<page id>-<region>`, over the `adapters` and a

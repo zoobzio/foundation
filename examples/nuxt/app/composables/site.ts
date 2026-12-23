@@ -1,7 +1,8 @@
 // The site of the example: a tree of pages over a fake backend, a few
 // records in memory, behind the actions an API over the pages would
-// answer. A page is made as one of two kinds, and its regions hold blocks
-// of the adapters `home.ts` defines.
+// answer. A page is made as one of the two kinds the pages ship, each
+// framed: a header region and a footer region around its own. Its
+// regions hold blocks of the adapters `home.ts` defines.
 import type {
   AnyContent,
   AnyPage,
@@ -11,34 +12,17 @@ import type {
   Write,
 } from "@zoobzio/pages";
 
-import { defineKind } from "@zoobzio/pages";
+import { splitKind, stackKind } from "@zoobzio/pages";
 import { createPages } from "@zoobzio/nuxt/factories/pages";
-import { z } from "zod";
 
 // The kinds of the app, by the `kind` a page names one with: every page
 // and its config is typed by them.
 declare module "@zoobzio/pages" {
   interface Kinds {
-    stack: typeof stack;
-    split: typeof split;
+    stack: typeof stackKind;
+    split: typeof splitKind;
   }
 }
-
-/** Blocks one under another. */
-export const stack = defineKind({
-  label: "Stack",
-  description: "Blocks, one under another",
-  schema: z.object({}),
-  regions: ["main"],
-});
-
-/** Blocks beside a narrower column, on the side its config names. */
-export const split = defineKind({
-  label: "Split",
-  description: "Blocks beside a narrower column",
-  schema: z.object({ side: z.enum(["start", "end"]).default("end") }),
-  regions: ["main", "aside"],
-});
 
 /** A page as the backend holds one: all but its path, which its place says. */
 type Row = Omit<Placed, "path"> & AnyContent;
@@ -69,7 +53,9 @@ const ROWS: Row[] = [
     kind: "stack",
     config: {},
     regions: {
-      main: [
+      // The header is a region as any other: whatever blocks it holds
+      // are drawn across the top, over what the kind lays out.
+      header: [
         {
           id: "hero",
           type: "welcome",
@@ -78,24 +64,42 @@ const ROWS: Row[] = [
             action: { label: "About this site", to: "/site/about" },
           },
         },
-        { id: "recent", type: "sermons", payload: { limit: 3 } },
       ],
+      main: [{ id: "recent", type: "sermons", payload: { limit: 3 } }],
     },
   }),
   row("about", "home", 0, "About", {
     kind: "split",
     config: { side: "end" },
     regions: {
+      header: [
+        {
+          id: "title",
+          type: "welcome",
+          payload: {
+            body: "<h1>About this site</h1><p>A header over a split: the header is the width of the page, and the two columns stand under it.</p>",
+          },
+        },
+      ],
       main: [
         {
           id: "words",
           type: "article",
           payload: {
-            text: "This page is made as a split: its kind draws two regions.\nThe list beside this one is the second region, and its blocks are fetched as these are.",
+            text: "This page is made as a split: its kind draws two regions between its header and its footer.\nThe list beside this one is the second region, and its blocks are fetched as these are.",
           },
         },
       ],
       aside: [{ id: "week", type: "week", payload: {} }],
+      footer: [
+        {
+          id: "more",
+          type: "article",
+          payload: {
+            text: "A footer is a region too: this block is the width of the page again, under both columns.",
+          },
+        },
+      ],
     },
   }),
   row("team", "about", 0, "Team", {
@@ -294,6 +298,6 @@ const backend = {
 
 export const useSite = createPages("site", {
   kind: "stack",
-  kinds: { stack, split },
+  kinds: { stack: stackKind, split: splitKind },
   ...backend,
 });

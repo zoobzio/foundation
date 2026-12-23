@@ -1,11 +1,9 @@
 <script setup lang="ts">
 import type { PageLayouts } from "#imports";
 
-import { NuxtLink, Page } from "#components";
+import { NuxtLink, Page, PageSplit, PageStack } from "#components";
 import { useAsyncData, useRoute } from "#imports";
 import { computed, ref } from "vue";
-import PageSplit from "~/components/page-split.vue";
-import PageStack from "~/components/page-stack.vue";
 import { adapters } from "~/composables/home";
 import { useSite } from "~/composables/site";
 import { paramsOf } from "@zoobzio/pages";
@@ -13,7 +11,8 @@ import { paramsOf } from "@zoobzio/pages";
 const route = useRoute();
 const site = useSite();
 
-// The component that draws each kind, by the kind's key.
+// The component that draws each kind, by the kind's key: the layouts the
+// layer ships for the kinds the pages do.
 const layouts: PageLayouts = { stack: PageStack, split: PageSplit };
 
 /** The address of the page within the site: what follows `/site`. */
@@ -71,8 +70,10 @@ const toggle = async () => {
         <p class="page-lead">
           A site of the foundation layer drawn from stored data: a tree of
           pages, each made as a kind, whose layout places the regions the kind
-          names, each a list of blocks. The page below is the draft of the one
-          that is open: make it another kind, and its regions are kept. Turn on
+          names, each a list of blocks. Every kind here is framed: a header
+          region and a footer region, the width of the page, around the kind's
+          own. The page below is the draft of the one that is open: make it
+          another kind, and its regions are kept, its header with them. Turn on
           Edit, and the hero is edited where it is drawn: press its words to
           write them, or its picture to name another.
         </p>

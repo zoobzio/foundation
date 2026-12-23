@@ -85,8 +85,7 @@ app/pages/table.vue         — the table and its fetch params
 app/pages/pdf.vue           — the PDF viewer and its state
 app/composables/team.ts     — the calendar's factory and its fake backend
 app/composables/history.ts  — the timeline's factory and its fake backend
-app/composables/site.ts     — the pages' factory, its two kinds, and its fake backend
-app/components/page-*.vue   — the layouts of the two kinds
+app/composables/site.ts     — the pages' factory, over the two kinds the pages ship, and its fake backend
 app/composables/assets.ts   — the browser's and the explorer's factories and their one fake backend
 app/composables/orders.ts   — the table's factory and its fake backend
 app/composables/manual.ts   — the PDF viewer's factory, its engine, and the manual it writes

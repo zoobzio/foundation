@@ -1,6 +1,6 @@
 /*
- * The pages: the page bound to the layer's bare hooks, the two layouts of
- * the example's kinds, and the chrome of the demo around them.
+ * The pages: the page and the layouts of its kinds bound to the layer's
+ * bare hooks, and the chrome of the demo around them.
  */
 
 .f-page {
@@ -13,30 +13,42 @@
 
 /* --- the layouts: what each kind lays its regions out as --------------- */
 
-.layout-split {
+/* The frame: the header, what the kind lays out, and the footer. */
+.f-page-frame {
+  display: grid;
+  gap: var(--space-6);
+}
+
+.f-page-frame-header,
+.f-page-frame-footer,
+.f-page-stack-main {
+  min-width: 0;
+}
+
+.f-page-split-body {
   display: grid;
   gap: var(--space-6);
   align-items: start;
 }
 
 /* Two columns only while the second region holds a block. */
-.layout-split[data-aside="true"] {
+.f-page-split[data-aside] .f-page-split-body {
   grid-template-columns: minmax(0, 1fr) minmax(12rem, 18rem);
 }
 
-.layout-split[data-aside="true"][data-side="start"] {
+.f-page-split[data-aside][data-side="start"] .f-page-split-body {
   grid-template-columns: minmax(12rem, 18rem) minmax(0, 1fr);
 }
 
-.layout-split[data-side="start"] .layout-aside {
+.f-page-split[data-side="start"] .f-page-split-aside {
   order: -1;
 }
 
-.layout-main {
+.f-page-split-main {
   min-width: 0;
 }
 
-.layout-aside {
+.f-page-split-aside {
   min-width: 0;
   padding: var(--space-4);
   background: var(--surface-container);
@@ -45,13 +57,13 @@
 }
 
 /* A narrow column draws its cards one under another. */
-.layout-aside .f-block-cards[data-columns] .f-block-cards-items {
+.f-page-split-aside .f-block-cards[data-columns] .f-block-cards-items {
   grid-template-columns: minmax(0, 1fr);
 }
 
 @media (max-width: 48rem) {
-  .layout-split[data-aside="true"],
-  .layout-split[data-aside="true"][data-side="start"] {
+  .f-page-split[data-aside] .f-page-split-body,
+  .f-page-split[data-aside][data-side="start"] .f-page-split-body {
     grid-template-columns: minmax(0, 1fr);
   }
 }
