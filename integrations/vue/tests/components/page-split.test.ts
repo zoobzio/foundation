@@ -1,8 +1,12 @@
 import type { Block } from "@zoobzio/blocks";
 
 import { describe, expect, it } from "vitest";
-import { mount } from "@vue/test-utils";
+import { flushPromises, mount } from "@vue/test-utils";
+import Page from "../../src/components/page.vue";
 import PageSplit from "../../src/components/page-split.vue";
+import { adapters } from "#test/data/blocks";
+import { layouts } from "#test/data/pages";
+import { makePages } from "#test/mount/pages";
 
 const block: Block = { id: "a", type: "article", payload: { text: "Hi" } };
 
@@ -83,5 +87,31 @@ describe("page split", () => {
     expect(wrapper.get(".f-page-split-aside").attributes("aria-label")).toBe(
       "Beside",
     );
+  });
+
+  it("draws a page of the shipped split, and keeps its frame through a recast", async () => {
+    const { service } = makePages();
+    await service.open("sided");
+    const wrapper = mount(Page, { props: { service, layouts, adapters } });
+    await flushPromises();
+    const split = wrapper.get(".f-page-split");
+    expect(split.attributes("data-side")).toBe("start");
+    expect(
+      split.findAll("[data-region]").map((r) => r.attributes("data-region")),
+    ).toEqual(["header", "main", "aside", "footer"]);
+    expect(split.get(".f-page-split-aside").text()).toBe("Sundays.");
+    expect(split.get(".f-page-frame-footer").text()).toBe("Come by.");
+
+    // The same names under every framed kind: the header and the footer
+    // stay where they were, and the aside is held, not drawn.
+    service.recast("framed");
+    await flushPromises();
+    const stack = wrapper.get(".f-page-stack");
+    expect(
+      stack.findAll("[data-region]").map((r) => r.attributes("data-region")),
+    ).toEqual(["header", "main", "footer"]);
+    expect(stack.get(".f-page-frame-header").text()).toContain("About us");
+    expect(stack.get(".f-page-frame-footer").text()).toBe("Come by.");
+    expect(service.draft?.regions.aside).toHaveLength(1);
   });
 });

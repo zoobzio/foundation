@@ -1,8 +1,12 @@
 import type { Block } from "@zoobzio/blocks";
 
 import { describe, expect, it } from "vitest";
-import { mount } from "@vue/test-utils";
+import { flushPromises, mount } from "@vue/test-utils";
+import Page from "../../src/components/page.vue";
 import PageStack from "../../src/components/page-stack.vue";
+import { adapters } from "#test/data/blocks";
+import { layouts } from "#test/data/pages";
+import { makePages } from "#test/mount/pages";
 
 const block: Block = { id: "a", type: "article", payload: { text: "Hi" } };
 
@@ -51,5 +55,33 @@ describe("page stack", () => {
     });
     expect(wrapper.attributes("id")).toBe("stack");
     expect(wrapper.get(".f-page-frame-header").attributes("id")).toBe("top");
+  });
+
+  it("draws a page of the shipped stack, its header a region as any other", async () => {
+    const { service } = makePages();
+    await service.open("framed");
+    const wrapper = mount(Page, { props: { service, layouts, adapters } });
+    await flushPromises();
+    expect(wrapper.attributes("data-kind")).toBe("framed");
+    const frame = wrapper.get(".f-page-stack");
+    expect(
+      frame
+        .get('.f-page-frame-header [data-region="header"] [data-block="hero"]')
+        .text(),
+    ).toContain("Welcome home");
+    expect(frame.get('.f-page-stack-main [data-region="main"]').text()).toBe(
+      "Grace and peace.",
+    );
+    expect(frame.find(".f-page-frame-footer").exists()).toBe(false);
+
+    // The footer is drawn once its region holds a block, and the header
+    // is left out once its own holds none.
+    const [hero] = service.draft?.regions.header ?? [];
+    service.edit({ regions: { footer: [hero!], main: [] } });
+    await flushPromises();
+    expect(frame.find(".f-page-frame-header").exists()).toBe(false);
+    expect(
+      frame.get('.f-page-frame-footer [data-block="hero"]').text(),
+    ).toContain("Welcome home");
   });
 });

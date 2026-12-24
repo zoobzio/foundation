@@ -2,18 +2,24 @@
 // draws one region, and `split` two, with a config that says which side
 // the second stands on. Each layout places its regions through the slot
 // of the region's name, and writes what it was handed where a test reads
-// it.
+// it. Beside them are the two kinds the pages ship, each under a key of
+// the tests' own, as an app registers them, and drawn by the layout the
+// package has for it.
 import type { PageLayouts } from "../../src/types/components/page";
 import type { AnyPage, Content, Registry } from "@zoobzio/pages";
 
-import { defineKind } from "@zoobzio/pages";
+import { defineKind, splitKind, stackKind } from "@zoobzio/pages";
 import { defineComponent, h, markRaw } from "vue";
 import { z } from "zod";
+import PageSplit from "../../src/components/page-split.vue";
+import PageStack from "../../src/components/page-stack.vue";
 
 declare module "@zoobzio/pages" {
   interface Kinds {
     stack: typeof stack;
     split: typeof split;
+    framed: typeof stackKind;
+    sided: typeof splitKind;
   }
 }
 
@@ -29,7 +35,12 @@ export const split = defineKind({
   regions: ["main", "aside"],
 });
 
-export const kinds: Registry = { stack, split };
+export const kinds: Registry = {
+  stack,
+  split,
+  framed: stackKind,
+  sided: splitKind,
+};
 
 export const Stack = markRaw(
   defineComponent({
@@ -59,7 +70,12 @@ export const Split = markRaw(
   }),
 );
 
-export const layouts: PageLayouts = { stack: Stack, split: Split };
+export const layouts: PageLayouts = {
+  stack: Stack,
+  split: Split,
+  framed: markRaw(PageStack),
+  sided: markRaw(PageSplit),
+};
 
 /** A page of one region: a hero over an article. */
 export const fakeStack = (): Content => ({
@@ -81,6 +97,32 @@ export const fakeSplit = (): Content => ({
     main: [{ id: "body", type: "article", payload: { text: "About us." } }],
     aside: [{ id: "recent", type: "sermons", payload: { limit: 2 } }],
     footer: [{ id: "week", type: "week", payload: {} }],
+  },
+});
+
+/** A page of the shipped stack: a header over its one region. */
+export const fakeFramed = (): Content => ({
+  kind: "framed",
+  config: {},
+  regions: {
+    header: [
+      { id: "hero", type: "welcome", payload: { tagline: "Welcome home" } },
+    ],
+    main: [
+      { id: "body", type: "article", payload: { text: "Grace and peace." } },
+    ],
+  },
+});
+
+/** A page of the shipped split: every region it draws holds a block. */
+export const fakeSided = (): Content => ({
+  kind: "sided",
+  config: { side: "start" },
+  regions: {
+    header: [{ id: "hero", type: "welcome", payload: { tagline: "About us" } }],
+    main: [{ id: "body", type: "article", payload: { text: "Who we are." } }],
+    aside: [{ id: "note", type: "article", payload: { text: "Sundays." } }],
+    footer: [{ id: "end", type: "article", payload: { text: "Come by." } }],
   },
 });
 
@@ -111,6 +153,8 @@ const whole = (
 export const fakePages = (): Record<string, AnyPage> => ({
   home: whole("home", fakeStack()),
   about: whole("about", fakeSplit()),
+  framed: whole("framed", fakeFramed()),
+  sided: whole("sided", fakeSided()),
   poster: whole("poster", { kind: "poster", config: {}, regions: {} }),
   broken: whole("broken", {
     kind: "split",
